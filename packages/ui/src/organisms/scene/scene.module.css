@@ -1,0 +1,72 @@
+.scene {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+  overflow: hidden;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  color: var(--text-primary);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.animationSelect {
+  position: absolute;
+  z-index: 1;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  max-width: calc(100% - var(--sp-6));
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font: var(--weight-medium) var(--text-sm) / var(--leading-normal)
+    var(--font-body);
+  cursor: pointer;
+}
+
+.animationSelect:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.subtle {
+  background: var(--surface-subtle);
+}
+
+.muted {
+  background: var(--surface-muted);
+}
+
+.primary {
+  border-color: var(--color-primary-medium);
+  background: var(--color-primary-light);
+}
+
+.success {
+  border-color: var(--color-success-bg);
+  background: var(--color-success-light);
+}
+
+.warning {
+  border-color: var(--color-warning-bg);
+  background: var(--color-warning-light);
+}
+
+.error {
+  border-color: var(--color-error-bg);
+  background: var(--color-error-light);
+}
+
+.info {
+  border-color: var(--color-info-bg);
+  background: var(--color-info-light);
+}
