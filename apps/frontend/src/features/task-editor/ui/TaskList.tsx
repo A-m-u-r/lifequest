@@ -1,3 +1,4 @@
+import { returnLink } from "@/shared/lib/navigation";
 import { Link } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
@@ -84,7 +85,10 @@ export default function TaskList({
                 <div className={css.actions}>
                   {!habitList && (
                     <Link
-                      to={`/tasks/${encodeURIComponent(task.id)}`}
+                      to={returnLink(
+                        `/tasks/${encodeURIComponent(task.id)}`,
+                        daily ? "/today" : "/tasks",
+                      )}
                       className={css.iconLink}
                       aria-label={`Открыть дело: ${task.title}`}
                     >

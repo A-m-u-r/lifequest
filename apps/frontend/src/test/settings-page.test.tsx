@@ -59,7 +59,7 @@ describe("Настройки", () => {
     renderWithProviders(<SettingsPage />);
     expect(
       await screen.findByRole("link", { name: "Войти в аккаунт" }),
-    ).toHaveAttribute("href", "/login");
+    ).toHaveAttribute("href", "/login?redirect=%2Fsettings");
     expect(screen.queryByLabelText(/Имя героя/)).not.toBeInTheDocument();
   });
 });

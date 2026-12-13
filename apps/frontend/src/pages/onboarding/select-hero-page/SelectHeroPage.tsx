@@ -12,7 +12,7 @@ import {
   saveOnboardingDraft,
 } from "@/features/onboarding-draft";
 import { useSelectHero } from "@/features/select-hero";
-import { destinationLink } from "@/shared/lib/navigation";
+import { destinationLink, returnDestination } from "@/shared/lib/navigation";
 import { QueryState } from "@/shared/ui/query-state";
 import { OnboardingBack } from "../OnboardingBack";
 import css from "./SelectHeroPage.module.css";
@@ -30,6 +30,7 @@ export default function SelectHeroPage() {
   const select = useSelectHero();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const backTo = returnDestination(params, "/hero", "/settings");
   return (
     <div className={changing ? css.profile : css.page}>
       {!changing && (
@@ -118,7 +119,7 @@ export default function SelectHeroPage() {
                       if (!current) return;
                       if (changing)
                         select.mutate(current.id, {
-                          onSuccess: () => navigate("/hero"),
+                          onSuccess: () => navigate(backTo, { replace: true }),
                         });
                       else {
                         saveOnboardingDraft("hero", [current.id]);
@@ -147,7 +148,11 @@ export default function SelectHeroPage() {
             );
           }}
         </QueryState>
-        {changing && <Link to="/hero">Назад к профилю</Link>}
+        {changing && (
+          <Link to={backTo} replace>
+            {backTo === "/settings" ? "Назад к настройкам" : "Назад к профилю"}
+          </Link>
+        )}
       </section>
     </div>
   );

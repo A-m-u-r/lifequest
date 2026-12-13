@@ -1,3 +1,4 @@
+import { returnLink } from "@/shared/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
@@ -126,8 +127,11 @@ export default function TodayDashboard() {
         )}
         <div className={css.links}>
           <Link to="/tasks">Все дела</Link>
-          <Link to="/habits">Привычки</Link>
-          <Link to="/tasks/new" data-testid="today-create-task">
+          <Link to={returnLink("/habits", "/today")}>Привычки</Link>
+          <Link
+            to={returnLink("/tasks/new", "/today")}
+            data-testid="today-create-task"
+          >
             Создать дело
           </Link>
           <time dateTime={date}>{displayDate(date)}</time>

@@ -1,3 +1,4 @@
+import { destinationLink, returnLink } from "@/shared/lib/navigation";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Segment } from "@repo/ui/molecules/segment";
 import { LoginForm } from "@/features/login";
@@ -13,6 +14,7 @@ import css from "./LoginPage.module.css";
 export default function LoginPage() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const redirect = new URLSearchParams(search).get("redirect");
   const mode = pathname === "/register" ? "register" : "login";
 
   return (
@@ -55,13 +57,18 @@ export default function LoginPage() {
               <p className={css.footnote}>
                 При регистрации потребуется согласие на обработку персональных
                 данных.{" "}
-                <Link to="/privacy" target="_blank" rel="noopener">
+                <Link
+                  to={returnLink("/privacy", "/login", redirect)}
+                  target="_blank"
+                  rel="noopener"
+                >
                   Подробнее
                 </Link>
               </p>
             ) : (
               <p className={css.footnote}>
-                Уже есть аккаунт? <Link to="/login">Войти</Link>
+                Уже есть аккаунт?{" "}
+                <Link to={destinationLink("/login", redirect)}>Войти</Link>
               </p>
             )}
           </AuthFormCard>

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@repo/ui/atoms/button";
 import { Input } from "@repo/ui/atoms/input";
+import { Switch } from "@repo/ui/atoms/switch";
 import styles from "./SettingsForms.module.css";
 import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
 import { useLogout } from "@/features/logout";
@@ -34,27 +35,15 @@ function RemindersForm({ initial }: { initial: Notifications }) {
       {reminders.map(({ active, time, label }) => (
         <div className={styles.reminder} key={active}>
           <span>{label}</span>
-          <Controller
-            name={active}
-            control={form.control}
-            render={({ field }) => (
-              <Button
-                role="switch"
-                variant="ghost"
-                size="sm"
-                className={styles.switch}
-                aria-label={label}
-                aria-checked={field.value}
-                disabled={save.isPending}
-                data-testid={`settings-${active}-toggle`}
-                onClick={() => {
-                  if (!values[time]) form.resetField(time);
-                  field.onChange(!field.value);
-                }}
-              >
-                <span />
-              </Button>
-            )}
+          <Switch
+            aria-label={label}
+            disabled={save.isPending}
+            data-testid={`settings-${active}-toggle`}
+            {...form.register(active, {
+              onChange: () => {
+                if (!values[time]) form.resetField(time);
+              },
+            })}
           />
           <Input
             aria-label={`Время · ${label.toLowerCase()}`}

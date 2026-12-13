@@ -143,7 +143,10 @@ export default function WelcomePage() {
               </Text.P2>
               <Text.P2 align="center" className={css.legal}>
                 При регистрации потребуется согласие на обработку персональных
-                данных. <Link to="/privacy">Подробнее</Link>
+                данных.{" "}
+                <Link to={destinationLink("/privacy", redirect)}>
+                  Подробнее
+                </Link>
               </Text.P2>
             </VStack>
           </Block>

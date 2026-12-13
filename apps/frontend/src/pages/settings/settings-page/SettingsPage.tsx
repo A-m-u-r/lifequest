@@ -4,7 +4,7 @@ import { Block } from "@repo/ui/atoms/block";
 import { Chip } from "@repo/ui/atoms/chip";
 import { heroQuery } from "@/entities/hero";
 import { portraits } from "@/entities/mascot";
-import { destinationLink } from "@/shared/lib/navigation";
+import { destinationLink, returnLink } from "@/shared/lib/navigation";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import css from "./SettingsPage.module.css";
 import { useSession } from "@/entities/auth";
@@ -85,7 +85,8 @@ export default function SettingsPage() {
                       </div>
                       <Link
                         aria-label="Изменить пароль"
-                        to={destinationLink("/forgot-password", null, {
+                        to={destinationLink("/forgot-password", "/settings", {
+                          returnTo: "/settings",
                           email: user.email,
                         })}
                       >
@@ -109,7 +110,9 @@ export default function SettingsPage() {
                 </>
               ) : (
                 <Block className={css.card}>
-                  <Link to="/login">Войти в аккаунт</Link>
+                  <Link to={destinationLink("/login", "/settings")}>
+                    Войти в аккаунт
+                  </Link>
                 </Block>
               )}
               <Block padding="lg" className={css.card}>
@@ -133,8 +136,12 @@ export default function SettingsPage() {
                 )}
               </Block>
               <div className={css.links}>
-                <Link to="/terms">Условия использования</Link>
-                <Link to="/privacy">Конфиденциальность</Link>
+                <Link to={returnLink("/terms", "/settings")}>
+                  Условия использования
+                </Link>
+                <Link to={returnLink("/privacy", "/settings")}>
+                  Конфиденциальность
+                </Link>
               </div>
             </>
           );
@@ -159,7 +166,10 @@ function ActiveHero() {
               </span>
             </div>
           </div>
-          <Link className={css.change} to="/hero/select">
+          <Link
+            className={css.change}
+            to={returnLink("/hero/select", "/settings")}
+          >
             Сменить спутника
           </Link>
         </div>

@@ -63,3 +63,28 @@ export function destinationLink(
   if (value) params.set("redirect", safeDestination(value));
   return params.size ? `${path}?${params}` : path;
 }
+
+/** Источник экрана хранится в URL и переживает перезагрузку и открытие в новой вкладке. */
+export function returnLink(
+  path: string,
+  returnTo: string,
+  redirect: string | null = null,
+) {
+  return destinationLink(path, redirect, { returnTo });
+}
+
+/** Разрешены только конкретные точки входа этого экрана. */
+export function returnDestination<Path extends string>(
+  params: URLSearchParams,
+  fallback: Path,
+  ...allowed: Path[]
+) {
+  const from = params.get("returnTo");
+  return allowed.find((path) => path === from) ?? fallback;
+}
+
+/** Карточка, редактор и привычки открываются из двух списков. */
+export function taskReturn(params: URLSearchParams) {
+  const backTo = returnDestination(params, "/tasks", "/today");
+  return { backTo, backLabel: backTo === "/today" ? "Сегодня" : "Все дела" };
+}

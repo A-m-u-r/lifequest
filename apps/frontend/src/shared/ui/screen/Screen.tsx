@@ -60,13 +60,14 @@ export function Panel({
 }
 
 /** Ссылка с иконкой для переходов между экранами. */
-/** Ссылка с иконкой для переходов между экранами. */
 export function IconLink({
   to,
   icon,
   children,
   testId,
+  replace,
 }: {
+  replace?: boolean;
   to: string;
   icon: string;
   children: ReactNode;
@@ -74,7 +75,12 @@ export function IconLink({
   testId?: string;
 }) {
   return (
-    <Link className={css.iconLink} to={to} data-testid={testId}>
+    <Link
+      className={css.iconLink}
+      to={to}
+      replace={replace}
+      data-testid={testId}
+    >
       <Icon name={icon} />
       {children}
     </Link>

@@ -7,7 +7,11 @@ import { useRefreshSession } from "@/entities/auth";
 import { authService } from "@/shared/api";
 import { isDemo } from "@/shared/api/api-instance";
 import { errorMessage, useApiMutation } from "@/shared/lib/mutations";
-import { destinationLink, safeDestination } from "@/shared/lib/navigation";
+import {
+  destinationLink,
+  returnDestination,
+  safeDestination,
+} from "@/shared/lib/navigation";
 import { Companion, PublicShell, publicCss } from "@/widgets/auth/public-shell";
 import css from "./AccountAccessPage.module.css";
 
@@ -46,6 +50,8 @@ export default function AccountAccessPage() {
   const redirect = params.get("redirect");
   const verify = location.pathname === "/verify";
   const forgot = location.pathname === "/forgot-password";
+  const fromSettings =
+    !verify && returnDestination(params, "/login", "/settings") === "/settings";
   const scene = verify ? "verify" : forgot ? "forgot" : "reset";
   const screen = screens[scene];
   const [visible, setVisible] = useState(false);
@@ -61,7 +67,10 @@ export default function AccountAccessPage() {
     if (forgot) {
       const response = await authService.forgotPassword(values.email);
       navigate(
-        destinationLink("/reset-password", redirect, { email: values.email }),
+        destinationLink("/reset-password", redirect, {
+          email: values.email,
+          ...(fromSettings && { returnTo: "/settings" }),
+        }),
         { state: { demoCode: response.data.demoCode } },
       );
     } else if (verify) {
@@ -70,6 +79,7 @@ export default function AccountAccessPage() {
       navigate(safeDestination(redirect), { replace: true });
     } else {
       await authService.resetPassword(values);
+      await refresh();
       navigate(destinationLink("/login", redirect), { replace: true });
     }
   });
@@ -196,8 +206,14 @@ export default function AccountAccessPage() {
                 {screen.action}
               </Button>
             </form>
-            <Link className={css.back} to={destinationLink("/login", redirect)}>
-              Вернуться ко входу
+            <Link
+              className={css.back}
+              to={
+                fromSettings ? "/settings" : destinationLink("/login", redirect)
+              }
+              replace
+            >
+              {fromSettings ? "Вернуться в настройки" : "Вернуться ко входу"}
             </Link>
           </div>
         </section>

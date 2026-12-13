@@ -1,5 +1,6 @@
+import { destinationLink, returnDestination } from "@/shared/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { isDemo } from "@/shared/api/api-instance";
 import { settingsService } from "@/shared/api";
@@ -9,7 +10,22 @@ import css from "./LegalPage.module.css";
 
 /** Загружает опубликованные условия и политику конфиденциальности. */
 export default function LegalPage() {
-  const kind = useLocation().pathname === "/terms" ? "terms" : "privacy";
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const backTo = returnDestination(
+    params,
+    "/welcome",
+    "/settings",
+    "/login",
+    "/register",
+  );
+  const backLabel = {
+    "/settings": "Вернуться в настройки",
+    "/login": "Вернуться ко входу",
+    "/register": "Вернуться к регистрации",
+    "/welcome": "На главную",
+  }[backTo];
+  const kind = pathname === "/terms" ? "terms" : "privacy";
   const legal = useQuery({
     queryKey: ["legal", kind],
     queryFn: () => settingsService.legal(kind),
@@ -40,8 +56,15 @@ export default function LegalPage() {
               </>
             )}
           </QueryState>
-          <Link className={publicCss.primary} to="/welcome">
-            {kind === "terms" && <Icon name="arrow-left" />}На главную
+          <Link
+            className={publicCss.primary}
+            to={destinationLink(backTo, params.get("redirect"))}
+            replace={backTo !== "/welcome"}
+          >
+            {(backTo !== "/welcome" || kind === "terms") && (
+              <Icon name="arrow-left" />
+            )}
+            {backLabel}
           </Link>
         </article>
       </div>

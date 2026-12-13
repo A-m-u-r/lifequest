@@ -1,5 +1,11 @@
+import { taskReturn, returnLink } from "@/shared/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useMatch, useNavigate, useParams } from "react-router";
+import {
+  useMatch,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { Button } from "@repo/ui/atoms/button";
 import { taskQuery } from "@/entities/task";
 import { walletQuery } from "@/entities/wallet";
@@ -20,6 +26,8 @@ import {
 
 /** Карточка и отдельный маршрут редактирования дела. */
 export default function TaskCardPage() {
+  const [params] = useSearchParams();
+  const { backTo, backLabel } = taskReturn(params);
   const { id = "" } = useParams();
   const date = localDate();
   const task = useQuery(taskQuery(id, date));
@@ -27,11 +35,12 @@ export default function TaskCardPage() {
   const editing = Boolean(useMatch("/tasks/:id/edit"));
   const completion = useToggleTaskDone(date);
   const navigate = useNavigate();
-  const details = `/tasks/${encodeURIComponent(id)}`;
+  const path = `/tasks/${encodeURIComponent(id)}`;
+  const details = returnLink(path, backTo);
   return (
     <Screen>
-      <IconLink to={editing ? details : "/tasks"} icon="arrow-left">
-        {editing ? "К карточке" : "Все дела"}
+      <IconLink to={editing ? details : backTo} replace icon="arrow-left">
+        {editing ? "К карточке" : backLabel}
       </IconLink>
       <QueryState query={task}>
         {(item) => (
@@ -42,7 +51,7 @@ export default function TaskCardPage() {
                 <TaskForm
                   key={item.id}
                   initial={item}
-                  onSaved={() => navigate(details)}
+                  onSaved={() => navigate(details, { replace: true })}
                 />
               ) : (
                 <>
@@ -66,12 +75,15 @@ export default function TaskCardPage() {
                     </p>
                   )}
                   <div className={css.row}>
-                    <IconLink to={`${details}/edit`} icon="pencil">
+                    <IconLink
+                      to={returnLink(`${path}/edit`, backTo)}
+                      icon="pencil"
+                    >
                       Редактировать
                     </IconLink>
                     <TaskActions
                       task={item}
-                      onDeleted={() => navigate("/tasks")}
+                      onDeleted={() => navigate(backTo, { replace: true })}
                     />
                   </div>
                 </>

@@ -1,3 +1,5 @@
+import { taskReturn } from "@/shared/lib/navigation";
+import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { EmptyState } from "@repo/ui/molecules/empty-state";
@@ -19,13 +21,15 @@ import {
 
 /** Повторяющиеся привычки с отметкой для текущего дня. */
 export default function HabitsPage() {
+  const [params] = useSearchParams();
+  const { backTo, backLabel } = taskReturn(params);
   const date = localDate();
   const habits = useQuery(tasksQuery("habit", date));
   const completion = useToggleTaskDone(date);
   return (
     <Screen>
-      <IconLink to="/tasks" icon="arrow-left">
-        Все дела
+      <IconLink to={backTo} replace icon="arrow-left">
+        {backLabel}
       </IconLink>
       <ScreenHeading title="Привычки" action={<AddTaskButton kind="habit" />} />
       <Panel>
