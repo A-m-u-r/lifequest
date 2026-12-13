@@ -1,0 +1,65 @@
+.page {
+  min-height: 100vh;
+  padding: 32px 24px;
+  background: #f8faff;
+}
+.shell {
+  width: min(100%, 960px);
+  min-height: calc(100vh - 64px);
+  margin: 0 auto;
+}
+.step {
+  color: var(--color-success);
+  font-weight: var(--weight-bold);
+}
+.spheres {
+  flex-wrap: wrap;
+  width: 100%;
+}
+.quests {
+  width: 100%;
+}
+.quest {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+.quest > label {
+  min-width: 0;
+}
+.xp {
+  flex: none;
+  margin-left: 12px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.reward {
+  width: 100%;
+}
+.reward svg {
+  flex: none;
+  color: var(--color-primary);
+}
+.reward p:first-child {
+  color: var(--color-primary);
+  font-weight: var(--weight-bold);
+}
+.footer {
+  margin-top: auto;
+  padding-top: 24px;
+}
+@media (max-width: 720px) {
+  .page {
+    padding: 20px 18px;
+  }
+  .shell {
+    max-width: 440px;
+    min-height: calc(100vh - 40px);
+  }
+}

@@ -1,0 +1,84 @@
+.page {
+  min-height: 100vh;
+  padding: 32px 24px;
+  background: #f8faff;
+}
+.shell {
+  width: min(100%, 960px);
+  min-height: calc(100vh - 64px);
+  margin: 0 auto;
+}
+.progress {
+  width: 100%;
+}
+.progress p:first-child {
+  color: var(--color-primary);
+  font-weight: var(--weight-bold);
+}
+.cards {
+  width: 100%;
+}
+.card {
+  flex: 1 1 calc((100% - 2 * var(--sp-3)) / 3);
+  min-width: 200px;
+}
+.cardContent {
+  width: 100%;
+}
+.heroImage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  font-size: 56px;
+}
+.mint {
+  background: #e1f6ed;
+}
+.peach {
+  background: #fff0df;
+}
+.sky {
+  background: #e6f3ff;
+}
+.orange {
+  background: #ffe9dc;
+}
+.green {
+  background: #e7f4dd;
+}
+.blue {
+  background: #e6f0ff;
+}
+.trait {
+  padding: 2px 8px;
+  border-radius: 16px;
+  background: #f3f6fb;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.footer {
+  margin-top: auto;
+  padding-top: 24px;
+}
+@media (max-width: 720px) {
+  .page {
+    padding: 20px 18px;
+  }
+  .shell {
+    max-width: 440px;
+    min-height: calc(100vh - 40px);
+  }
+  .card {
+    flex-basis: calc((100% - var(--sp-3)) / 2);
+    min-width: 0;
+  }
+  .heroImage {
+    width: 64px;
+    height: 64px;
+    font-size: 42px;
+  }
+}

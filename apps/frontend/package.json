@@ -12,14 +12,18 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,css,scss,json,md,mdx}\""
   },
   "dependencies": {
-    "@repo/ui": "workspace:*",
+    "@lifequest/ui": "workspace:*",
     "@tanstack/react-query": "5.107.1",
+    "axios": "1.21.1",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "react-hook-form": "7.92.0",
+    "react-router": "^7.18.5",
+    "vite-plugin-svgr": "^5.2.0"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@lifequest/eslint-config": "workspace:*",
+    "@lifequest/typescript-config": "workspace:*",
     "@types/node": "^24.13.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",

@@ -1,0 +1,1 @@
+export { SelectHeroPage } from "./SelectHeroPageAsync";

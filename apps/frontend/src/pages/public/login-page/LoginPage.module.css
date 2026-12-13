@@ -1,0 +1,16 @@
+.page {
+  min-height: 100vh;
+  padding: 24px;
+  background: #f8faff;
+}
+.shell {
+  width: min(100%, 960px);
+  margin: 0 auto;
+}
+.navigation { display: flex; width: 100%; }
+.segment { display: flex; flex: 1; }
+.segment > button { flex: 1 1 0; min-width: 0; justify-content: center; }
+@media (max-width: 720px) {
+  .page { padding: 20px 18px 32px; }
+  .shell { max-width: 440px; }
+}

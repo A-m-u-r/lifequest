@@ -1,14 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./app/app";
+import { AppRouter } from "./app/app-router";
 import { AppProvider } from "./app/providers/app-provider";
-import "@repo/ui/tokens.css";
+import "@lifequest/ui/tokens.css";
 import "./index.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AppProvider>
-      <App />
+      <AppRouter />
     </AppProvider>
   </StrictMode>,
 );

@@ -1,0 +1,82 @@
+.page {
+  min-height: 100vh;
+  padding: 32px 24px;
+  background: #f8faff;
+}
+.layout {
+  width: min(100%, 960px);
+  min-height: calc(100vh - 64px);
+  margin: 0 auto;
+  justify-content: space-between;
+}
+.intro,
+.actions {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.intro {
+  justify-content: center;
+  align-items: flex-start;
+}
+.heading {
+  max-width: 430px;
+}
+.heading p {
+  max-width: 400px;
+}
+.mascot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: #e3f7ee;
+  font-size: 112px;
+  line-height: 1;
+}
+.actions {
+  justify-content: center;
+}
+.benefits {
+  width: 100%;
+}
+.benefits p {
+  font-weight: var(--weight-medium);
+}
+.benefitIcon {
+  flex: none;
+  color: var(--color-success);
+}
+.note {
+  max-width: 380px;
+  align-self: center;
+  color: var(--text-tertiary);
+}
+@media (max-width: 720px) {
+  .page {
+    padding: 28px 18px;
+  }
+  .layout {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: calc(100vh - 56px);
+  }
+  .intro {
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
+  }
+  .heading {
+    align-items: center;
+  }
+  .mascot {
+    width: 150px;
+    height: 150px;
+    font-size: 92px;
+  }
+  .actions {
+    flex: none;
+    width: 100%;
+  }
+}
