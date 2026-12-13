@@ -10,6 +10,9 @@
   transform: scale(1.18);
   mix-blend-mode: multiply;
 }
+.page > a {
+  margin: max(16px, env(safe-area-inset-top)) 0 0 max(10px, calc(50% - 389px));
+}
 .shell {
   width: min(100%, 806px);
   margin: auto;
@@ -153,8 +156,11 @@
   .check {
     display: none;
   }
+  .page > a {
+    margin-left: max(6px, calc(50% - 244px));
+  }
   .shell {
-    padding: 26px 16px 18px;
+    padding: 10px 16px 18px;
     gap: 27px;
     text-align: left;
     max-width: 500px;

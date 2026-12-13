@@ -1,0 +1,30 @@
+name: lifequest
+
+services:
+  frontend:
+    build:
+      context: ..
+      dockerfile: configs/docker/frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api/v1}
+    develop:
+      watch:
+        # Любое изменение в исходниках фронтенда или UI-пакета →
+        # пересборка образа и перезапуск контейнера.
+        - path: ../apps/frontend
+          action: rebuild
+        - path: ../packages/ui
+          action: rebuild
+        - path: ../pnpm-lock.yaml
+          action: rebuild
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3001}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped

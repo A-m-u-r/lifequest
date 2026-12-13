@@ -1,0 +1,16 @@
+name: lifequest
+
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1026}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+    volumes:
+      - mailpit_data:/data
+    restart: unless-stopped
+
+volumes:
+  mailpit_data:

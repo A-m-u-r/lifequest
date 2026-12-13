@@ -1,4 +1,4 @@
-import { pgTable, timestamp } from "drizzle-orm/pg-core";
+import { timestamp } from "drizzle-orm/pg-core";
 
 /** Общие колонки времени для всех таблиц. */
 export const timestamps = {

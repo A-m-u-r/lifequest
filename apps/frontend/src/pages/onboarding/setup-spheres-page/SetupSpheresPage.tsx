@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
 import { Chip } from "@repo/ui/atoms/chip";
 import { Icon } from "@repo/ui/atoms/icon";
@@ -13,6 +13,7 @@ import { destinationLink } from "@/shared/lib/navigation";
 import { QueryState } from "@/shared/ui/query-state";
 import { ScreenHeading } from "@/shared/ui/screen";
 import { QuestSuggestions, RewardExample } from "../QuestSuggestions";
+import { OnboardingBack } from "../OnboardingBack";
 import css from "../Onboarding.module.css";
 
 /** Выбор жизненных сфер для стартовых квестов. */
@@ -31,6 +32,10 @@ export default function SetupSpheresPage() {
 
   return (
     <main className={css.page}>
+      <OnboardingBack
+        to={heroLink}
+        onBack={() => saveOnboardingDraft("spheres", selected)}
+      />
       <ScreenHeading
         title="С чего начнём сегодня?"
         description="Отметь важные сферы, и мы сразу подберём первые квесты."
@@ -91,15 +96,11 @@ export default function SetupSpheresPage() {
                 >
                   Выбрать первые квесты
                 </Button>
-                <Link to={heroLink}>Назад к спутникам</Link>
               </footer>
             </>
           );
         }}
       </QueryState>
-      {catalog.data === undefined && (
-        <Link to={heroLink}>Назад к спутникам</Link>
-      )}
     </main>
   );
 }

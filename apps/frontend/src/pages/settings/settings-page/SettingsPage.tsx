@@ -2,10 +2,10 @@ import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Block } from "@repo/ui/atoms/block";
 import { Chip } from "@repo/ui/atoms/chip";
-import { Icon } from "@repo/ui/atoms/icon";
 import { heroQuery } from "@/entities/hero";
 import { portraits } from "@/entities/mascot";
 import { destinationLink } from "@/shared/lib/navigation";
+import { SubscriptionSettings } from "./SubscriptionSettings";
 import css from "./SettingsPage.module.css";
 import { useSession } from "@/entities/auth";
 import {
@@ -46,29 +46,11 @@ export default function SettingsPage() {
     );
   if (pathname === "/settings/subscription")
     return (
-      <Screen>
-        <IconLink to="/settings" icon="arrow-left">
-          Настройки
-        </IconLink>
-        <ScreenHeading title="Подписка" />
-        <QueryState query={session}>
-          {(user) => (
-            <Panel>
-              <p>
-                Текущий тариф:{" "}
-                <strong>{user?.role === "USER_PRO" ? "PRO" : "FREE"}</strong>
-              </p>
-              {user?.role === "USER_PRO" ? (
-                <p>Управление подпиской появится позже.</p>
-              ) : (
-                <IconLink to="/pro" icon="sparkles">
-                  Посмотреть PRO
-                </IconLink>
-              )}
-            </Panel>
-          )}
-        </QueryState>
-      </Screen>
+      <QueryState query={session}>
+        {(user) =>
+          user && <SubscriptionSettings pro={user.role === "USER_PRO"} />
+        }
+      </QueryState>
     );
   return (
     <div className={css.page}>
@@ -151,10 +133,6 @@ export default function SettingsPage() {
                 )}
               </Block>
               <div className={css.links}>
-                <Link to={user ? "/today" : "/welcome"}>
-                  <Icon name="arrow-left" size={16} />
-                  На главную
-                </Link>
                 <Link to="/terms">Условия использования</Link>
                 <Link to="/privacy">Конфиденциальность</Link>
               </div>

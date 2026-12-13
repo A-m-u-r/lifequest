@@ -1,0 +1,115 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: min(100%, 440px);
+  margin: 0 auto;
+  padding-bottom: 12px;
+  font-size: var(--text-sm);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--text-secondary);
+}
+.back:hover {
+  color: var(--color-primary);
+}
+.intro,
+.note {
+  text-align: center;
+}
+.intro h1 {
+  margin: 8px 0 4px;
+  font: 800 clamp(21px, 6vw, 28px)/1.22 var(--font-headline);
+  letter-spacing: -0.025em;
+}
+.intro p {
+  color: var(--text-secondary);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.benefits {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  line-height: 1.4;
+  font-weight: var(--weight-semibold);
+}
+.benefits li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.benefits svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-warning);
+}
+.benefits li:nth-child(2) svg {
+  color: var(--color-success);
+}
+.benefits li:nth-child(3) svg {
+  color: var(--color-info);
+}
+.benefits li:nth-child(4) svg {
+  color: var(--color-primary);
+}
+.page .plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+.plans label > input + span {
+  padding: 14px 6px 10px;
+  gap: 4px;
+}
+.term,
+.caption {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.price {
+  font: 800 21px/1.4 var(--font-headline);
+}
+.caption {
+  font-size: var(--text-xs);
+}
+.plans input:checked + span :is(.term, .caption) {
+  color: var(--color-primary-hover);
+}
+.page .note {
+  color: var(--color-success-text);
+  padding: 12px;
+  line-height: 1.4;
+}
+.note strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.note svg {
+  color: var(--color-warning);
+}
+.note p {
+  margin-top: 4px;
+  font-size: 13px;
+  text-wrap: balance;
+}
+@media (max-width: 360px) {
+  .page {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .page > button {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+}

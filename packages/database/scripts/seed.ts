@@ -31,7 +31,12 @@ const sphereRows = [
   { id: "growth", name: "Саморазвитие", icon: "sprout" },
 ];
 
-const templateRows = [
+const templateRows: {
+  id: string;
+  title: string;
+  sphereId: string;
+  difficulty: "easy" | "medium" | "hard";
+}[] = [
   {
     id: "walk",
     title: "Прогуляться 20 минут",
@@ -55,6 +60,18 @@ const templateRows = [
     title: "Записать расходы за день",
     sphereId: "finance",
     difficulty: "easy",
+  },
+  {
+    id: "rest-break",
+    title: "Устроить час без экрана",
+    sphereId: "rest",
+    difficulty: "easy",
+  },
+  {
+    id: "growth-lesson",
+    title: "Пройти один урок нового навыка",
+    sphereId: "growth",
+    difficulty: "medium",
   },
 ];
 

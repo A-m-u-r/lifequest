@@ -1,0 +1,26 @@
+name: lifequest
+
+services:
+  migrations:
+    build:
+      context: ..
+      dockerfile: configs/docker/backend/Dockerfile
+    command: ["pnpm", "--filter", "@repo/database", "db:migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-lifequest}:${POSTGRES_PASSWORD:-lifequest_dev}@postgres:5432/${POSTGRES_DB:-lifequest}
+    restart: "no"
+
+  seed:
+    build:
+      context: ..
+      dockerfile: configs/docker/backend/Dockerfile
+    command: ["pnpm", "--filter", "@repo/database", "db:seed"]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-lifequest}:${POSTGRES_PASSWORD:-lifequest_dev}@postgres:5432/${POSTGRES_DB:-lifequest}
+    restart: "no"

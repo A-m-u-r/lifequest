@@ -32,8 +32,7 @@
 }
 .row,
 .hero,
-.links,
-.links a {
+.links {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -95,12 +94,7 @@
   gap: 8px 16px;
 }
 .links a {
-  gap: 4px;
   font-size: var(--text-xs);
-}
-.links a:first-child {
-  margin-right: auto;
-  font-size: var(--text-sm);
 }
 @media (max-width: 500px) {
   .row {
@@ -108,8 +102,5 @@
   }
   .page .card {
     padding: 16px;
-  }
-  .links a:first-child {
-    width: 100%;
   }
 }

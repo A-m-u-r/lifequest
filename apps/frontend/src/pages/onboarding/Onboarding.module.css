@@ -2,7 +2,8 @@
   width: min(100%, 480px);
   margin-inline: auto;
   --bottom-inset: max(12px, env(safe-area-inset-bottom));
-  padding: clamp(28px, 6vh, 64px) 20px calc(116px + var(--bottom-inset));
+  padding: max(16px, env(safe-area-inset-top)) 20px
+    calc(78px + var(--bottom-inset));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -78,9 +79,21 @@
 .footer .next {
   border-radius: var(--radius-pill);
 }
-.footer > a,
-.page > a {
-  padding-block: 4px;
-  align-self: center;
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 10px;
+  margin-left: -10px;
   color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  border-radius: var(--radius-pill);
+}
+.back:hover,
+.back:focus-visible {
+  background: var(--color-primary-light);
+  color: var(--color-primary-hover);
 }

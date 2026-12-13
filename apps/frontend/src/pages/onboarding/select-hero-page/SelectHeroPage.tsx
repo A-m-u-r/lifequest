@@ -14,6 +14,7 @@ import {
 import { useSelectHero } from "@/features/select-hero";
 import { destinationLink } from "@/shared/lib/navigation";
 import { QueryState } from "@/shared/ui/query-state";
+import { OnboardingBack } from "../OnboardingBack";
 import css from "./SelectHeroPage.module.css";
 
 /** Общий каталог выбора и смены спутника. */
@@ -31,6 +32,11 @@ export default function SelectHeroPage() {
   const [params] = useSearchParams();
   return (
     <div className={changing ? css.profile : css.page}>
+      {!changing && (
+        <OnboardingBack
+          to={destinationLink("/welcome", params.get("redirect"))}
+        />
+      )}
       <section className={css.shell}>
         <div className={css.intro}>
           <h1>{changing ? "Сменить спутника" : "Выбери своего спутника"}</h1>
