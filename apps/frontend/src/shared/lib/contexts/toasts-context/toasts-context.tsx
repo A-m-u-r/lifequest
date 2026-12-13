@@ -1,5 +1,5 @@
-import { createStrictContext, useStrictContext } from "@lifequest/ui/libs/react";
-import type { ToastType } from "@lifequest/ui/molecules/toast";
+import { createStrictContext, useStrictContext } from "@repo/ui/libs/react";
+import type { ToastType } from "@repo/ui/molecules/toast";
 
 export type { ToastType };
 

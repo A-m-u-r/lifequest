@@ -1,0 +1,1 @@
+export { NewGoalPage } from "./NewGoalPageAsync";

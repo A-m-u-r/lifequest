@@ -1,0 +1,115 @@
+.page {
+  width: min(100%, 500px);
+  margin: auto;
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+:global(#root) > .page {
+  padding: 28px 16px;
+}
+.page h1 {
+  margin-bottom: 10px;
+  font-size: clamp(28px, 6vw, 32px);
+}
+.page .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  padding: 20px;
+  border-radius: 16px;
+}
+.card h2 {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+.row,
+.hero,
+.links,
+.links a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row {
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.row > div {
+  min-width: 0;
+}
+.row > a,
+.row > span:last-child {
+  flex: none;
+}
+.row > span:first-child {
+  flex: 1;
+}
+.row:has(> span:first-child) {
+  align-items: center;
+}
+.row p,
+.card label {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.row p {
+  margin-bottom: 5px;
+}
+.row + .row,
+.schedule {
+  border-top: 1px solid var(--surface-border);
+  padding-top: 14px;
+}
+.hero img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  transform: scale(1.25);
+}
+.page a {
+  font-size: 13px;
+  color: var(--color-primary-hover);
+}
+.page a:hover {
+  text-decoration: underline;
+}
+.change {
+  border: 1px solid var(--surface-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.schedule {
+  display: grid;
+  gap: 10px;
+}
+.links {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.links a {
+  gap: 4px;
+  font-size: var(--text-xs);
+}
+.links a:first-child {
+  margin-right: auto;
+  font-size: var(--text-sm);
+}
+@media (max-width: 500px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .page .card {
+    padding: 16px;
+  }
+  .links a:first-child {
+    width: 100%;
+  }
+}

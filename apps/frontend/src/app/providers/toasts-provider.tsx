@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { Toast } from "@lifequest/ui/molecules/toast";
-import { withPortal } from "@lifequest/ui/hocs/with-portal";
+import { Toast } from "@repo/ui/molecules/toast";
+import { withPortal } from "@repo/ui/hocs/with-portal";
 import {
   toastsContext,
   type ToastParams,
@@ -16,7 +16,9 @@ type ToastItem = {
 
 const viewportStyle: CSSProperties = {
   position: "fixed",
-  bottom: "var(--sp-5)",
+  top: "calc(env(safe-area-inset-top, 0px) + var(--sp-4))",
+  pointerEvents: "none",
+  width: "min(100% - 2 * var(--sp-4), 420px)",
   left: "50%",
   zIndex: "calc(var(--layer-tooltip) + 1)",
   display: "flex",

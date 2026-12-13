@@ -1,5 +1,5 @@
 import { Controller, useFormContext } from "react-hook-form";
-import { Input } from "@lifequest/ui/atoms/input";
+import { Input } from "@repo/ui/atoms/input";
 import type { RegisterPayload } from "../../model/useRegister";
 
 export function Password() {
@@ -12,13 +12,17 @@ export function Password() {
     <Controller
       name="password"
       control={control}
-      rules={{ required: "Пароль обязателен" }}
+      rules={{
+        required: "Пароль обязателен",
+        minLength: { value: 8, message: "Минимум 8 символов." },
+      }}
       render={({ field }) => (
         <Input
+          data-testid="auth-password-input"
           label="Пароль"
           required
           type="password"
-          showPasswordToggle
+          autoComplete="new-password"
           placeholder="••••••••"
           fullWidth
           state={errors.password ? "error" : "default"}

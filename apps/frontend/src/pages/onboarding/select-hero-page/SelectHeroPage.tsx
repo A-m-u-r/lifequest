@@ -1,107 +1,148 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router";
-import { Button } from "@lifequest/ui/atoms/button";
-import { Text } from "@lifequest/ui/atoms/text";
-import { RadioCards } from "@lifequest/ui/atoms/radio-card";
-import { Flex } from "@lifequest/ui/layouts/flex";
-import { VStack } from "@lifequest/ui/layouts/v-stack";
-import { catalogQuery } from "@/entities/catalog";
+import { Link, useMatch, useNavigate, useSearchParams } from "react-router";
+import { Button } from "@repo/ui/atoms/button";
+import { Icon } from "@repo/ui/atoms/icon";
+import { RadioCards } from "@repo/ui/atoms/radio-card";
+import { portraits } from "@/entities/mascot";
+import { useSession } from "@/entities/auth";
+import { heroesQuery } from "@/entities/catalog";
 import {
   readOnboardingDraft,
   saveOnboardingDraft,
 } from "@/features/onboarding-draft";
+import { useSelectHero } from "@/features/select-hero";
+import { destinationLink } from "@/shared/lib/navigation";
+import { QueryState } from "@/shared/ui/query-state";
 import css from "./SelectHeroPage.module.css";
 
-const heroStyles: Record<string, { emoji: string; tone: string }> = {
-  nuar: { emoji: "🐈‍⬛", tone: "mint" },
-  zephyr: { emoji: "🦄", tone: "sky" },
-  owl: { emoji: "🦉", tone: "peach" },
-};
-
+/** Общий каталог выбора и смены спутника. */
 export default function SelectHeroPage() {
-  const [selected, setSelected] = useState(
-    () => readOnboardingDraft("hero")[0],
+  const changing = Boolean(useMatch("/hero/select"));
+  const session = useSession();
+  const [selected, setSelected] = useState(() =>
+    changing
+      ? session.data?.heroId
+      : (readOnboardingDraft("hero")[0] ?? "NOIR"),
   );
-  const catalog = useQuery(catalogQuery("hero_archetypes"));
-  const heroes = (catalog.data ?? []).filter(({ item }) => item.availableFree);
-  const current = heroes.find(({ id }) => id === selected);
+  const catalog = useQuery(heroesQuery);
+  const select = useSelectHero();
   const navigate = useNavigate();
-
+  const [params] = useSearchParams();
   return (
-    <main className={css.page}>
-      <VStack gap="5" className={css.shell}>
-        <Flex justify="between" align="center" className={css.progress}>
-          <Text.P2>Шаг 1 из 3</Text.P2>
-          <Text.P2>Можно менять в любое время</Text.P2>
-        </Flex>
-
-        <VStack gap="1" max>
-          <Text.H1>Выбери своего спутника</Text.H1>
-          <Text.P2>
-            У спутников разные характеры. Награды за дела одинаковы.
-          </Text.P2>
-        </VStack>
-
-        {catalog.isPending && (
-          <Text.P2 role="status">Загружаем спутников…</Text.P2>
-        )}
-        {catalog.isError && (
-          <div role="alert">
-            <Text.P2>Не удалось загрузить спутников.</Text.P2>
-            <Button onClick={() => void catalog.refetch()}>Повторить</Button>
-          </div>
-        )}
-        {catalog.isSuccess && heroes.length === 0 && (
-          <Text.P2 role="status">Спутники пока недоступны.</Text.P2>
-        )}
-        <RadioCards
-          value={current?.id ?? ""}
-          onChange={setSelected}
-          aria-label="Выбор спутника"
-          className={css.cards}
-          withCheck={false}
-        >
-          {heroes.map((hero) => {
-            const appearance = heroStyles[hero.code];
-            return (
-              <RadioCards.Card
-                key={hero.id}
-                value={hero.id}
-                className={css.card}
-              >
-                <VStack gap="1" align="center" className={css.cardContent}>
-                  {appearance && (
-                    <span
-                      className={`${css.heroImage} ${css[appearance.tone]}`}
-                      aria-hidden="true"
-                    >
-                      {appearance.emoji}
-                    </span>
-                  )}
-                  <Text.P1Bold>{hero.item.name}</Text.P1Bold>
-                  <Text.P2>{hero.item.description}</Text.P2>
-                </VStack>
-              </RadioCards.Card>
+    <div className={changing ? css.profile : css.page}>
+      <section className={css.shell}>
+        <div className={css.intro}>
+          <h1>{changing ? "Сменить спутника" : "Выбери своего спутника"}</h1>
+          <p>
+            {changing
+              ? "Твои дела, монеты и опыт сохранятся."
+              : "У каждого спутника свой характер. Прогресс общий."}
+          </p>
+        </div>
+        <QueryState query={catalog}>
+          {(catalog) => {
+            const heroes = catalog.filter(({ id }) =>
+              Object.hasOwn(portraits, id),
             );
-          })}
-        </RadioCards>
-
-        <VStack gap="2" max className={css.footer}>
-          <Button
-            fullWidth
-            size="lg"
-            disabled={!current}
-            onClick={() => {
-              if (!current) return;
-              saveOnboardingDraft("hero", [current.id]);
-              navigate("/onboarding/setup-spheres");
-            }}
-          >
-            Выбрать спутника →
-          </Button>
-        </VStack>
-      </VStack>
-    </main>
+            const current = heroes.find(({ id }) => id === selected);
+            return (
+              <>
+                <RadioCards
+                  value={current?.id ?? ""}
+                  onChange={setSelected}
+                  aria-label="Выбор спутника"
+                  className={css.cards}
+                  disabled={select.isPending}
+                >
+                  {heroes.map((hero) => (
+                    <RadioCards.Card
+                      key={hero.id}
+                      value={hero.id}
+                      className={css.card}
+                      data-testid={`onboarding-hero-card-${hero.id}`}
+                    >
+                      <span className={css.cardContent}>
+                        <span className={css.heroImage}>
+                          <img
+                            className={css.portrait}
+                            src={portraits[hero.id].src}
+                            alt=""
+                          />
+                        </span>
+                        <span className={css.cardText}>
+                          <span className={css.nameRow}>
+                            <strong>{hero.name}</strong>
+                            <span className={css.trait}>
+                              {portraits[hero.id].trait}
+                            </span>
+                          </span>
+                          <span className={css.description}>
+                            {hero.description}
+                          </span>
+                        </span>
+                        {hero.id === current?.id && (
+                          <>
+                            <span className={css.check} aria-hidden="true">
+                              <Icon name="check" size={16} />
+                            </span>
+                            {changing && (
+                              <span className={css.selected} aria-hidden="true">
+                                Выбран
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </span>
+                    </RadioCards.Card>
+                  ))}
+                </RadioCards>
+                {!heroes.length && (
+                  <p role="status">Спутники пока недоступны.</p>
+                )}
+                <div className={css.actions}>
+                  <Button
+                    className={css.submit}
+                    fullWidth
+                    size="lg"
+                    data-testid="onboarding-hero-submit"
+                    disabled={!current}
+                    isPending={select.isPending}
+                    onClick={() => {
+                      if (!current) return;
+                      if (changing)
+                        select.mutate(current.id, {
+                          onSuccess: () => navigate("/hero"),
+                        });
+                      else {
+                        saveOnboardingDraft("hero", [current.id]);
+                        navigate(
+                          destinationLink(
+                            "/onboarding/setup-spheres",
+                            params.get("redirect"),
+                          ),
+                        );
+                      }
+                    }}
+                  >
+                    {changing ? "Сохранить выбор" : "Выбрать спутника"}
+                    {!changing && (
+                      <Icon name="arrow-left" className={css.arrow} />
+                    )}
+                  </Button>
+                  {!changing && (
+                    <p>
+                      Все спутники доступны бесплатно. Ты сможешь сменить героя
+                      в любой момент.
+                    </p>
+                  )}
+                </div>
+              </>
+            );
+          }}
+        </QueryState>
+        {changing && <Link to="/hero">Назад к профилю</Link>}
+      </section>
+    </div>
   );
 }

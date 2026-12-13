@@ -27,6 +27,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+export const Top: Story = {
+  args: { placement: "top", value: 33, "aria-label": "Прогресс настройки" },
+};
 export const Success: Story = { args: { value: 60, color: "success" } };
 export const Warning: Story = { args: { value: 45, color: "warning" } };
 export const ErrorBar: Story = { args: { value: 25, color: "error" } };

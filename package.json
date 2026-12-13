@@ -7,6 +7,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css,scss}\" --ignore-path .prettierignore",
     "check-types": "turbo run check-types",
+    "test": "turbo run test",
     "sb": "pnpm --filter @repo/ui sb",
     "build-sb": "pnpm --filter @repo/ui build-sb",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css,scss}\" --ignore-path .prettierignore",

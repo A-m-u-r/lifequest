@@ -1,15 +1,11 @@
-import type { ReactNode } from "react";
-import { FormProvider, useForm, useFormContext } from "react-hook-form";
-import { Button } from "@lifequest/ui/atoms/button";
-import { VStack } from "@lifequest/ui/layouts/v-stack";
+import { FormProvider, useForm } from "react-hook-form";
+import { Button } from "@repo/ui/atoms/button";
+import { VStack } from "@repo/ui/layouts/v-stack";
+import { errorMessage } from "@/shared/lib/mutations";
 import { useLogin, type LoginPayload } from "../model/useLogin";
 import { Email, Password } from "./fields";
 
-export interface LoginFormProps {
-  children: ReactNode;
-}
-
-export function LoginForm({ children }: LoginFormProps) {
+export function LoginForm() {
   const form = useForm<LoginPayload>({
     mode: "onBlur",
     defaultValues: { email: "", password: "" },
@@ -17,37 +13,37 @@ export function LoginForm({ children }: LoginFormProps) {
   const { loginAsync } = useLogin();
 
   const onSubmit = async (values: LoginPayload) => {
-    await loginAsync(values);
+    try {
+      await loginAsync(values);
+    } catch (error) {
+      form.setError("root", { message: errorMessage(error) });
+    }
   };
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        noValidate
+        data-testid="login-form"
+      >
         <VStack gap="4" max>
-          {children}
+          <Email />
+          <Password />
+          {form.formState.errors.root && (
+            <p role="alert">{form.formState.errors.root.message}</p>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            isPending={form.formState.isSubmitting}
+            fullWidth
+            data-testid="auth-submit"
+          >
+            Войти
+          </Button>
         </VStack>
       </form>
     </FormProvider>
   );
 }
-
-LoginForm.Fields = function Fields() {
-  return (
-    <VStack gap="4" max>
-      <Email />
-      <Password />
-    </VStack>
-  );
-};
-
-LoginForm.SubmitButton = function SubmitButton() {
-  const {
-    formState: { isSubmitting },
-  } = useFormContext<LoginPayload>();
-
-  return (
-    <Button type="submit" isPending={isSubmitting} fullWidth>
-      Войти
-    </Button>
-  );
-};

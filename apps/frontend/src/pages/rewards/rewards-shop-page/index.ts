@@ -1,0 +1,1 @@
+export { RewardsShopPage } from "./RewardsShopPageAsync";

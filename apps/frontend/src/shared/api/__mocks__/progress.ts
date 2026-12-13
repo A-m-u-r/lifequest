@@ -1,0 +1,174 @@
+import type {
+  Hero,
+  HeroState,
+  Reward,
+  Streak,
+  Task,
+  Wallet,
+} from "../contracts";
+import { localDate, shiftDate, weekday } from "@/shared/lib/calendar";
+import { heroes, levelSize, taskXp } from "./fixtures";
+import type { Account, StoredTask } from "./store";
+
+export const taskKey = (task: StoredTask, date: string) =>
+  `task:${task.id}${task.kind === "habit" ? `:${date}` : ""}`;
+
+export function presentTask(
+  account: Account,
+  task: StoredTask,
+  date: string,
+): Task {
+  return {
+    ...task,
+    xpReward: taskXp[task.difficulty],
+    done: Boolean(account.ledger[taskKey(task, date)]),
+  };
+}
+
+export function todayTasks(account: Account, date: string) {
+  return account.tasks
+    .filter((task) =>
+      task.kind === "habit"
+        ? task.weekdays?.includes(weekday(date))
+        : task.date === date,
+    )
+    .map((task) => presentTask(account, task, date));
+}
+
+export function wallet(account: Account): Wallet {
+  const earnings = Object.values(account.ledger).reduce(
+    (total, entry) => total + entry.coins,
+    0,
+  );
+  return {
+    coins:
+      earnings -
+      account.exchanges.reduce((total, exchange) => total + exchange.cost, 0),
+  };
+}
+
+export function rewards(account: Account): Reward[] {
+  const { coins } = wallet(account);
+  return account.rewards.map((reward) => ({
+    ...reward,
+    affordable: coins >= reward.cost,
+  }));
+}
+
+export function startOfWeek(date: string) {
+  return shiftDate(date, -((weekday(date) + 6) % 7));
+}
+
+export function streak(account: Account, date = localDate()): Streak {
+  const entries = Object.values(account.ledger);
+  const completedDates = new Set(entries.map((entry) => entry.date));
+  const dayState = (day: string) => {
+    if (completedDates.has(day)) return "done";
+    if (account.frozen.includes(day)) return "freeze";
+    if (
+      account.vacationFrom &&
+      account.vacationUntil &&
+      day >= account.vacationFrom &&
+      day <= account.vacationUntil
+    )
+      return "rest";
+    return "empty";
+  };
+  let length = 0;
+  let cursor = dayState(date) === "empty" ? shiftDate(date, -1) : date;
+  while (dayState(cursor) !== "empty") {
+    if (dayState(cursor) === "done") length++;
+    cursor = shiftDate(cursor, -1);
+  }
+  const yesterday = shiftDate(date, -1);
+  return {
+    days: Array.from({ length: 7 }, (_, offset) => {
+      const day = shiftDate(startOfWeek(date), offset);
+      return { date: day, state: dayState(day) };
+    }),
+    length,
+    freezesLeft: Math.max(
+      0,
+      2 - account.frozen.filter((day) => day >= startOfWeek(date)).length,
+    ),
+    vacationUntil:
+      account.vacationUntil && account.vacationUntil >= date
+        ? account.vacationUntil
+        : undefined,
+    softReturn:
+      dayState(yesterday) === "empty" &&
+      entries.some((entry) => entry.date < yesterday) &&
+      account.returnSeen !== date,
+    reducedLoad: account.reducedLoad,
+  };
+}
+
+const quotes: Record<Hero["id"], Record<HeroState, string>> = {
+  NOIR: {
+    idle: "Небольшой шаг тоже ведёт вперёд.",
+    happy: "Хорошая работа. Можно выдохнуть.",
+    level_up: "Новый уровень. Так держать.",
+    support: "Начнём снова с малого.",
+    sleep: "Передохнём немного.",
+  },
+  OWL: {
+    idle: "Начнём с одного понятного шага.",
+    happy: "Ещё один шаг выполнен.",
+    level_up: "План работает. Мы на новом уровне!",
+    support: "Выберем следующий посильный шаг.",
+    sleep: "План подождёт до возвращения.",
+  },
+  ZEFIR: {
+    idle: "Ну что, двигаемся?",
+    happy: "Ура! Один квест закрыт!",
+    level_up: "Ура, новый уровень!",
+    support: "Здорово, что ты вернулся!",
+    sleep: "Набираемся сил!",
+  },
+};
+
+export function hero(account: Account, state?: HeroState): Hero {
+  const current =
+    heroes.find(({ id }) => id === account.user.heroId) ?? heroes[0];
+  const date = localDate();
+  const entries = Object.values(account.ledger);
+  const week = entries.filter(
+    (entry) => entry.date >= startOfWeek(date) && entry.date <= date,
+  );
+  const sumXp = (source: typeof entries) =>
+    source.reduce((total, entry) => total + entry.xp, 0);
+  const xp = sumXp(entries);
+  const reaction =
+    state ?? (streak(account, date).softReturn ? "support" : "idle");
+  return {
+    ...current,
+    level: Math.floor(xp / levelSize) + 1,
+    xp: xp % levelSize,
+    xpToNext: levelSize,
+    state: reaction,
+    quote: quotes[current.id][reaction],
+    stats: [
+      { label: "Здоровье", id: "health" },
+      { label: "Интеллект", id: "study" },
+      { label: "Концентрация", id: "work" },
+      { label: "Финансы", id: "finance" },
+      { label: "Саморазвитие", id: "growth" },
+    ].map(({ label, id }) => ({
+      label,
+      value: Math.min(
+        100,
+        sumXp(entries.filter((entry) => entry.sphereId === id)),
+      ),
+      max: 100,
+    })),
+    weekly: {
+      completed: week.length,
+      regularity: Math.round(
+        (new Set(week.map((entry) => entry.date)).size /
+          (((weekday(date) + 6) % 7) + 1)) *
+          100,
+      ),
+      xp: sumXp(week),
+    },
+  };
+}

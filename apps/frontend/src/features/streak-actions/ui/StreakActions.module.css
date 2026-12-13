@@ -1,0 +1,31 @@
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.days li {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  background: var(--surface-base);
+  border-radius: var(--radius-md);
+  padding-block: var(--sp-2);
+  font-size: var(--text-xs);
+}
+.days li[data-state="done"] {
+  color: var(--color-success-text);
+  background: var(--color-success-bg);
+}
+.days li[data-state="freeze"],
+.days li[data-state="rest"] {
+  color: var(--color-primary-hover);
+  background: var(--color-freeze-bg);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

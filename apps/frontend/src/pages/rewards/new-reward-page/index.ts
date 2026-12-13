@@ -1,0 +1,1 @@
+export { NewRewardPage } from "./NewRewardPageAsync";

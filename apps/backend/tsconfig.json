@@ -1,0 +1,19 @@
+{
+  "extends": "@repo/typescript-config/node.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "paths": {
+      "@config/*": ["./src/libs/config/*"],
+      "@config": ["./src/libs/config", "./src/libs/config/index.ts"],
+      "@error/*": ["./src/libs/error/*"],
+      "@error": ["./src/libs/error", "./src/libs/error/index.ts"],
+      "@utils/*": ["./src/libs/utils/*"],
+      "@utils": ["./src/libs/utils", "./src/libs/utils/index.ts"],
+      "@modules/*": ["./src/modules/*"],
+      "@mail/*": ["./src/libs/mail/*"],
+      "@mail": ["./src/libs/mail", "./src/libs/mail/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,1 @@
+export { GoalDetailsPage } from "./GoalDetailsPageAsync";

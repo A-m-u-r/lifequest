@@ -9,10 +9,13 @@
     "preview": "vite preview",
     "check-types": "tsc -b --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,css,scss,json,md,mdx}\""
   },
   "dependencies": {
-    "@lifequest/ui": "workspace:*",
+    "@repo/ui": "workspace:*",
     "@tanstack/react-query": "5.107.1",
     "axios": "1.21.1",
     "react": "19.2.8",
@@ -22,15 +25,21 @@
     "vite-plugin-svgr": "^5.2.0"
   },
   "devDependencies": {
-    "@lifequest/eslint-config": "workspace:*",
-    "@lifequest/typescript-config": "workspace:*",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.8",
     "@types/node": "^24.13.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
     "@vitejs/plugin-react": "^6.0.1",
+    "@vitest/coverage-v8": "^3.2.7",
     "eslint": "^9.39.1",
+    "jsdom": "^26.1.0",
     "prettier": "3.9.6",
     "typescript": "~6.0.2",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vitest": "^3.2.7"
   }
 }

@@ -10,6 +10,7 @@ export interface EmptyStateProps {
   title: ReactNode;
   text?: ReactNode;
   action?: ReactNode;
+  "data-testid"?: string;
 }
 
 export function EmptyState({
@@ -17,9 +18,10 @@ export function EmptyState({
   title,
   text,
   action,
+  "data-testid": testId,
 }: EmptyStateProps) {
   return (
-    <div className={css.ui_empty}>
+    <div className={css.ui_empty} data-testid={testId}>
       <div className={css.ui_empty__icon}>
         <Icon name={icon} size={34} />
       </div>

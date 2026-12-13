@@ -1,15 +1,21 @@
-export interface LoginPayload {
-  email: string;
-  password: string;
-}
+import { useNavigate, useSearchParams } from "react-router";
+import { useRefreshSession } from "@/entities/auth";
+import { authService } from "@/shared/api";
+import type { Credentials } from "@/shared/api";
+import { useApiMutation } from "@/shared/lib/mutations";
+import { safeDestination } from "@/shared/lib/navigation";
 
-export function useLogin(_callbacks: {
-  onSuccess?: () => void;
-  onError?: (error: Error) => void;
-  onSettled?: () => void;
-} = {}) {
-  const loginAsync = async (_payload: LoginPayload): Promise<void> => {
-    // TODO: connect the authentication API.
-  };
-  return { login: (_payload: LoginPayload) => { void loginAsync(_payload); }, loginAsync, isPending: false };
+export type LoginPayload = Credentials;
+
+/** Вход по почте с восстановлением запрошенного маршрута. */
+export function useLogin() {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const refresh = useRefreshSession();
+  const mutation = useApiMutation(async (payload: LoginPayload) => {
+    await authService.login(payload);
+    if (!(await refresh())) throw new Error("Сессия недоступна.");
+    navigate(safeDestination(params.get("redirect")), { replace: true });
+  });
+  return { loginAsync: mutation.mutateAsync };
 }

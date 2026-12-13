@@ -1,0 +1,1 @@
+export { AuthPromoPanel } from "./AuthPromoPanel";

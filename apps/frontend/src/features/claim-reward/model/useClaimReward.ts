@@ -1,0 +1,46 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { walletQuery } from "@/entities/wallet";
+import { rewardsService } from "@/shared/api";
+import type { Reward } from "@/shared/api";
+import { useToast } from "@/shared/lib/contexts/toasts-context";
+import { errorMessage } from "@/shared/lib/mutations";
+
+/** Оптимистично списывает монеты и подтверждает обмен одним ключом операции. */
+export function useClaimReward() {
+  const client = useQueryClient();
+  const { getToast } = useToast();
+  return useMutation({
+    scope: { id: "reward-exchange" },
+    mutationFn: ({
+      reward,
+      exchangeId,
+    }: {
+      reward: Reward;
+      exchangeId: string;
+    }) => rewardsService.claim(reward.id, exchangeId),
+    onMutate: async ({ reward }) => {
+      await client.cancelQueries({ queryKey: walletQuery.queryKey });
+      const previous = client.getQueryData(walletQuery.queryKey);
+      if (previous)
+        client.setQueryData(walletQuery.queryKey, {
+          coins: previous.coins - reward.cost,
+        });
+      return previous;
+    },
+    onError: (error, _variables, previous) => {
+      if (previous) client.setQueryData(walletQuery.queryKey, previous);
+      getToast({ type: "error", message: errorMessage(error) });
+    },
+    onSuccess: (result) => {
+      client.setQueryData(walletQuery.queryKey, result.wallet);
+      getToast({ type: "success", message: "Награда активирована" });
+    },
+    onSettled: async () => {
+      await Promise.all(
+        [["wallet"], ["rewards"], ["tasks", "today"]].map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+  });
+}

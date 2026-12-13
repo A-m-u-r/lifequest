@@ -1,0 +1,81 @@
+.name {
+  position: relative;
+}
+.name input,
+.reminder input {
+  height: 40px;
+  padding: 6px 10px;
+  font-size: var(--text-sm);
+}
+.name input[readonly] {
+  padding-right: 44px;
+}
+.name .edit {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  height: 36px;
+  color: var(--text-secondary);
+}
+.actions,
+.reminder {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.actions {
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+.reminders {
+  display: grid;
+  gap: 10px;
+}
+.reminder > span {
+  flex: 1;
+}
+.reminder input {
+  width: 110px;
+  height: 36px;
+  padding: 4px 6px;
+}
+.reminder .switch {
+  flex: none;
+  padding: 0;
+  width: 38px;
+  min-width: 0;
+  min-height: 36px;
+  background: transparent;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  width: 38px;
+  height: 22px;
+  background: var(--color-gray-300);
+  border-radius: var(--radius-pill);
+}
+.switch[aria-checked="true"]::before {
+  background: var(--text-primary);
+}
+.switch::after {
+  position: absolute;
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  transform: translateX(-8px);
+}
+.switch[aria-checked="true"]::after {
+  transform: translateX(8px);
+}
+@media (max-width: 359px) {
+  .reminder {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .reminder > span {
+    flex-basis: 100%;
+  }
+}

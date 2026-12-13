@@ -128,6 +128,8 @@ export interface SegmentItemProps {
   isDisabled?: boolean;
   className?: string;
   style?: CSSProperties;
+  /** Стабильный селектор для e2e-тестов. */
+  "data-testid"?: string;
 }
 
 function Item({
@@ -136,6 +138,7 @@ function Item({
   isDisabled: itemDisabled,
   className,
   style,
+  "data-testid": testId,
 }: SegmentItemProps) {
   const { selected, select, isDisabled: groupDisabled, size } = useSegmentCtx();
   const isSelected = selected === id;
@@ -149,6 +152,7 @@ function Item({
       tabIndex={isSelected || selected === null ? 0 : -1}
       disabled={isDisabled}
       data-size={size}
+      data-testid={testId}
       className={classNames(css.item, { [css.item__selected]: isSelected }, [
         className,
       ])}

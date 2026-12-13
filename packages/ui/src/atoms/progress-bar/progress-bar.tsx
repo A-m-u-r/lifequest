@@ -10,11 +10,13 @@ export interface ProgressBarProps extends Omit<
   "color" | "children"
 > {
   value: number;
+  placement?: "inline" | "top";
   color?: ProgressBarColor;
 }
 
 export function ProgressBar({
   value,
+  placement = "inline",
   color = "primary",
   className,
   ...rest
@@ -26,7 +28,9 @@ export function ProgressBar({
   return (
     <div
       {...rest}
-      className={classNames(css.track, {}, [className])}
+      className={classNames(css.track, { [css.top]: placement === "top" }, [
+        className,
+      ])}
       role="progressbar"
       aria-label={
         rest["aria-label"] ?? (rest["aria-labelledby"] ? undefined : "Прогресс")

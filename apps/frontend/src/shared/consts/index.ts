@@ -1,4 +1,0 @@
-export {
-  ACCESS_TOKEN_LOCAL_STORAGE_KEY,
-  REFRESH_TOKEN_LOCAL_STORAGE_KEY,
-} from "./local-storage";

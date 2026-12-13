@@ -1,0 +1,176 @@
+/* Живой визуальный слой: характер, иерархия и состояния. */
+
+/* — Заголовки экранов — */
+.heading {
+  gap: var(--sp-2);
+}
+.heading h1 {
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+}
+.heading p {
+  margin-top: var(--sp-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.headingUnderline {
+  display: block;
+  width: min(160px, 60%);
+  margin-top: var(--sp-1);
+  color: var(--color-secondary);
+}
+.headingUnderline :global(svg) {
+  width: 100%;
+  height: auto;
+}
+
+/* — Панели: единый ритм, мягкая глубина, акцентная планка у тональных — */
+.panel {
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-md);
+}
+.panel[data-tone="blue"],
+.panel[data-tone="green"],
+.panel[data-tone="gold"] {
+  position: relative;
+  border: none;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.panel[data-tone="blue"]::before,
+.panel[data-tone="green"]::before,
+.panel[data-tone="gold"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+}
+.panel[data-tone="blue"]::before {
+  background: var(--color-primary);
+}
+.panel[data-tone="green"]::before {
+  background: var(--color-success);
+}
+.panel[data-tone="gold"]::before {
+  background: var(--color-tertiary);
+}
+.panel h2 {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.panel[data-tone="blue"] h2 {
+  color: var(--color-primary);
+}
+.panel[data-tone="gold"] h2 {
+  color: var(--color-reward-text);
+}
+.panel[data-tone="green"] h2 {
+  color: var(--color-success-text);
+}
+
+/* — Ссылки с иконкой: «человеческий» чип, а не голый текст — */
+.iconLink {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  transition:
+    background var(--transition-fast),
+    transform var(--transition-fast);
+}
+.iconLink:hover {
+  background: var(--color-primary-medium);
+  color: var(--color-primary-hover);
+}
+.iconLink:active {
+  transform: scale(0.97);
+}
+
+/* — Поддерживающие подписи — */
+.muted {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+.positive {
+  color: var(--color-success-text);
+  font-weight: var(--weight-semibold);
+}
+.error {
+  color: var(--color-error-text);
+  font-size: var(--text-sm);
+}
+
+/* — Списки-записи — */
+.entry {
+  gap: var(--sp-2);
+  padding-block: var(--sp-3);
+}
+.entry + .entry {
+  border-top: 1px solid var(--surface-border);
+}
+
+/* — Формы — */
+.form {
+  gap: var(--sp-4);
+}
+.fieldset {
+  border: 0;
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.fieldset legend {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-2);
+}
+.select {
+  min-height: 44px;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-base);
+}
+.iconControl {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* — Публичные (авторизация) экраны — */
+.public {
+  width: min(100% - 2 * var(--sp-4), 560px);
+  margin: var(--sp-6) auto;
+}
+
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.row {
+  justify-content: space-between;
+}
+.actions {
+  flex-wrap: wrap;
+}

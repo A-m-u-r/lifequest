@@ -7,6 +7,15 @@
   background: var(--color-gray-200);
 }
 
+.track.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 5px;
+  border-radius: 0;
+  pointer-events: none;
+}
+
 .fill {
   height: 100%;
   border-radius: inherit;

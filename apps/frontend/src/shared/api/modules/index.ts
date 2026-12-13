@@ -1,1 +1,10 @@
 export { authService } from "./auth-service";
+export * from "./tasks-service";
+export * from "./goals-service";
+export * from "./rewards-service";
+export * from "./hero-service";
+export * from "./wallet-service";
+export * from "./streak-service";
+export * from "./settings-service";
+export * from "./subscription-service";
+export * from "./catalog-service";

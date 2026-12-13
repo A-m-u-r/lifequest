@@ -1,0 +1,9 @@
+import { queryOptions } from "@tanstack/react-query";
+import { heroService } from "@/shared/api";
+export type { Hero, THeroId } from "@/shared/api";
+
+export const heroQuery = queryOptions({
+  queryKey: ["hero"],
+  queryFn: heroService.me,
+});
+export { HeroProgress } from "./ui/HeroProgress";

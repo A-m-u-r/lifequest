@@ -1,5 +1,5 @@
 import { Controller, useFormContext } from "react-hook-form";
-import { Input } from "@lifequest/ui/atoms/input";
+import { Input } from "@repo/ui/atoms/input";
 import type { LoginPayload } from "../../model/useLogin";
 
 export function Email() {
@@ -21,6 +21,7 @@ export function Email() {
       }}
       render={({ field }) => (
         <Input
+          data-testid="auth-email-input"
           label="Электронная почта"
           required
           type="email"

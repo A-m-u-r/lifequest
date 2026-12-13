@@ -1,0 +1,12 @@
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  min-height: var(--sp-8);
+  color: var(--text-secondary);
+}
+.skeleton {
+  display: grid;
+  gap: var(--sp-3);
+}

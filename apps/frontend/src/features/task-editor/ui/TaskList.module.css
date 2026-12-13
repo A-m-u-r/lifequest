@@ -1,0 +1,145 @@
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.line > span {
+  white-space: nowrap;
+}
+.options {
+  grid-column: 3;
+  grid-row: 1;
+}
+.options[open] {
+  display: contents;
+}
+.menu {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  list-style: none;
+}
+.menu::-webkit-details-marker {
+  display: none;
+}
+.menu:hover,
+.options[open] .menu {
+  background: var(--surface-hover);
+  color: var(--color-primary-hover);
+}
+.options[open] .menu {
+  grid-column: 3;
+  grid-row: 1;
+}
+.tools {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.date {
+  grid-column: 1 / -1;
+}
+
+/* Выполненное дело зачёркивается мягко, без потери читаемости. */
+[data-done="true"] :global(span) {
+  color: var(--text-secondary);
+}
+/* Зачёркиваем только название дела: награда и дата остаются читаемыми. */
+[data-done="true"] :global(label span):not(:global(.ui_check__box)) {
+  text-decoration: line-through;
+  text-decoration-color: var(--color-gray-400);
+  text-decoration-thickness: 1px;
+}
+
+.daily {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.daily > li {
+  padding: 0 9px 0 11px;
+  background: #f7f9fc;
+  border: 0;
+  border-radius: 15px;
+  --xp-bg: #e0f5ed;
+  --xp-text: #147554;
+}
+.daily li[data-difficulty="medium"] {
+  --xp-bg: #fff2d9;
+  --xp-text: #a15b08;
+}
+.daily li[data-difficulty="hard"] {
+  --xp-bg: #fcebe3;
+  --xp-text: #b5501e;
+}
+.daily li[data-done="true"] {
+  background: #ecfaf4;
+  --xp-bg: #dff6ed;
+  --xp-text: #147554;
+}
+.daily .line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.daily label {
+  min-height: 44px;
+  padding-block: 5px;
+  gap: 10px;
+}
+.daily label span:last-child {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #212c40;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.daily label span[aria-hidden] {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border-width: 1px;
+  color: white;
+}
+.daily label svg {
+  width: 17px;
+  height: 17px;
+}
+.daily .options,
+.daily .options[open] .menu {
+  grid-column: 2;
+}
+.daily .menu {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  width: auto;
+  min-width: 72px;
+  padding-inline: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--xp-text);
+  background: var(--xp-bg);
+  height: 28px;
+  margin-block: 8px;
+  border-radius: 99px;
+}
+.daily .menu:hover,
+.daily .options[open] .menu {
+  outline: 1px solid currentColor;
+}
+.daily .tools {
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+}

@@ -1,16 +1,80 @@
-.page {
-  min-height: 100vh;
-  padding: 24px;
-  background: #f8faff;
-}
-.shell {
-  width: min(100%, 960px);
+/* Две колонки на десктопе: промо слева, карточка формы справа. */
+.layout {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 460px);
+  gap: var(--sp-7);
+  align-items: center;
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
+  padding: var(--sp-7) var(--sp-5);
 }
-.navigation { display: flex; width: 100%; }
-.segment { display: flex; flex: 1; }
-.segment > button { flex: 1 1 0; min-width: 0; justify-content: center; }
-@media (max-width: 720px) {
-  .page { padding: 20px 18px 32px; }
-  .shell { max-width: 440px; }
+@media (min-height: 640px) {
+  .layout {
+    align-content: center;
+    min-height: min(860px, calc(100dvh - 2 * var(--sp-6)));
+  }
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-5);
+    max-width: 520px;
+    padding: var(--sp-4) var(--sp-4) var(--sp-6);
+  }
+  .promo {
+    display: none;
+  }
+}
+
+/* Сегментированный переключатель «Вход | Регистрация» (ui-kit Segment). */
+.modeSwitcher {
+  display: flex;
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  margin: 0 auto var(--sp-5);
+  padding: 4px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-sm);
+}
+.modeSwitcher > button {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+/* Сноска под формой: согласие при регистрации / ссылка на вход. */
+.footnote {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+.footnote a {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.footnote a:hover {
+  text-decoration: underline;
+}
+
+/* Верх переключателя проходит под крыльями на высоте 847 px в спрайте. */
+.owl {
+  position: relative;
+  z-index: 1;
+  width: clamp(146px, 24dvh, 208px);
+  aspect-ratio: 1536 / 847;
+  margin-inline: auto;
+  pointer-events: none;
+}
+.owl img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
 }

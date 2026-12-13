@@ -1,5 +1,5 @@
 import { Controller, useFormContext } from "react-hook-form";
-import { Input } from "@lifequest/ui/atoms/input";
+import { Input } from "@repo/ui/atoms/input";
 import type { RegisterPayload } from "../../model/useRegister";
 
 export function Name() {
@@ -15,6 +15,7 @@ export function Name() {
       rules={{ required: "Укажите имя героя" }}
       render={({ field }) => (
         <Input
+          data-testid="auth-name-input"
           label="Имя героя (профиль)"
           required
           placeholder="Лена Прокачка"

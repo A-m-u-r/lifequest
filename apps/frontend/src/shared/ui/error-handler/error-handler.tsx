@@ -1,6 +1,6 @@
-import { Button } from "@lifequest/ui/atoms/button";
-import { Icon } from "@lifequest/ui/atoms/icon";
-import { Text } from "@lifequest/ui/atoms/text";
+import { Button } from "@repo/ui/atoms/button";
+import { Icon } from "@repo/ui/atoms/icon";
+import { Text } from "@repo/ui/atoms/text";
 import css from "./error-handler.module.css";
 
 export interface ErrorHandlerProps {
