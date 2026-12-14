@@ -83,11 +83,20 @@ export default function HeroViewer({ id }: { id: THeroId }) {
       }, afkDelay);
     }
     reset();
+    // Слушаем только внутри карточки: window-слушатели в каждом
+    // смонтированном вьювере перегружали браузер при навигации.
     const events = ["pointermove", "pointerdown", "keydown", "scroll"];
-    events.forEach((name) => window.addEventListener(name, reset));
+    const node = viewer.current;
+    node?.addEventListener("pointermove", reset, { passive: true });
+    node?.addEventListener("pointerdown", reset, { passive: true });
+    node?.addEventListener("keydown", reset);
+    window.addEventListener("scroll", reset, { passive: true, capture: true });
     return () => {
       window.clearTimeout(timer);
-      events.forEach((name) => window.removeEventListener(name, reset));
+      node?.removeEventListener("pointermove", reset);
+      node?.removeEventListener("pointerdown", reset);
+      node?.removeEventListener("keydown", reset);
+      window.removeEventListener("scroll", reset, { capture: true });
     };
   }, [running]);
 

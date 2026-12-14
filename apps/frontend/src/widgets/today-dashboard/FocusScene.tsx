@@ -37,6 +37,7 @@ export default function FocusScene({
         src={models[id]}
         height="100%"
         className={css.scene}
+        hideAnimationSelect
         cameraPosition={[0, 0.1, 3]}
         cameraFov={25}
         exposure={fit.exposure}

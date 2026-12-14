@@ -1,10 +1,17 @@
 /* eslint react/no-unknown-property: "off" */
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { AnimationMixer, LoopOnce, LoopRepeat } from "three";
+import type {
+  BufferGeometry,
+  Material,
+  Mesh,
+  Object3D,
+  Texture,
+} from "three";
 import { classNames } from "../../libs/class-names";
 import css from "./scene.module.css";
 
@@ -40,6 +47,8 @@ export interface SceneProps extends Omit<
   defaultAnimation?: string;
   onAnimationChange?: (animation: string) => void;
   animationLabel?: string;
+  /** Скрыть встроенный селектор клипов (своя альтернатива снаружи). */
+  hideAnimationSelect?: boolean;
   loop?: boolean;
   onClipFinished?: () => void;
   onModelClick?: () => void;
@@ -76,13 +85,65 @@ function LoadedModel({
   onAnimationsAvailable: (animations: string[]) => void;
 }) {
   const invalidate = useThree((state) => state.invalidate);
+  const gl = useThree((state) => state.gl);
   const gltf = useLoader(GLTFLoader, src);
-  const model = useMemo(() => clone(gltf.scene), [gltf.scene]);
-  const mixer = useMemo(() => new AnimationMixer(model), [model]);
+  // Кэш загрузчика держит исходный GLTF в памяти между монтированиями —
+  // при размонтировании сцены освобождаем его, чтобы не копить модели.
+  // Исходную сцену и текстуры использует каждый следующий клип-маунт,
+  // поэтому dispose вешаем на собственный рендерерный Canvas, а не здесь.
+  useEffect(
+    () => () => {
+      useLoader.clear(GLTFLoader, src);
+    },
+    [src],
+  );
+  // Клон сцены и mixer создаются один раз: AnimationMixer мутирует сцену
+  // каждый кадр, а useMemo-deps пересоздали бы их на каждом переключении
+  // клипа — это давало лавину GPU-объектов при свитче анимации.
+  const modelRef = useRef<Object3D | null>(null);
+  if (!modelRef.current) modelRef.current = clone(gltf.scene);
+  const model = modelRef.current;
+  const [mixer] = useState(() => new AnimationMixer(model));
 
   useEffect(() => {
     onAnimationsAvailable(gltf.animations.map((clip) => clip.name));
   }, [gltf.animations, onAnimationsAvailable]);
+
+  // Освобождение GPU-памяти при размонтировании сцены (смена спутника,
+  // конец фокус-сессии): иначе каждый Canvas оставляет текстуры и буферы,
+  // и память растёт с каждым открытым 3D-блоком.
+  useEffect(
+    () => () => {
+      mixer.stopAllAction();
+      const geometries = new Set<BufferGeometry>();
+      const materials = new Set<Material>();
+      const textures = new Set<Texture>();
+      model.traverse((node) => {
+        const mesh = node as Mesh;
+        if (!mesh.isMesh) return;
+        if (mesh.geometry) geometries.add(mesh.geometry);
+        const list = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material];
+        for (const material of list) {
+          if (!material) continue;
+          materials.add(material);
+          for (const value of Object.values(material)) {
+            if (value && typeof value === "object" && "isTexture" in value) {
+              textures.add(value as Texture);
+            }
+          }
+        }
+      });
+      for (const texture of textures) texture.dispose();
+      for (const material of materials) material.dispose();
+      for (const geometry of geometries) geometry.dispose();
+      // Отрисованные текстуры живут в GPU-кэше рендерера отдельно
+      // от disposal material-текстур — чистим его на случай клона.
+      gl.renderLists.dispose();
+    },
+    [model, mixer, gl],
+  );
 
   useEffect(() => {
     const clip = gltf.animations.find((item) => item.name === animation);
@@ -149,6 +210,7 @@ export function Scene({
   exposure = 1,
   onModelReady,
   animationLabel = "Model animation",
+  hideAnimationSelect = false,
   fallback,
   className,
   style,
@@ -202,6 +264,7 @@ export function Scene({
         </Suspense>
       </Canvas>
       {src &&
+      !hideAnimationSelect &&
       (animation === undefined || onAnimationChange) &&
       availableAnimations.length > 1 ? (
         <select
