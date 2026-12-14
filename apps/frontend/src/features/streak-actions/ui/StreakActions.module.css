@@ -13,14 +13,7 @@
   text-transform: none;
   color: var(--text-primary);
 }
-.titleSparkle {
-  color: var(--color-reward);
-}
 
-.badges {
-  display: flex;
-  justify-content: flex-end;
-}
 .streakPill {
   padding: var(--sp-1) var(--sp-3);
   border-radius: var(--radius-pill);
@@ -111,31 +104,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.mascot {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-.mascotImage {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-circle);
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.bubble {
-  position: relative;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--surface-border);
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-.bubble b {
-  color: var(--text-primary);
 }
 
 .actions {

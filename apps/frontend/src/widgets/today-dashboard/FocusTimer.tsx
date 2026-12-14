@@ -39,7 +39,6 @@ class Companion extends Component<{ hero: Hero; finished: boolean }> {
       <img className={css.poster} src={portraits[id].src} alt={name} />
     );
     if (
-      id === "OWL" ||
       this.state.failed ||
       typeof WebGL2RenderingContext === "undefined" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches

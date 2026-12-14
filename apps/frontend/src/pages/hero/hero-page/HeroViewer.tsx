@@ -3,19 +3,18 @@ import { Button } from "@repo/ui/atoms/button";
 import { Select } from "@repo/ui/atoms/select";
 import { Spinner } from "@repo/ui/atoms/spinner";
 import { Scene } from "@repo/ui/organisms/scene";
-import { models } from "@/entities/mascot";
+import { models, sceneFits } from "@/entities/mascot";
+import type { THeroId } from "@/shared/api";
 import css from "./HeroModel.module.css";
 
-const labels: Record<string, string> = {
-  "idle.001": "Покой (оригинал)",
-  "walk.001": "Прогулка",
-  "dance_05.001": "Танец",
-  "wait.001": "Ожидание",
-  "front_kick_02.001": "Удар лапой",
-  Workout: "Тренировка · 13 с",
-  Idle: "В покое",
+/**
+ * Имена клипов в GLB длинные («1. Idle (Покой / Ожидание)…»),
+ * поэтому сопоставляем их по префиксу «N. Название».
+ */
+const clipLabels: Record<string, string> = {
+  Idle: "Покой",
   IdleBlink: "Моргание",
-  IdleFidget: "Разминка",
+  IdleFidget: "Зевок",
   TouchReaction: "Погладить",
   TaskSuccess: "Задача выполнена",
   StreakReward: "Награда за серию",
@@ -26,40 +25,32 @@ const labels: Record<string, string> = {
   BuySuccess: "Аплодисменты",
   SadTired: "Усталость",
 };
-const loops = new Set([
-  "Idle",
-  "FocusMode",
-  "SadTired",
-  "idle.001",
-  "walk.001",
-  "dance_05.001",
-  "wait.001",
-  "front_kick_02.001",
-]);
+const loops = new Set(["Idle", "IdleBlink", "FocusMode", "SadTired"]);
 const afkDelay = 60000;
 
-// Camera cuts follow the clip clock, including pauses.
-function workoutView(t: number): [number, number, number] {
-  if (t < 2) return [0.26, 1.08, 0];
-  if (t < 4) return [0.21, Math.PI - 0.22, 0];
-  if (t < 6) return [0.12, 0.76, 0];
-  if (t < 8) return [0.06, Math.PI / 2, 0];
-  if (t < 12) return [0.05, 1.16, 0];
-  return [0.03, 0, 0];
+/** «4. TouchReaction (…» -> TouchReaction; null — клип не опознан. */
+function clipKey(name: string): string | null {
+  const match = name.match(/^\d+\.\s*(\w+)/);
+  return match && match[1] in clipLabels ? match[1] : null;
 }
 
-export default function HeroViewer({ id }: { id: "NOIR" | "ZEFIR" }) {
-  const dragon = id === "ZEFIR";
+function clipLabel(name: string): string {
+  return clipKey(name) ? clipLabels[clipKey(name)!] : name;
+}
+
+export default function HeroViewer({ id }: { id: THeroId }) {
+  const fit = sceneFits[id];
   const [clips, setClips] = useState<string[]>([]);
-  const [animation, setAnimation] = useState("Idle");
+  const [animation, setAnimation] = useState<string>();
   const [paused, setPaused] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [visible, setVisible] = useState(true);
   const viewer = useRef<HTMLElement>(null);
-  const base = useRef("Idle");
+  const base = useRef("");
   const finished = useCallback(() => setAnimation(base.current), []);
   const running = !paused && visible && clips.length > 0;
+
   useEffect(() => {
     const node = viewer.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
@@ -99,14 +90,15 @@ export default function HeroViewer({ id }: { id: "NOIR" | "ZEFIR" }) {
       events.forEach((name) => window.removeEventListener(name, reset));
     };
   }, [running]);
+
   function play(name: string) {
-    if (loops.has(name)) base.current = name;
+    const key = clipKey(name) ?? name;
+    if (loops.has(key)) base.current = name;
     setAnimation(name);
     setPaused(false);
   }
-  const kick = animation === "front_kick_02.001";
-  const walk = animation === "walk.001";
-  const title = dragon ? "Зефир в 3D" : "Нуар в 3D";
+  const key = animation ? clipKey(animation) : null;
+  const title = fit.title(id);
   return (
     <section ref={viewer} className={css.viewer} aria-label={title}>
       <Scene
@@ -115,22 +107,26 @@ export default function HeroViewer({ id }: { id: "NOIR" | "ZEFIR" }) {
         height="clamp(240px,76vw,320px)"
         cameraPosition={[0, 0.1, 3]}
         cameraFov={25}
-        exposure={dragon ? 1 : 2.25}
-        modelScale={dragon ? 0.5 : kick || walk ? 0.9 : 1}
-        modelPosition={
-          dragon
-            ? [0, -0.5, 0]
-            : kick
-              ? [0.12, -0.39, 0]
-              : [0, walk ? -0.41 : -0.48, 0]
-        }
-        rotationAtTime={animation === "Workout" ? workoutView : undefined}
+        exposure={fit.exposure}
+        modelScale={fit.scale}
+        modelPosition={[0, fit.offsetY, 0]}
         animation={animation}
         paused={paused || !visible}
-        loop={loops.has(animation)}
+        loop={key !== null && loops.has(key)}
+        animationLabel="Анимация спутника"
         onClipFinished={finished}
-        onModelClick={() => play("TouchReaction")}
-        onModelReady={setClips}
+        onModelClick={() => {
+          const touch = clips.find((clip) => clipKey(clip) === "TouchReaction");
+          if (touch) play(touch);
+        }}
+        onModelReady={(names) => {
+          setClips(names);
+          const idle = names.find((clip) => clipKey(clip) === "Idle");
+          if (idle) {
+            base.current = idle;
+            setAnimation((current) => current ?? idle);
+          }
+        }}
         data-testid="hero-model-scene"
         aria-label={title}
       />
@@ -142,12 +138,12 @@ export default function HeroViewer({ id }: { id: "NOIR" | "ZEFIR" }) {
       <div className={css.controls}>
         <strong>{title}</strong>
         <Select
-          aria-label="Анимация спутника"
-          value={animation}
+          aria-label="Выбор анимации спутника"
+          value={animation ?? ""}
           disabled={!clips.length}
           options={clips.map((value) => ({
             value,
-            label: labels[value] ?? value,
+            label: clipLabel(value),
           }))}
           onChange={(e) => play(e.target.value)}
         />

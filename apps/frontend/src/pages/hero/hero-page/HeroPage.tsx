@@ -106,7 +106,7 @@ export default function HeroPage() {
                 Сменить спутника
               </IconLink>
             </Panel>
-            {hero.id !== "OWL" && <HeroModel key={hero.id} id={hero.id} />}
+            <HeroModel key={hero.id} id={hero.id} />
             <Panel>
               <h2>Характеристики</h2>
               {hero.stats.length ? (

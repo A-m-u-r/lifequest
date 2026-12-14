@@ -132,11 +132,11 @@ export default function GoalsPage() {
                 <div className={css.empty} data-testid="goals-empty-state">
                   <GoalArt />
                   <h2>Пока нет целей</h2>
-                  <p>Добавь цель и разбей её на понятные шаги.</p>
-                  <Button variant="secondary" onClick={dialog.onOpen}>
-                    Создать цель
-                    <Icon name="plus" className={css.plus} size={16} />
-                  </Button>
+                  <p>
+                    Первая цель появится здесь — добавь её кнопкой{" "}
+                    <b>«Новая цель»</b> выше. Разбей на шаги, и Нуар будет
+                    показывать прогресс.
+                  </p>
                 </div>
               </Panel>
             )

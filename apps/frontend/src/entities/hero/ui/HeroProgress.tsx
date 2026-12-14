@@ -1,5 +1,6 @@
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressCircle } from "@repo/ui/atoms/progress-circle";
+import { portraits } from "@/entities/mascot";
 import type { Hero } from "@/shared/api";
 import { screenCss as css } from "@/shared/ui/screen";
 import styles from "./HeroProgress.module.css";
@@ -38,7 +39,13 @@ export function HeroProgress({
         aria-valuetext={`${hero.xp} из ${hero.xpToNext} XP`}
       >
         <span className={styles.avatar}>
-          <Icon name={hero.icon} size={Math.round(size * 0.48)} />
+          <img
+            className={styles.portrait}
+            src={portraits[hero.id].src}
+            alt={`Спутник ${hero.name}`}
+            width={Math.round(size * 0.5)}
+            height={Math.round(size * 0.5)}
+          />
         </span>
         {reactions[hero.state] && (
           <span className={styles.reaction}>

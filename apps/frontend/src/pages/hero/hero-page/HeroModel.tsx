@@ -1,11 +1,18 @@
 import { Component, lazy, Suspense } from "react";
 import { Spinner } from "@repo/ui/atoms/spinner";
 import { portraits } from "@/entities/mascot";
+import type { THeroId } from "@/shared/api";
 import css from "./HeroModel.module.css";
 
 const Viewer = lazy(() => import("./HeroViewer"));
 
-export class HeroModel extends Component<{ id: "NOIR" | "ZEFIR" }> {
+const names: Record<THeroId, string> = {
+  NOIR: "Нуар",
+  ZEFIR: "Зефир",
+  OWL: "Сова",
+};
+
+export class HeroModel extends Component<{ id: THeroId }> {
   state = { failed: typeof WebGL2RenderingContext === "undefined" };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -15,7 +22,7 @@ export class HeroModel extends Component<{ id: "NOIR" | "ZEFIR" }> {
     if (this.state.failed)
       return (
         <div className={css.preview}>
-          <img src={portraits[id].src} alt={id === "NOIR" ? "Нуар" : "Зефир"} />
+          <img src={portraits[id].src} alt={names[id]} />
           3D-просмотр недоступен
         </div>
       );

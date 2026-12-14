@@ -14,10 +14,16 @@
 .avatar {
   display: grid;
   place-items: center;
+  overflow: hidden;
   background: var(--color-secondary-medium);
   color: var(--color-gray-800);
   border-radius: var(--radius-circle);
-  padding: var(--sp-2);
+}
+.portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .hero[data-hero="OWL"] .avatar {
   background: var(--color-tertiary-medium);

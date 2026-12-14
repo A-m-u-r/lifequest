@@ -8,7 +8,6 @@ import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
 import { Modal } from "@repo/ui/organisms/modal";
 import { streakQuery } from "@/entities/streak";
 import type { Streak } from "@/entities/streak";
-import { noir } from "@/entities/mascot";
 import { weekdays } from "@/entities/task";
 import { displayDate, localDate, weekday } from "@/shared/lib/calendar";
 import { ActionDialog } from "@/shared/ui/action-dialog";
@@ -62,7 +61,7 @@ export function RhythmCalendar({ days }: { days: Streak["days"] }) {
   );
 }
 
-/** Серия, заморозки и каникулы в карточке «Твой ритм». */
+/** Серия, заморозки и каникулы в карточке «Ритм недели». */
 export function StreakActions() {
   const query = useQuery(streakQuery);
   const freezeDialog = useDisclosure();
@@ -74,22 +73,19 @@ export function StreakActions() {
   return (
     <Panel testId="goals-rhythm-panel">
       <div className={styles.head}>
-        <h2 className={styles.title}>
-          Твой ритм
-          <Icon name="sparkles" size={18} className={styles.titleSparkle} />
-        </h2>
+        <h2 className={styles.title}>Ритм недели</h2>
+        {query.data && (
+          <span className={styles.streakPill} data-testid="streak-length">
+            Серия: {query.data.length}{" "}
+            {pluralDays(query.data.length)} подряд
+          </span>
+        )}
       </div>
       <QueryState query={query}>
         {(streak) => (
           <>
-            <div className={styles.badges}>
-              <span className={styles.streakPill} data-testid="streak-length">
-                🔥 {streak.length} {pluralDays(streak.length)} в серии
-              </span>
-            </div>
             <p className={styles.freezes}>
-              ❄️ Заморозок осталось: <b>{streak.freezesLeft}</b> из{" "}
-              {FREEZES_TOTAL}
+              Заморозки: <b>{streak.freezesLeft}</b> из {FREEZES_TOTAL}
               <span className={styles.dots} aria-hidden="true">
                 {Array.from({ length: FREEZES_TOTAL }, (_, index) => (
                   <i
@@ -101,16 +97,10 @@ export function StreakActions() {
             </p>
             {streak.vacationUntil && (
               <p className={styles.vacationLine}>
-                🏖 Каникулы до {displayDate(streak.vacationUntil)} включительно
+                Каникулы до {displayDate(streak.vacationUntil)} включительно
               </p>
             )}
             <RhythmCalendar days={streak.days} />
-            <div className={styles.mascot}>
-              <img className={styles.mascotImage} src={noir} alt="" />
-              <p className={styles.bubble}>
-                <b>Нуар:</b> Держи темп, герой! 🔥
-              </p>
-            </div>
             <div className={styles.actions}>
               <Button
                 className={styles.freezeAction}
@@ -118,14 +108,14 @@ export function StreakActions() {
                 data-testid="goals-freeze-button"
                 onClick={freezeDialog.onOpen}
               >
-                ❄️ Заморозить день
+                Заморозить день
               </Button>
               <Button
                 className={styles.vacationAction}
                 data-testid="goals-vacation-button"
                 onClick={vacationDialog.onOpen}
               >
-                🏖 Режим каникул
+                Режим каникул
                 {streak.vacationUntil && (
                   <span className={styles.actionBadge}>
                     До {displayDate(streak.vacationUntil)}
@@ -140,7 +130,7 @@ export function StreakActions() {
                 data-testid="goals-reduce-button"
                 onClick={() => reduce.mutate()}
               >
-                📉 Снизить нагрузку
+                Снизить нагрузку
               </Button>
             </div>
             {streak.vacationUntil && (
@@ -148,8 +138,8 @@ export function StreakActions() {
                 className={styles.protectedBanner}
                 data-testid="streak-protected"
               >
-                🏖 Каникулы активны до {displayDate(streak.vacationUntil)}{" "}
-                включительно • Твой ритм защищён
+                Каникулы активны до {displayDate(streak.vacationUntil)} — серия
+                на паузе.
                 <Icon name="circle-check" size={16} />
               </p>
             )}
