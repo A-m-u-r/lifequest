@@ -89,16 +89,9 @@ export default function SelectHeroPage() {
                           </span>
                         </span>
                         {hero.id === current?.id && (
-                          <>
-                            <span className={css.check} aria-hidden="true">
-                              <Icon name="check" size={16} />
-                            </span>
-                            {changing && (
-                              <span className={css.selected} aria-hidden="true">
-                                Выбран
-                              </span>
-                            )}
-                          </>
+                          <span className={css.check} aria-hidden="true">
+                            <Icon name="check" size={16} />
+                          </span>
                         )}
                       </span>
                     </RadioCards.Card>
@@ -117,11 +110,12 @@ export default function SelectHeroPage() {
                     isPending={select.isPending}
                     onClick={() => {
                       if (!current) return;
-                      if (changing)
-                        select.mutate(current.id, {
-                          onSuccess: () => navigate(backTo, { replace: true }),
-                        });
-                      else {
+                      if (changing) {
+                        // Возврат на исходный экран — сразу, без ожидания тостов:
+                        // иначе этот экран остаётся в кэше и мерцает при редиректе.
+                        navigate(backTo, { replace: true });
+                        select.mutate(current.id);
+                      } else {
                         saveOnboardingDraft("hero", [current.id]);
                         navigate(
                           destinationLink(

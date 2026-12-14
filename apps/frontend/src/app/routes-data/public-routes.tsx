@@ -6,7 +6,6 @@ import { AccountAccessPage } from "@/pages/public/account-access-page";
 import { LegalPage } from "@/pages/public/legal-page";
 import { SelectHeroPage } from "@/pages/onboarding/select-hero-page";
 import { SetupSpheresPage } from "@/pages/onboarding/setup-spheres-page";
-import { FirstQuestsPage } from "@/pages/onboarding/first-quests-page";
 import type { TRouterNode } from "@/shared/config/router";
 
 export const publicRoutesFullPaths = {
@@ -22,7 +21,6 @@ export const publicRoutesFullPaths = {
   SETTINGS: "/settings",
   SELECT_HERO: "/onboarding/select-hero",
   SETUP_SPHERES: "/onboarding/setup-spheres",
-  FIRST_QUESTS: "/onboarding/first-quests",
 } as const;
 
 function LegacyOnboarding() {
@@ -38,7 +36,6 @@ function LegacyOnboarding() {
 const onboardingRoutes = [
   { path: publicRoutesFullPaths.SELECT_HERO, element: <SelectHeroPage /> },
   { path: publicRoutesFullPaths.SETUP_SPHERES, element: <SetupSpheresPage /> },
-  { path: publicRoutesFullPaths.FIRST_QUESTS, element: <FirstQuestsPage /> },
 ];
 
 export const publicRoutes: readonly TRouterNode[] = [

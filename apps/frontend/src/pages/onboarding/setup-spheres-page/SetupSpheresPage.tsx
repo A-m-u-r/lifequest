@@ -2,31 +2,40 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
+import { Block } from "@repo/ui/atoms/block";
+import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { Chip } from "@repo/ui/atoms/chip";
 import { Icon } from "@repo/ui/atoms/icon";
+import { difficulties } from "@/entities/task";
 import { spheresQuery, templatesQuery } from "@/entities/catalog";
+import { useSession } from "@/entities/auth";
+import { useFinishOnboarding } from "@/features/first-quests";
 import {
   readOnboardingDraft,
   saveOnboardingDraft,
 } from "@/features/onboarding-draft";
 import { destinationLink } from "@/shared/lib/navigation";
+import type { THeroId } from "@/shared/api";
 import { QueryState } from "@/shared/ui/query-state";
 import { ScreenHeading } from "@/shared/ui/screen";
-import { QuestSuggestions, RewardExample } from "../QuestSuggestions";
+import { RewardExample } from "../QuestSuggestions";
 import { OnboardingBack } from "../OnboardingBack";
 import css from "../Onboarding.module.css";
 
-/** Выбор жизненных сфер для стартовых квестов. */
+/** Выбор сфер и стартовых дел — финальный шаг онбординга из двух экранов. */
 export default function SetupSpheresPage() {
+  const session = useSession();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const redirect = params.get("redirect");
   const heroLink = destinationLink("/onboarding/select-hero", redirect);
   const catalog = useQuery(spheresQuery);
   const templates = useQuery(templatesQuery);
+  const finish = useFinishOnboarding();
   const [selected, setSelected] = useState(() =>
     readOnboardingDraft("spheres"),
   );
+  const [questIds, setQuestIds] = useState<string[]>([]);
   if (!readOnboardingDraft("hero").length)
     return <Navigate replace to={heroLink} />;
 
@@ -38,13 +47,16 @@ export default function SetupSpheresPage() {
       />
       <ScreenHeading
         title="С чего начнём сегодня?"
-        description="Отметь важные сферы, и мы сразу подберём первые квесты."
+        description="Отметь сферы и добавь готовые дела — или начни без них."
       />
       <QueryState query={catalog}>
         {(spheres) => {
           const available = spheres
             .filter(({ id }) => selected.includes(id))
             .map(({ id }) => id);
+          const suggestions = templates.data?.filter(({ sphereId }) =>
+            available.includes(sphereId),
+          );
           return (
             <>
               <div className={css.chips} aria-label="Жизненные сферы">
@@ -71,31 +83,74 @@ export default function SetupSpheresPage() {
                 ))}
               </div>
               {!spheres.length && <p role="status">Сферы пока недоступны.</p>}
-              {templates.data && available.length > 0 && (
-                <QuestSuggestions
-                  quests={templates.data.filter(({ sphereId }) =>
-                    available.includes(sphereId),
-                  )}
-                />
+              {suggestions && suggestions.length > 0 && (
+                <Block radius="xl" className={css.list}>
+                  <h2>Рекомендуемые первые квесты</h2>
+                  {suggestions.map(({ id, title, difficulty }) => (
+                    <div key={id} className={css.row}>
+                      <Checkbox
+                        color="success"
+                        data-testid={`onboarding-quest-toggle-${id}`}
+                        checked={questIds.includes(id)}
+                        onChange={(checked) =>
+                          setQuestIds((previous) =>
+                            checked
+                              ? [...previous, id]
+                              : previous.filter((item) => item !== id),
+                          )
+                        }
+                      >
+                        {title}
+                      </Checkbox>
+                      <Chip kind="status" tone="success">
+                        +{difficulties.find((o) => o.id === difficulty)?.xp} XP
+                      </Chip>
+                    </div>
+                  ))}
+                </Block>
               )}
               <RewardExample />
               <footer className={css.footer}>
-                <Button
-                  variant="success"
-                  fullWidth
-                  size="lg"
-                  className={css.next}
-                  disabled={!available.length}
-                  data-testid="onboarding-spheres-next"
-                  onClick={() => {
-                    saveOnboardingDraft("spheres", available);
-                    navigate(
-                      destinationLink("/onboarding/first-quests", redirect),
-                    );
-                  }}
-                >
-                  Выбрать первые квесты
-                </Button>
+                <QueryState query={session}>
+                  {(user) => (
+                    <Button
+                      variant="success"
+                      fullWidth
+                      size="lg"
+                      className={css.next}
+                      disabled={!available.length}
+                      isPending={finish.isPending}
+                      data-testid="onboarding-spheres-next"
+                      onClick={() => {
+                        const sphereIds = available;
+                        saveOnboardingDraft("spheres", sphereIds);
+                        if (!user) {
+                          navigate(
+                            destinationLink("/register", redirect),
+                          );
+                          return;
+                        }
+                        finish.mutate(
+                          {
+                            heroId: readOnboardingDraft("hero")[0] as THeroId,
+                            spheres: sphereIds,
+                            templateIds: questIds,
+                          },
+                          {
+                            onSuccess: () => {
+                              navigate(
+                                destinationLink("/today", redirect),
+                                { replace: true },
+                              );
+                            },
+                          },
+                        );
+                      }}
+                    >
+                      {user ? "Готово" : "Создать аккаунт"}
+                    </Button>
+                  )}
+                </QueryState>
               </footer>
             </>
           );

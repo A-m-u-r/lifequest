@@ -19,6 +19,8 @@ export function Password() {
           label="Пароль"
           required
           type="password"
+          revealable
+          revealTestId="auth-password-reveal"
           autoComplete="current-password"
           placeholder="••••••••"
           fullWidth

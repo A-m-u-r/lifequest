@@ -41,7 +41,8 @@ export const resetPasswordSchema = credentialsSchema.extend({
 export const onboardingSchema = z.object({
   heroId: heroIdSchema,
   spheres: z.array(z.string()).min(1),
-  templateIds: z.array(z.string()),
+  /** Явный список выбранных шаблонов; пустой массив = без стартовых дел. */
+  templateIds: z.array(z.string()).default([]),
 });
 
 export const heroSelectSchema = z.object({

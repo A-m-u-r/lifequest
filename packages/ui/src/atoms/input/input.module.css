@@ -45,6 +45,41 @@
   width: 100%;
 }
 
+.ui_input__control {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.ui_input__field__reveal {
+  padding-right: 44px;
+}
+
+.ui_input__reveal {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--transition-base);
+}
+.ui_input__reveal:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+.ui_input__reveal:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
 .ui_input__field::placeholder {
   color: var(--text-tertiary);
 }

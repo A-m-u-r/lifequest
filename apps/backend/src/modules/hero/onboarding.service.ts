@@ -5,7 +5,7 @@ import { localDate } from "@utils/date";
 import type { Onboarding } from "@repo/schemas";
 import type { AuthService } from "../auth/auth.service";
 
-/** Онбординг: выбор героя, сфер и создание первых дел из шаблонов. */
+/** Онбординг: герой, сферы и создание дел из выбранных шаблонов. */
 export class OnboardingService {
   constructor(private authService: AuthService) {}
 

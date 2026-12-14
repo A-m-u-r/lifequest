@@ -1,7 +1,8 @@
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import type { Hero } from "@/entities/hero";
-import { Companion } from "./Companion";
+import { portraits } from "@/entities/mascot";
 import css from "./TodayDashboard.module.css";
 
 const reactions = {
@@ -11,6 +12,38 @@ const reactions = {
   support: "heart",
   sleep: "moon",
 };
+
+/** Скелетон DailyHero: те же блоки, что и у загруженного героя. */
+export function DailyHeroSkeleton() {
+  return (
+    <div className={css.stats} role="status" aria-label="Загружаем спутника">
+      <div className={css.portrait}>
+        <span className={css.circleMask}>
+          <Skeleton
+            width="min(100%, 150px)"
+            height="min(100%, 150px)"
+            border="var(--radius-circle)"
+          />
+        </span>
+      </div>
+      <h2>
+        <Skeleton width="140px" height={25} />
+      </h2>
+      <span className={css.level}>
+        <Skeleton width="96px" height={22} border="var(--radius-pill)" />
+      </span>
+      <strong>
+        <Skeleton width="88px" height={14} />
+      </strong>
+      <div className={css.progress}>
+        <Skeleton width="100%" height={8} border="var(--radius-pill)" />
+        <b>
+          <Skeleton width="3ch" height={13} />
+        </b>
+      </div>
+    </div>
+  );
+}
 
 export function DailyHero({ hero }: { hero: Hero }) {
   const percent =
@@ -25,13 +58,16 @@ export function DailyHero({ hero }: { hero: Hero }) {
       data-state={hero.state}
     >
       <div className={css.portrait}>
-        <Companion id={hero.id} />
+        <img
+          className={css.companionImage}
+          src={portraits[hero.id].src}
+          alt={`Спутник ${hero.name}`}
+        />
         {reactions[hero.state] && (
           <span>
             <Icon name={reactions[hero.state]} />
           </span>
         )}
-        <p>{hero.quote}</p>
       </div>
       <h2>
         <Icon name="lq-sparkle" size={15} />

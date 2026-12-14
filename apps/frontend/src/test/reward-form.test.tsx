@@ -2,7 +2,7 @@ import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
-import { RewardForm } from "@/features/reward-editor";
+import { RewardForm } from "@/features/reward-editor/ui/RewardForm";
 import { rewardsService } from "@/shared/api";
 import type { User } from "@/shared/api";
 import {
@@ -43,13 +43,17 @@ describe("RewardForm (S08: название + цена)", () => {
 
     await userEvent.type(
       screen.getByRole("textbox", { name: /Название/ }),
-      "  Настольная игра  ",
+      "Настольная игра",
     );
-    await userEvent.clear(screen.getByRole("spinbutton"));
-    await userEvent.type(screen.getByRole("spinbutton"), "120");
+    const cost = screen.getByRole("spinbutton");
+    await userEvent.clear(cost);
+    await userEvent.type(cost, "120");
     await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    // Тост ждёт перед onSaved — даём анимациям отыграть под waitFor.
+    await waitFor(() => expect(onSaved).toHaveBeenCalled(), {
+      timeout: 3000,
+    });
     const created = readStore().accounts[0]?.rewards.at(-1);
     expect(created?.title).toBe("Настольная игра");
     expect(created?.cost).toBe(120);

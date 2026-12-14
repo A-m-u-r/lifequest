@@ -19,7 +19,10 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm --filter backend build
 
-# Stage 2: только рантайм — собранный dist и node_modules с прод-зависимостями
+# Stage 2: только рантайм — собранный dist и node_modules с прод-зависимостями.
+# Dev-зависимости не ставятся, но контейнеры migrations/seed выполняют
+# tsx-скрипты из packages/database (db:migrate / db:seed), поэтому в образ
+# добавляются tsx, envalid и dotenv + исходники пакета database.
 FROM node:22-alpine AS runtime
 
 WORKDIR /workspace
@@ -32,9 +35,14 @@ COPY --from=build /workspace/packages/schemas/package.json ./packages/schemas/
 COPY --from=build /workspace/packages/ui/package.json ./packages/ui/
 COPY --from=build /workspace/packages/eslint-config/package.json ./packages/eslint-config/
 COPY --from=build /workspace/packages/typescript-config/package.json ./packages/typescript-config/
-RUN pnpm install --frozen-lockfile --ignore-scripts --prod
-
+# Прод-установка + точечные dev-инструменты для скриптов миграций/сида.
+RUN pnpm install --frozen-lockfile --ignore-scripts && \
+    pnpm --filter @repo/database add -D tsx envalid dotenv
 COPY --from=build /workspace/apps/backend/dist ./apps/backend/dist
+COPY --from=build /workspace/packages/database/scripts ./packages/database/scripts
+COPY --from=build /workspace/packages/database/src ./packages/database/src
+COPY --from=build /workspace/packages/database/drizzle ./packages/database/drizzle
+COPY --from=build /workspace/packages/database/config.ts ./packages/database/config.ts
 
 USER node
 EXPOSE 3000

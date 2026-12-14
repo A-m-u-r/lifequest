@@ -1,107 +1,109 @@
-import { returnLink } from "@/shared/lib/navigation";
 import { Link } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
+import { Chip } from "@repo/ui/atoms/chip";
 import { EmptyState } from "@repo/ui/molecules/empty-state";
-import { TaskActions } from "./TaskDialogs";
 import type { Task } from "@/shared/api";
 import { displayDate } from "@/shared/lib/calendar";
-import { screenCss as css } from "@/shared/ui/screen";
+import { returnLink } from "@/shared/lib/navigation";
 import styles from "./TaskList.module.css";
+
+/** Тон чипа награды по сложности дела. */
+const DIFFICULTY_TONE: Record<
+  Task["difficulty"],
+  "primary" | "warning" | "error"
+> = {
+  easy: "primary",
+  medium: "warning",
+  hard: "error",
+};
 
 interface Props {
   items: Task[];
-  toggle: (task: Task) => void;
-  pending: boolean;
+  /** Отметка выполнения; без неё строка целиком ведёт на карточку дела. */
+  toggle?: (task: Task) => void;
+  pending?: boolean;
+  /** Превью в ежедневном дашборде: компактные строки без даты и стрелки. */
   daily?: boolean;
+  /** Полный список: показывать дату и вести на карточку в контексте списка. */
   showDates?: boolean;
-  habitList?: boolean;
+  /** Куда вести строку, когда отметка выполняется чекбоксом. */
+  cardReturnTo?: string;
+  emptyTestId?: string;
+  emptyTitle?: string;
+  emptyText?: string;
 }
 
-/** Строки дел с отменяемой отметкой и действиями. */
+/** Список дел: чекбокс или переход, награда, дата. */
 export default function TaskList({
   items,
   toggle,
   pending,
   daily,
   showDates,
-  habitList,
+  cardReturnTo = "/today",
+  emptyTestId = "tasks-empty-state",
+  emptyTitle = "Пока нет дел",
+  emptyText = "Добавь квест или выбери готовый шаблон.",
 }: Props) {
   if (!items.length)
     return (
       <EmptyState
-        data-testid={habitList ? "habits-empty-state" : "tasks-empty-state"}
-        title={habitList ? "Пока нет привычек" : "Пока нет дел"}
+        data-testid={emptyTestId}
+        title={emptyTitle}
         icon="list-checks"
-        text={
-          habitList
-            ? "Добавь действие, которое хочешь повторять."
-            : "Добавь квест или выбери готовый шаблон."
-        }
+        text={emptyText}
       />
     );
   return (
-    <ul className={daily ? styles.daily : undefined}>
-      {items.map((task) => (
-        <li
-          className={css.entry}
-          key={task.id}
-          data-testid={`today-task-item-${task.id}`}
-          data-difficulty={task.difficulty}
-          data-done={task.done ? "true" : undefined}
-        >
-          <div className={styles.line}>
-            <Checkbox
-              color={daily ? "success" : "primary"}
-              data-testid={`today-task-toggle-${task.id}`}
-              checked={task.done}
-              onChange={() => toggle(task)}
-              disabled={pending}
-            >
-              {task.title}
-            </Checkbox>
-            {!daily && (
-              <span className={css.positive}>+{task.xpReward} XP</span>
+    <ul className={daily ? styles.daily : styles.list}>
+      {items.map((task) => {
+        const detail = returnLink(
+          `/tasks/${encodeURIComponent(task.id)}`,
+          showDates ? "/tasks" : cardReturnTo,
+        );
+        return (
+          <li
+            className={styles.row}
+            key={task.id}
+            data-testid={`today-task-item-${task.id}`}
+            data-difficulty={task.difficulty}
+            data-done={task.done ? "true" : undefined}
+          >
+            {toggle ? (
+              <Checkbox
+                color={task.done ? "success" : "primary"}
+                className={styles.check}
+                data-testid={`today-task-toggle-${task.id}`}
+                checked={task.done}
+                onChange={() => toggle(task)}
+                disabled={pending}
+                aria-label={task.title}
+              />
+            ) : null}
+            <Link className={styles.body} to={detail}>
+              <span className={styles.title}>{task.title}</span>
+              <span className={styles.meta}>
+                <Chip
+                  kind="status"
+                  tone={DIFFICULTY_TONE[task.difficulty]}
+                  data-testid={`task-xp-${task.id}`}
+                >
+                  +{task.xpReward} XP
+                </Chip>
+                {showDates && task.date && (
+                  <span className={styles.date}>до {displayDate(task.date)}</span>
+                )}
+              </span>
+            </Link>
+            {!toggle && (
+              <span className={styles.chevron} aria-hidden="true">
+                <Icon name="chevron-right" size={18} />
+              </span>
             )}
-            {showDates && task.date && (
-              <p className={`${css.muted} ${styles.date}`}>
-                {displayDate(task.date)}
-              </p>
-            )}
-            <details className={styles.options}>
-              <summary
-                className={styles.menu}
-                data-testid={`task-actions-button-${task.id}`}
-                aria-label={
-                  daily
-                    ? `Действия: ${task.title}, +${task.xpReward} XP`
-                    : `Действия: ${task.title}`
-                }
-              >
-                {daily && <>+{task.xpReward} XP</>}
-                <Icon name="ellipsis" size={daily ? 13 : 18} />
-              </summary>
-              <div className={styles.tools}>
-                <div className={css.actions}>
-                  {!habitList && (
-                    <Link
-                      to={returnLink(
-                        `/tasks/${encodeURIComponent(task.id)}`,
-                        daily ? "/today" : "/tasks",
-                      )}
-                      className={css.iconLink}
-                      aria-label={`Открыть дело: ${task.title}`}
-                    >
-                      Открыть
-                    </Link>
-                  )}
-                </div>
-                <TaskActions task={task} />
-              </div>
-            </details>
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }

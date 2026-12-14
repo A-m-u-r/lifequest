@@ -60,25 +60,6 @@
 .form button[type="submit"] {
   margin-top: 8px;
 }
-.password {
-  position: relative;
-}
-.password input {
-  padding-right: 48px;
-}
-.toggle {
-  position: absolute;
-  top: 30px;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 42px;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
 .error {
   color: var(--color-error);
   overflow-wrap: anywhere;
@@ -165,9 +146,6 @@
     font-size: 14px;
     line-height: 20px;
   }
-  .toggle {
-    top: 28px;
-  }
   .layout[data-scene] .form button[type="submit"] {
     border-radius: 99px;
     min-height: 44px;
@@ -196,9 +174,6 @@
     }
     .form label {
       line-height: 18px;
-    }
-    .toggle {
-      top: 26px;
     }
     .back {
       margin-top: 10px;

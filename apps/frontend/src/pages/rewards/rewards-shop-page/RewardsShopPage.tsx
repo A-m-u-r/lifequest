@@ -1,17 +1,65 @@
 import { useQuery } from "@tanstack/react-query";
-import { EmptyState } from "@repo/ui/molecules/empty-state";
+import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
+import { Chip } from "@repo/ui/atoms/chip";
+import { noir } from "@/entities/mascot";
 import { rewardsQuery } from "@/entities/reward";
+import type { Reward } from "@/entities/reward";
 import { walletQuery } from "@/entities/wallet";
 import { ClaimReward } from "@/features/claim-reward";
-import { QueryState, SkeletonList } from "@/shared/ui/query-state";
-import {
-  IconLink,
-  Panel,
-  Screen,
-  ScreenHeading,
-  screenCss as css,
-} from "@/shared/ui/screen";
+import { AddRewardButton } from "@/features/reward-editor";
+import { QueryState, SkeletonRewardCard } from "@/shared/ui/query-state";
+import { Panel, Screen, ScreenHeading, screenCss } from "@/shared/ui/screen";
+import css from "./RewardsShopPage.module.css";
+
+/** Готовые идеи наград: подставляются в форму по одному тапу. */
+const rewardIdeas = [
+  { icon: "☕", label: "Кофе и десерт", cost: 40 },
+  { icon: "🎮", label: "Час видеоигр", cost: 60 },
+  { icon: "🍿", label: "Вечер кино", cost: 80 },
+] as const;
+
+/** Карточка награды в витрине: иконка, цена, доступность обмена. */
+function RewardCard({
+  reward,
+  coins,
+}: {
+  reward: Reward;
+  coins: number | undefined;
+}) {
+  const missing = Math.max(0, reward.cost - (coins ?? 0));
+  return (
+    <Panel testId={`reward-card-${reward.id}`}>
+      <div className={css.card}>
+        <span className={css.icon} aria-hidden="true">
+          {reward.icon}
+        </span>
+        <div className={css.info}>
+          <h2>{reward.title}</h2>
+          {reward.description && (
+            <p className={css.muted}>{reward.description}</p>
+          )}
+          <span className={css.price}>
+            <Icon name="lq-coin" size={16} />
+            {reward.cost} монет
+          </span>
+        </div>
+        <div className={css.side}>
+          {coins !== undefined ? (
+            <ClaimReward reward={reward} coins={coins} />
+          ) : (
+            <Chip kind="status" status="locked">
+              …
+            </Chip>
+          )}
+          {missing > 0 && coins !== undefined && (
+            <small className={css.hint}>не хватает {missing}</small>
+          )}
+        </div>
+      </div>
+    </Panel>
+  );
+}
 
 /** Магазин наград с балансом, стоимостью и обменом. */
 export default function RewardsShopPage() {
@@ -20,69 +68,76 @@ export default function RewardsShopPage() {
   const pinned = rewards.data?.find((reward) => reward.pinned);
   return (
     <Screen>
-      <ScreenHeading
-        title="Награды"
-        action={
-          <IconLink to="/rewards/new" icon="plus">
-            Новая награда
-          </IconLink>
-        }
-      />
+      <div className={screenCss.listIntro}>
+        <ScreenHeading
+          title="Награды"
+          description="Монеты за дела — поощрения для себя."
+        />
+        <AddRewardButton />
+      </div>
       {pinned && (
         <Panel tone="gold" testId="rewards-pinned-progress">
           <h2>Главная награда недели</h2>
           <QueryState query={wallet}>
-            {({ coins }) => (
-              <>
-                <div className={css.row}>
-                  <strong>
-                    {pinned.icon} {pinned.title}
-                  </strong>
-                  <span>
-                    {coins} / {pinned.cost}
+            {({ coins }) => {
+              const percent = Math.min(100, (coins / pinned.cost) * 100);
+              return (
+                <div className={css.pinned}>
+                  <span className={css.icon} aria-hidden="true">
+                    {pinned.icon}
                   </span>
+                  <div className={css.info}>
+                    <strong>{pinned.title}</strong>
+                    <div className={css.progressRow}>
+                      <ProgressBar
+                        value={percent}
+                        color="warning"
+                        aria-label="Прогресс к главной награде"
+                      />
+                      <b>
+                        {coins} / {pinned.cost}
+                      </b>
+                    </div>
+                  </div>
                 </div>
-                <ProgressBar
-                  value={(coins / pinned.cost) * 100}
-                  color="warning"
-                  aria-label="Прогресс к главной награде"
-                />
-              </>
-            )}
+              );
+            }}
           </QueryState>
         </Panel>
       )}
       <QueryState
         query={rewards}
-        loading={<SkeletonList label="Загружаем награды…" />}
+        loading={<SkeletonRewardCard label="Загружаем награды…" />}
       >
         {(items) =>
           items.length ? (
             items.map((reward) => (
-              <Panel key={reward.id} testId={`reward-card-${reward.id}`}>
-                <div className={css.row}>
-                  <div>
-                    <h2>
-                      {reward.icon} {reward.title}
-                    </h2>
-                    <p className={css.muted}>{reward.cost} монет</p>
-                  </div>
-                  {wallet.data && (
-                    <ClaimReward reward={reward} coins={wallet.data.coins} />
-                  )}
-                </div>
-                {reward.description && <p>{reward.description}</p>}
-              </Panel>
+              <RewardCard
+                key={reward.id}
+                reward={reward}
+                coins={wallet.data?.coins}
+              />
             ))
           ) : (
-            <Panel>
-              <EmptyState
-                data-testid="rewards-empty-state"
-                icon="gift"
-                title="Пока нет наград"
-                text="Выбери, чем хочешь себя порадовать."
-              />
-            </Panel>
+            <>
+              <Panel>
+                <div className={css.empty} data-testid="rewards-empty-state">
+                  <span className={css.emptyArt} aria-hidden="true">
+                    <img src={noir} alt="" />
+                  </span>
+                  <h2>Пока нет наград</h2>
+                  <p>Выбери, чем хочешь себя порадовать.</p>
+                </div>
+              </Panel>
+              <p className={css.ideasLabel}>Идеи для наград:</p>
+              <div className={css.ideas}>
+                {rewardIdeas.map(({ icon, label, cost }) => (
+                  <span key={label} className={css.ideaChip}>
+                    {icon} {label} ({cost} монет)
+                  </span>
+                ))}
+              </div>
+            </>
           )
         }
       </QueryState>

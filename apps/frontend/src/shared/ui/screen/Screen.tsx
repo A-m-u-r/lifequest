@@ -59,6 +59,14 @@ export function Panel({
   );
 }
 
+export function BackLink({ to, label }: { to: string; label: string }) {
+  return (
+    <Link className={css.iconLink} to={to} replace aria-label={label}>
+      <Icon name="arrow-left" size={20} aria-hidden="true" />
+    </Link>
+  );
+}
+
 /** Ссылка с иконкой для переходов между экранами. */
 export function IconLink({
   to,

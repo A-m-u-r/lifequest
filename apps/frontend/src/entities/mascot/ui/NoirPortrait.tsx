@@ -6,11 +6,11 @@ export function NoirPortrait() {
   return (
     <svg
       className={css.portraitImage}
-      viewBox="0 0 2048 2048"
+      viewBox="0 0 1024 1024"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
-      <image href={noir} width="2048" height="2048" />
+      <image href={noir} width="1024" height="1024" />
     </svg>
   );
 }

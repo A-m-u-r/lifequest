@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Scene } from "./scene";
 
 const tripoModel = new URL(
-  "../assets/tripo_convert_d3b7f576-bdfa-4668-bffb-36ac1df2488d.glb",
+  "../assets/nuar.glb",
   import.meta.url,
 ).href;
 

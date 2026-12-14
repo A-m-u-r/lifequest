@@ -1,21 +1,25 @@
 import { FormProvider, useForm } from "react-hook-form";
 import { Button } from "@repo/ui/atoms/button";
+import { classNames } from "@repo/ui/libs/class-names";
 import type { Task, TaskInput, TaskKind } from "@/shared/api";
 import { localDate } from "@/shared/lib/calendar";
 import { errorMessage } from "@/shared/lib/mutations";
-import { screenCss as css } from "@/shared/ui/screen";
 import { useSaveTask } from "../model/useTaskEditor";
 import { TaskFields } from "./fields/TaskFields";
+import css from "./TaskForm.module.css";
 
 /** Форма дела или привычки для страницы и модального окна. */
 export function TaskForm({
   initial,
   kind = "quest",
   onSaved,
+  compact = false,
 }: {
   initial?: Task;
   kind?: TaskKind;
   onSaved: () => void;
+  /** Плотная раскладка для модальных окон. */
+  compact?: boolean;
 }) {
   const form = useForm<TaskInput>({
     defaultValues: {
@@ -31,7 +35,7 @@ export function TaskForm({
   return (
     <FormProvider {...form}>
       <form
-        className={css.form}
+        className={classNames(css.form, { [css.compact]: compact })}
         noValidate
         onSubmit={form.handleSubmit(async (values) => {
           try {

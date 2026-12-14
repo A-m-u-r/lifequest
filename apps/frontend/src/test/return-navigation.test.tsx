@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRouter } from "@/app/app-router";
@@ -64,6 +64,50 @@ describe("Возврат на исходный экран", () => {
         "/settings",
       ),
     ).toBe("/hero");
+  });
+  it("редактирует дело в модалке и возвращает на Сегодня", async () => {
+    const actor = userEvent.setup();
+    const account = createAccount(
+      {
+        id: "a",
+        email: "anna@example.test",
+        name: "Анна",
+        role: "USER_FREE",
+        heroId: "NOIR",
+        onboardingCompleted: true,
+      },
+      "",
+      "",
+    );
+    account.tasks.push({
+      id: "quest-1",
+      title: "Прогулка",
+      kind: "quest",
+      difficulty: "easy",
+      date: "2026-12-14",
+    });
+    saveStore({ session: account.user.id, accounts: [account] });
+    render(<div id="portals" />);
+    const path = "/tasks/quest-1?returnTo=%2Ftoday";
+    window.history.replaceState({}, "", path);
+    renderWithoutRouter(<AppRouter />);
+    const edit = await screen.findByRole("button", {
+      name: "Изменить: Прогулка",
+    });
+    expect(screen.queryByRole("link", { name: "Редактировать" })).toBeNull();
+    await actor.click(edit);
+    const title = await screen.findByDisplayValue("Прогулка");
+    await actor.type(title, " в парке");
+    await actor.click(screen.getByRole("button", { name: "Сохранить" }));
+    await screen.findByRole("heading", { name: "Прогулка в парке" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.pathname + window.location.search).toBe(path);
+    const back = within(screen.getByRole("main")).getByRole("link", {
+      name: "Сегодня",
+    });
+    expect(back.textContent).toBe("");
+    await actor.click(back);
+    await waitFor(() => expect(window.location.pathname).toBe("/today"));
   });
   it("для дел различает переход из Сегодня и прямой вход", () => {
     expect(taskReturn(new URLSearchParams({ returnTo: "/today" })).backTo).toBe(

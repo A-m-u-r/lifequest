@@ -10,3 +10,56 @@
   display: grid;
   gap: var(--sp-3);
 }
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-block: var(--sp-3);
+}
+.skeletonRow + .skeletonRow {
+  border-top: 1px solid var(--surface-border);
+}
+.skeletonCards {
+  display: grid;
+  gap: var(--sp-4);
+}
+.skeletonGoal {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-md);
+}
+.skeletonGoal .skeletonRow {
+  padding-block: 0;
+}
+.skeletonGoal .skeletonRow:last-child > :first-child {
+  flex: 1;
+}
+.skeletonHero {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.skeletonHeroRing {
+  outline: 6px solid var(--color-gray-200);
+  outline-offset: 3px;
+}
+.skeletonHeroText {
+  display: grid;
+  gap: var(--sp-2);
+  flex: 1;
+}
+.skeletonRewardRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-md);
+}

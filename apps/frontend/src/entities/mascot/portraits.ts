@@ -1,6 +1,6 @@
 import { noir } from "./noir";
-import owl from "./owl.png";
-import zefir from "./zefir.png";
+import owl from "./owl.svg";
+import zefir from "./zefir.svg";
 
 export const portraits = {
   NOIR: { src: noir, trait: "Концентрация" },

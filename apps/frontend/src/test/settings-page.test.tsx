@@ -54,6 +54,32 @@ describe("Настройки", () => {
       }),
     );
   });
+  it("выходит из аккаунта по кнопке «Выйти из аккаунта»", async () => {
+    const user = userEvent.setup();
+    const account = createAccount(
+      {
+        id: "user",
+        email: "user@example.com",
+        name: "Лена",
+        role: "USER_FREE",
+        heroId: "OWL",
+        onboardingCompleted: true,
+      },
+      "",
+      "",
+    );
+    saveStore({ session: account.user.id, accounts: [account] });
+    renderWithProviders(<SettingsPage />);
+
+    await user.click(await screen.findByTestId("settings-logout-button"));
+
+    await waitFor(() => expect(readStore().session).toBeUndefined());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /Выйти из аккаунта/ }),
+      ).not.toBeInTheDocument(),
+    );
+  });
   it("предлагает гостю авторизоваться и скрывает данные профиля", async () => {
     saveStore({ accounts: [] });
     renderWithProviders(<SettingsPage />);

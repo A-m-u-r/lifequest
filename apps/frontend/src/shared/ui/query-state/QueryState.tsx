@@ -23,8 +23,8 @@ export function LoadingState() {
   );
 }
 
-/** Скелетоны списка под макет L01/L05 («Загружаем…»). */
-export function SkeletonList({
+/** Строка-запись: заголовок, подпись и короткая метка — под `.entry` экрана. */
+export function SkeletonEntry({
   rows = 3,
   label = "Загружаем…",
 }: {
@@ -39,7 +39,89 @@ export function SkeletonList({
       data-testid="query-skeleton"
     >
       {Array.from({ length: rows }, (_, index) => (
-        <Skeleton key={index} width="100%" height={52} />
+        <div key={index} className={css.skeletonRow}>
+          <Skeleton width="55%" height={18} />
+          <Skeleton width="64px" height={14} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Карточка цели «сфера → заголовок → прогресс» из /goals. */
+export function SkeletonCard({
+  cards = 3,
+  label = "Загружаем…",
+}: {
+  cards?: number;
+  label?: string;
+}) {
+  return (
+    <div
+      className={css.skeletonCards}
+      role="status"
+      aria-label={label}
+      data-testid="query-skeleton"
+    >
+      {Array.from({ length: cards }, (_, index) => (
+        <div key={index} className={css.skeletonGoal}>
+          <div className={css.skeletonRow}>
+            <Skeleton width="30%" height={12} />
+            <Skeleton width="72px" height={20} border="var(--radius-pill)" />
+          </div>
+          <Skeleton width="75%" height={20} />
+          <div className={css.skeletonRow}>
+            <Skeleton width="100%" height={8} border="var(--radius-pill)" />
+            <Skeleton width="3ch" height={14} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Панель героя: аватар с кольцом опыта и подпись уровня — под карточку синего Panel. */
+export function SkeletonHero({ label = "Загружаем…" }: { label?: string }) {
+  return (
+    <div className={css.skeletonHero} role="status" aria-label={label}>
+      <Skeleton
+        width={64}
+        height={64}
+        border="var(--radius-circle)"
+        className={css.skeletonHeroRing}
+      />
+      <div className={css.skeletonHeroText}>
+        <Skeleton width="55%" height={18} />
+        <Skeleton width="40%" height={14} />
+      </div>
+    </div>
+  );
+}
+
+/** Карточка награды: иконка, название с ценой и кнопка обмена справа. */
+export function SkeletonRewardCard({
+  cards = 3,
+  label = "Загружаем…",
+}: {
+  cards?: number;
+  label?: string;
+}) {
+  return (
+    <div
+      className={css.skeletonCards}
+      role="status"
+      aria-label={label}
+      data-testid="query-skeleton"
+    >
+      {Array.from({ length: cards }, (_, index) => (
+        <div key={index} className={css.skeletonRewardRow}>
+          <Skeleton width={56} height={56} border="var(--radius-md)" />
+          <div className={css.skeletonHeroText}>
+            <Skeleton width="60%" height={16} />
+            <Skeleton width="30%" height={12} />
+          </div>
+          <Skeleton width="110px" height={34} border="var(--radius-md)" />
+        </div>
       ))}
     </div>
   );

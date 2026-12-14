@@ -2,13 +2,14 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@repo/ui/atoms/button";
 import { Input } from "@repo/ui/atoms/input";
+import { Select } from "@repo/ui/atoms/select";
 import { Chip } from "@repo/ui/atoms/chip";
 import { Segment } from "@repo/ui/molecules/segment";
 import { difficulties, weekdays } from "@/entities/task";
 import { spheresQuery, templatesQuery } from "@/entities/catalog";
 import type { TaskInput } from "@/shared/api";
 import { QueryState } from "@/shared/ui/query-state";
-import { screenCss as css } from "@/shared/ui/screen";
+import css from "../TaskForm.module.css";
 
 export function TaskFields({
   includeTemplates,
@@ -36,10 +37,11 @@ export function TaskFields({
             items.length > 0 && (
               <fieldset className={css.fieldset}>
                 <legend>Быстрые шаблоны</legend>
-                <div className={css.actions}>
+                <div className={css.templates}>
                   {items.map((template) => (
                     <Button
                       key={template.id}
+                      className={css.template}
                       variant="secondary"
                       size="sm"
                       data-testid={`task-template-button-${template.id}`}
@@ -63,6 +65,9 @@ export function TaskFields({
       )}
       <Input
         label="Название"
+        placeholder={
+          kind === "habit" ? "Например, утренняя зарядка" : undefined
+        }
         fullWidth
         required
         data-testid="task-form-title-input"
@@ -80,6 +85,7 @@ export function TaskFields({
           <fieldset className={css.fieldset}>
             <legend>Сложность</legend>
             <Segment
+              className={css.difficulty}
               selectedKey={field.value}
               onSelectionChange={field.onChange}
             >
@@ -89,7 +95,8 @@ export function TaskFields({
                   id={id}
                   data-testid={`task-difficulty-${id}`}
                 >
-                  {label} · {xp} XP
+                  <span>{label}</span>
+                  <span className={css.reward}>{xp} XP</span>
                 </Segment.Item>
               ))}
             </Segment>
@@ -98,21 +105,18 @@ export function TaskFields({
       />
       <QueryState query={spheres}>
         {(items) => (
-          <label className={css.fieldset}>
-            Сфера жизни
-            <select
-              {...register("sphereId")}
-              data-testid="task-sphere-select"
-              className={css.select}
-            >
-              <option value="">Без сферы</option>
-              {items.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Сфера жизни"
+            data-testid="task-sphere-select"
+            {...register("sphereId")}
+          >
+            <option value="">Без сферы</option>
+            {items.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
         )}
       </QueryState>
       {kind === "quest" ? (
@@ -137,7 +141,7 @@ export function TaskFields({
           render={({ field, fieldState }) => (
             <fieldset className={css.fieldset}>
               <legend>Повтор по дням</legend>
-              <div className={css.actions}>
+              <div className={css.days}>
                 {weekdays.map(({ id, label }) => {
                   const current = field.value ?? [];
                   const selected = current.includes(id);

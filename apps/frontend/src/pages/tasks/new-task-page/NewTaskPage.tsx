@@ -1,7 +1,7 @@
 import { taskReturn } from "@/shared/lib/navigation";
 import { useNavigate, useSearchParams } from "react-router";
 import { TaskForm } from "@/features/task-editor";
-import { IconLink, Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
+import { BackLink, Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
 
 /** Отдельная страница создания дела. */
 export default function NewTaskPage() {
@@ -10,9 +10,7 @@ export default function NewTaskPage() {
   const navigate = useNavigate();
   return (
     <Screen>
-      <IconLink to={backTo} replace icon="arrow-left">
-        {backLabel}
-      </IconLink>
+      <BackLink to={backTo} label={backLabel} />
       <ScreenHeading title="Новое дело" />
       <Panel>
         <TaskForm onSaved={() => navigate(backTo, { replace: true })} />

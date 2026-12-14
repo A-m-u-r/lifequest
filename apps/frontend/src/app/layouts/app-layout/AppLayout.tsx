@@ -1,4 +1,4 @@
-import { Link, Outlet, useMatch } from "react-router";
+import { Link, Outlet, useLocation, useMatch } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { isDemo } from "@/shared/api/api-instance";
 import { BottomNav } from "@/widgets/bottom-nav";
@@ -8,6 +8,8 @@ import css from "./AppLayout.module.css";
 /** Верхняя панель, содержимое маршрута и постоянная нижняя навигация. */
 export function AppLayout() {
   const today = Boolean(useMatch("/today"));
+  const { search } = useLocation();
+  const focus = today && search === "?focus=1";
   return (
     <div className={css.shell} data-today={today}>
       <header className={css.top} data-testid="app-topbar">
@@ -34,9 +36,11 @@ export function AppLayout() {
       <main className={css.content}>
         <Outlet />
       </main>
-      <footer className={css.footer}>
-        <BottomNav />
-      </footer>
+      {!focus && (
+        <footer className={css.footer}>
+          <BottomNav />
+        </footer>
+      )}
     </div>
   );
 }

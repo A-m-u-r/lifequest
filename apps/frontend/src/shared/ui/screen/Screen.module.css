@@ -174,3 +174,18 @@
 .actions {
   flex-wrap: wrap;
 }
+
+.listIntro {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+.listIntro h1 {
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+}
+.listIntro button {
+  min-height: 34px;
+  padding-inline: var(--sp-4);
+}

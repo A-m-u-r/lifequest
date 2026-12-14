@@ -1,0 +1,14 @@
+/* Диалог создания награды: та же мягкая карточка, что и у других модалок. */
+.dialog[role="dialog"] {
+  border-radius: 22px;
+}
+.body {
+  padding-top: var(--sp-1);
+}
+@media (max-width: 600px) {
+  .dialog[role="dialog"] {
+    --sp-5: 16px;
+    width: calc(100vw - 32px);
+    flex-shrink: 0;
+  }
+}

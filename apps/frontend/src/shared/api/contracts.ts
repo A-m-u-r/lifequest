@@ -23,6 +23,7 @@ export interface Registration extends Credentials {
 export interface Onboarding {
   heroId: THeroId;
   spheres: string[];
+  /** Пустой массив = завершить онбординг без стартовых дел. */
   templateIds: string[];
 }
 

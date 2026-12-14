@@ -1,10 +1,10 @@
 /* eslint react/no-unknown-property: "off" */
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
-import { Canvas, useFrame, useLoader } from "@react-three/fiber";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { AnimationMixer } from "three";
+import { AnimationMixer, LoopOnce, LoopRepeat } from "three";
 import { classNames } from "../../libs/class-names";
 import css from "./scene.module.css";
 
@@ -33,12 +33,19 @@ export interface SceneProps extends Omit<
   modelScale?: number | [number, number, number];
   modelPosition?: [number, number, number];
   modelRotation?: [number, number, number];
+  rotationAtTime?: (seconds: number) => [number, number, number];
   /** Selected animation clip. When omitted, the first clip is played. */
   animation?: string;
   /** Initial animation clip for uncontrolled use. */
   defaultAnimation?: string;
   onAnimationChange?: (animation: string) => void;
   animationLabel?: string;
+  loop?: boolean;
+  onClipFinished?: () => void;
+  onModelClick?: () => void;
+  paused?: boolean;
+  exposure?: number;
+  onModelReady?: (animations: string[]) => void;
   /** Shown when the browser cannot create a WebGL context. */
   fallback?: ReactNode;
 }
@@ -48,16 +55,27 @@ function LoadedModel({
   scale,
   position,
   rotation,
+  rotationAtTime,
   animation,
+  paused,
+  loop,
+  onClipFinished,
+  onModelClick,
   onAnimationsAvailable,
 }: {
   src: string;
   scale: number | [number, number, number];
   position: [number, number, number];
   rotation: [number, number, number];
+  rotationAtTime?: SceneProps["rotationAtTime"];
   animation: string;
+  paused: boolean;
+  loop: boolean;
+  onClipFinished?: () => void;
+  onModelClick?: () => void;
   onAnimationsAvailable: (animations: string[]) => void;
 }) {
+  const invalidate = useThree((state) => state.invalidate);
   const gltf = useLoader(GLTFLoader, src);
   const model = useMemo(() => clone(gltf.scene), [gltf.scene]);
   const mixer = useMemo(() => new AnimationMixer(model), [model]);
@@ -71,18 +89,38 @@ function LoadedModel({
     if (!clip) return;
 
     const action = mixer.clipAction(clip, model);
-    action.reset().fadeIn(0.2).play();
+    const finished = () => onClipFinished?.();
+    mixer.addEventListener("finished", finished);
+    action.clampWhenFinished = false;
+    action.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
+    mixer.time = 0;
+    action.reset().play();
+    mixer.update(0);
+    invalidate();
 
     return () => {
-      action.fadeOut(0.2);
+      mixer.removeEventListener("finished", finished);
+      action.stop();
     };
-  }, [animation, gltf.animations, mixer, model]);
+  }, [
+    animation,
+    gltf.animations,
+    mixer,
+    model,
+    invalidate,
+    loop,
+    onClipFinished,
+  ]);
 
-  useFrame((_, delta) => mixer.update(delta));
+  useFrame((_, delta) => {
+    if (!paused) mixer.update(Math.min(delta, 0.1));
+    model.rotation.set(...(rotationAtTime?.(mixer.time) ?? rotation));
+  });
 
   return (
     <primitive
       object={model}
+      onClick={onModelClick}
       scale={scale}
       position={position}
       rotation={rotation}
@@ -100,9 +138,16 @@ export function Scene({
   modelScale = 1,
   modelPosition = [0, 0, 0],
   modelRotation = [0, 0, 0],
+  rotationAtTime,
   animation,
   defaultAnimation,
   onAnimationChange,
+  loop = true,
+  onClipFinished,
+  onModelClick,
+  paused = false,
+  exposure = 1,
+  onModelReady,
   animationLabel = "Model animation",
   fallback,
   className,
@@ -111,6 +156,13 @@ export function Scene({
 }: SceneProps) {
   const [availableAnimations, setAvailableAnimations] = useState<string[]>([]);
   const [internalAnimation, setInternalAnimation] = useState(defaultAnimation);
+  const handleAnimations = useCallback(
+    (names: string[]) => {
+      setAvailableAnimations(names);
+      onModelReady?.(names);
+    },
+    [onModelReady],
+  );
   const selectedAnimation =
     animation ?? internalAnimation ?? availableAnimations[0] ?? "";
 
@@ -124,8 +176,9 @@ export function Scene({
         className={css.canvas}
         camera={{ position: cameraPosition, fov: cameraFov }}
         fallback={fallback}
+        frameloop={paused ? "demand" : "always"}
         dpr={[1, 2]}
-        gl={{ alpha: true, antialias: true }}
+        gl={{ alpha: true, antialias: true, toneMappingExposure: exposure }}
       >
         <ambientLight intensity={1.5} />
         <directionalLight position={[4, 5, 6]} intensity={2} />
@@ -136,14 +189,21 @@ export function Scene({
               scale={modelScale}
               position={modelPosition}
               rotation={modelRotation}
+              rotationAtTime={rotationAtTime}
+              paused={paused}
+              loop={loop}
+              onClipFinished={onClipFinished}
+              onModelClick={onModelClick}
               animation={selectedAnimation}
-              onAnimationsAvailable={setAvailableAnimations}
+              onAnimationsAvailable={handleAnimations}
             />
           ) : null}
           {children}
         </Suspense>
       </Canvas>
-      {src && availableAnimations.length > 1 ? (
+      {src &&
+      (animation === undefined || onAnimationChange) &&
+      availableAnimations.length > 1 ? (
         <select
           aria-label={animationLabel}
           className={css.animationSelect}

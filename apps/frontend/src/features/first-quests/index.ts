@@ -5,7 +5,7 @@ import { heroService } from "@/shared/api";
 import type { Onboarding } from "@/shared/api";
 import { useApiMutation } from "@/shared/lib/mutations";
 
-/** Сохраняет спутника, сферы и стартовые дела одной операцией. */
+/** Сохраняет спутника и сферы одной операцией; дела создаются из шаблонов сфер на сервере. */
 export function useFinishOnboarding() {
   const client = useQueryClient();
   return useApiMutation(
@@ -14,7 +14,8 @@ export function useFinishOnboarding() {
       await client.cancelQueries({ queryKey: sessionQuery.queryKey });
       client.setQueryData(sessionQuery.queryKey, user);
       clearOnboardingDraft();
+      return user;
     },
-    [["hero"], ["tasks"]],
+    [["hero"], ["tasks"], ["session"]],
   );
 }

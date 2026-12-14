@@ -7,27 +7,27 @@
 
 ## Auth / онбординг
 
-| ID                                    | Где                                        | Элемент                                          |
-| ------------------------------------- | ------------------------------------------ | ------------------------------------------------ |
-| welcome-start-button                  | /welcome                                   | «Начать приключение»                             |
-| login-form                            | /login                                     | форма входа (`<form>`)                           |
-| register-form                         | /register                                  | форма регистрации (`<form>`)                     |
-| auth-submit                           | формы входа и регистрации                  | кнопка отправки                                  |
-| auth-email-input                      | формы входа и регистрации                  | поле email                                       |
-| auth-password-input                   | формы входа и регистрации                  | поле пароля                                      |
-| auth-name-input                       | форма регистрации                          | поле «Имя героя»                                 |
-| auth-consent-checkbox                 | форма регистрации                          | чекбокс согласия                                 |
-| account-access-form                   | /verify, /forgot-password, /reset-password | форма AccountAccessPage (`<form>`)               |
-| auth-email-input                      | AccountAccessPage                          | поле email (те же ID, что в login/register)      |
-| auth-code-input                       | /verify, /forgot-password                  | «Код из письма»                                  |
-| auth-password-input                   | /reset-password                            | «Новый пароль»                                   |
-| auth-submit                           | AccountAccessPage                          | «Отправить код»/«Подтвердить»/«Сохранить пароль» |
-| onboarding-hero-card-{NOIR,ZEFIR,OWL} | /onboarding/select-hero                    | карточка спутника                                |
-| onboarding-hero-submit                | /onboarding/select-hero                    | «Выбрать спутника»                               |
-| onboarding-sphere-chip-{id}           | /onboarding/setup-spheres                  | чип сферы                                        |
-| onboarding-spheres-next               | /onboarding/setup-spheres                  | «Выбрать первые квесты»                          |
-| onboarding-quest-toggle-{id}          | /onboarding/first-quests                   | переключатель стартового квеста                  |
-| onboarding-finish-button              | /onboarding/first-quests                   | «Перейти к делам» / «Создать аккаунт»            |
+| ID                                    | Где                                        | Элемент                                              |
+| ------------------------------------- | ------------------------------------------ | ---------------------------------------------------- |
+| welcome-start-button                  | /welcome                                   | «Начать приключение»                                 |
+| login-form                            | /login                                     | форма входа (`<form>`)                               |
+| register-form                         | /register                                  | форма регистрации (`<form>`)                         |
+| auth-submit                           | формы входа и регистрации                  | кнопка отправки                                      |
+| auth-email-input                      | формы входа и регистрации                  | поле email                                           |
+| auth-password-input                   | формы входа и регистрации                  | поле пароля                                          |
+| auth-password-reveal                  | формы входа и регистрации, /reset-password | «глазик» показать/скрыть пароль                      |
+| auth-name-input                       | форма регистрации                          | поле «Имя героя»                                     |
+| auth-consent-checkbox                 | форма регистрации                          | чекбокс согласия                                     |
+| account-access-form                   | /verify, /forgot-password, /reset-password | форма AccountAccessPage (`<form>`)                   |
+| auth-email-input                      | AccountAccessPage                          | поле email (те же ID, что в login/register)          |
+| auth-code-input                       | /verify, /forgot-password                  | «Код из письма»                                      |
+| auth-password-input                   | /reset-password                            | «Новый пароль»                                       |
+| auth-submit                           | AccountAccessPage                          | «Отправить код»/«Подтвердить»/«Сохранить пароль»     |
+| onboarding-hero-card-{NOIR,ZEFIR,OWL} | /onboarding/select-hero                    | карточка спутника                                    |
+| onboarding-hero-submit                | /onboarding/select-hero                    | «Выбрать спутника»                                   |
+| onboarding-sphere-chip-{id}           | /onboarding/setup-spheres                  | чип сферы                                            |
+| onboarding-spheres-next               | /onboarding/setup-spheres                  | «Готово» / «Создать аккаунт» (завершение онбординга) |
+| onboarding-quest-toggle-{id}          | /onboarding/setup-spheres                  | зелёный чекбокс «Рекомендуемые первые квесты»        |
 
 ## Каркас
 
@@ -46,6 +46,7 @@
 | ---------------------------------- | ------------------------- | ------------------------------------------- |
 | today-next-step                    | TodayDashboard            | панель «Твой следующий шаг»                 |
 | today-create-task                  | TodayDashboard            | «Создать дело» → /tasks/new                 |
+| today-all-tasks                    | TodayDashboard            | вкладка «Все дела» в панели дня             |
 | today-start-quest                  | TodayDashboard            | «Начать квест»                              |
 | today-task-item-{taskId}           | список дел дня            | строка дела (`<li>`)                        |
 | today-task-toggle-{taskId}         | строка дела               | чекбокс выполнения                          |
@@ -86,11 +87,11 @@
 
 ## Герой
 
-| ID                 | Где          | Элемент                    |
-| ------------------ | ------------ | -------------------------- |
-| hero-progress-ring | HeroProgress | кольцо XP                  |
-| hero-stats-list    | /hero        | заголовок «Характеристики» |
-| hero-select-change | /hero        | «Сменить спутника»         |
+| ID                 | Где                     | Элемент            |
+| ------------------ | ----------------------- | ------------------ |
+| hero-progress-ring | HeroProgress / HeroPage | кольцо XP          |
+| hero-profile-card  | /hero                   | карточка спутника  |
+| hero-select-change | /hero                   | «Сменить спутника» |
 
 ## Награды
 
@@ -100,8 +101,9 @@
 | reward-card-{id}         | список наград | карточка награды (`<Panel>`)     |
 | reward-claim-button-{id} | карточка      | «Забрать» / «Не хватает N монет» |
 | reward-coupon            | после обмена  | модалка с купоном                |
-| reward-create-form       | /rewards/new  | форма новой награды              |
-| reward-save-button       | /rewards/new  | кнопка «Сохранить» формы         |
+| reward-create-button      | /rewards      | кнопка открытия модалки «Новая награда»  |
+| reward-create-form       | /rewards (модалка) | форма новой награды              |
+| reward-save-button       | /rewards (модалка) | кнопка «Сохранить» формы         |
 
 ## PRO / настройки
 
@@ -114,6 +116,7 @@
 | settings-delete-button            | /settings                | «Удалить аккаунт»                              |
 | account-delete-confirm            | диалог удаления аккаунта | кнопка «Удалить аккаунт» (через confirmTestId) |
 | logout-button                     | /settings                | «Выйти»                                        |
+| settings-logout-button            | /settings                | «Выйти из аккаунта»                            |
 
 ## Общие состояния
 

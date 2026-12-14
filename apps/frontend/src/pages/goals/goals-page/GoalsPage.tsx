@@ -1,63 +1,168 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
-import { EmptyState } from "@repo/ui/molecules/empty-state";
+import { Link, useNavigate } from "react-router";
+import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
+import { Chip } from "@repo/ui/atoms/chip";
+import { Button } from "@repo/ui/atoms/button";
+import { Modal } from "@repo/ui/organisms/modal";
+import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
+import { noir } from "@/entities/mascot";
+import { localDate } from "@/shared/lib/calendar";
 import { spheresQuery } from "@/entities/catalog";
 import { goalsQuery } from "@/entities/goal";
-import { CreateGoalButton } from "@/features/goal-editor";
+import type { Goal } from "@/entities/goal";
+import { GoalForm } from "@/features/goal-editor";
 import { StreakActions } from "@/features/streak-actions";
-import { displayDate } from "@/shared/lib/calendar";
-import { QueryState } from "@/shared/ui/query-state";
-import {
-  Panel,
-  Screen,
-  ScreenHeading,
-  screenCss as css,
-} from "@/shared/ui/screen";
+import { QueryState, SkeletonCard } from "@/shared/ui/query-state";
+import { Panel, Screen, ScreenHeading, screenCss } from "@/shared/ui/screen";
+import css from "./GoalsPage.module.css";
+
+/** Цвет прогресса зависит от того, насколько приближается цель. */
+function progressColor(progress: number) {
+  if (progress >= 100) return "success" as const;
+  if (progress >= 50) return "primary" as const;
+  return "warning" as const;
+}
+
+function daysLeft(deadline: string) {
+  const today = new Date(`${localDate()}T12:00:00`);
+  const end = new Date(`${deadline}T12:00:00`);
+  return Math.ceil((end.getTime() - today.getTime()) / 86_400_000);
+}
+
+function GoalCard({
+  goal,
+  sphereName,
+  sphereIcon,
+}: {
+  goal: Goal;
+  sphereName?: string;
+  sphereIcon?: string;
+}) {
+  const left = daysLeft(goal.deadline);
+  const urgent = left <= 3 && goal.progress < 100;
+  return (
+    <Link to={`/goals/${encodeURIComponent(goal.id)}`} className={css.goal}>
+      <div className={css.head}>
+        <span className={css.sphere}>
+          {sphereIcon && <Icon name={sphereIcon} size={16} />}
+          {sphereName ?? "Без сферы"}
+        </span>
+        {goal.progress >= 100 ? (
+          <Chip kind="status" status="completed">
+            Цель взята
+          </Chip>
+        ) : (
+          <Chip kind="status" tone={urgent ? "error" : "info"}>
+            {left >= 0 ? `осталось ${left} дн.` : "срок вышел"}
+          </Chip>
+        )}
+      </div>
+      <h2 className={css.title}>{goal.title}</h2>
+      <div className={css.progressRow}>
+        <ProgressBar
+          value={goal.progress}
+          color={progressColor(goal.progress)}
+          aria-label={`Прогресс: ${goal.title}`}
+        />
+        <b>{goal.progress}%</b>
+      </div>
+      {goal.grandReward && (
+        <p className={css.reward}>
+          <Icon name="gift" size={14} />
+          {goal.grandReward}
+        </p>
+      )}
+    </Link>
+  );
+}
+
+function GoalArt() {
+  return (
+    <span className={css.art} aria-hidden="true">
+      <img src={noir} alt="" />
+    </span>
+  );
+}
 
 /** Цели по жизненным сферам и настройки ритма. */
 export default function GoalsPage() {
+  const dialog = useDisclosure();
+  const navigate = useNavigate();
   const goals = useQuery(goalsQuery);
   const spheres = useQuery(spheresQuery);
   return (
     <Screen>
-      <ScreenHeading title="Цели" action={<CreateGoalButton />} />
-      <QueryState query={goals}>
-        {(items) =>
-          items.length ? (
-            items.map((goal) => (
-              <Panel key={goal.id}>
-                <div className={css.row}>
-                  <span className={css.muted}>
-                    {spheres.data?.find(({ id }) => id === goal.sphereId)?.name}
-                  </span>
-                  <strong>{goal.progress}%</strong>
+      <div className={`${screenCss.listIntro} ${css.intro}`}>
+        <ScreenHeading
+          title="Цели"
+          description="Долгие истории, разложенные на понятные шаги."
+        />
+        <Button
+          size="sm"
+          onClick={dialog.onOpen}
+          data-testid="goal-create-button"
+        >
+          <Icon name="plus" />
+          Новая цель
+        </Button>
+      </div>
+      <div className={css.list}>
+        <QueryState
+          query={goals}
+          loading={<SkeletonCard label="Загружаем цели…" />}
+        >
+          {(items) =>
+            items.length ? (
+              items.map((goal) => {
+                const sphere = spheres.data?.find(
+                  ({ id }) => id === goal.sphereId,
+                );
+                return (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    sphereName={sphere?.name}
+                    sphereIcon={sphere?.icon}
+                  />
+                );
+              })
+            ) : (
+              <Panel>
+                <div className={css.empty} data-testid="goals-empty-state">
+                  <GoalArt />
+                  <h2>Пока нет целей</h2>
+                  <p>Добавь цель и разбей её на понятные шаги.</p>
+                  <Button variant="secondary" onClick={dialog.onOpen}>
+                    Создать цель
+                    <Icon name="plus" className={css.plus} size={16} />
+                  </Button>
                 </div>
-                <h2>
-                  <Link to={`/goals/${encodeURIComponent(goal.id)}`}>
-                    {goal.title}
-                  </Link>
-                </h2>
-                <ProgressBar
-                  value={goal.progress}
-                  aria-label={`Прогресс: ${goal.title}`}
-                />
-                <p className={css.muted}>До {displayDate(goal.deadline)}</p>
               </Panel>
-            ))
-          ) : (
-            <Panel>
-              <EmptyState
-                data-testid="goals-empty-state"
-                icon="target"
-                title="Пока нет целей"
-                text="Добавь босс-цель и разбей её на шаги."
-              />
-            </Panel>
-          )
+            )
+          }
+        </QueryState>
+        <StreakActions />
+      </div>
+      <Modal
+        className={css.dialog}
+        title={
+          <span className={css.modalTitle}>
+            <GoalArt />
+            Новая цель
+          </span>
         }
-      </QueryState>
-      <StreakActions />
+        isOpen={dialog.isOpen}
+        onClose={dialog.onClose}
+      >
+        <Modal.Body className={css.body}>
+          {dialog.isOpen && (
+            <GoalForm
+              onSaved={(id) => navigate(`/goals/${encodeURIComponent(id)}`)}
+            />
+          )}
+        </Modal.Body>
+      </Modal>
     </Screen>
   );
 }

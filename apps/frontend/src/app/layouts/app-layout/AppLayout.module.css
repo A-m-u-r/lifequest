@@ -1,5 +1,6 @@
 .shell {
-  width: min(100%, 600px);
+  /* Эталонная ширина контента приложения — одна для всех экранов. */
+  width: min(100%, 540px);
   min-height: 100dvh;
   margin-inline: auto;
   display: flex;
@@ -78,7 +79,6 @@
 }
 
 .shell[data-today="true"] {
-  width: min(100%, 540px);
   background: #f7f9fc;
   .content {
     padding: 12px 20px 4px;

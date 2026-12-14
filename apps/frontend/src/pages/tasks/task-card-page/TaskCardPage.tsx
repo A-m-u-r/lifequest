@@ -17,6 +17,7 @@ import {
 import { displayDate, localDate } from "@/shared/lib/calendar";
 import { QueryState } from "@/shared/ui/query-state";
 import {
+  BackLink,
   IconLink,
   Panel,
   Screen,
@@ -39,9 +40,10 @@ export default function TaskCardPage() {
   const details = returnLink(path, backTo);
   return (
     <Screen>
-      <IconLink to={editing ? details : backTo} replace icon="arrow-left">
-        {editing ? "К карточке" : backLabel}
-      </IconLink>
+      <BackLink
+        to={editing ? details : backTo}
+        label={editing ? "К карточке" : backLabel}
+      />
       <QueryState query={task}>
         {(item) => (
           <>
@@ -74,18 +76,10 @@ export default function TaskCardPage() {
                       отметки вернёт их обратно.
                     </p>
                   )}
-                  <div className={css.row}>
-                    <IconLink
-                      to={returnLink(`${path}/edit`, backTo)}
-                      icon="pencil"
-                    >
-                      Редактировать
-                    </IconLink>
-                    <TaskActions
-                      task={item}
-                      onDeleted={() => navigate(backTo, { replace: true })}
-                    />
-                  </div>
+                  <TaskActions
+                    task={item}
+                    onDeleted={() => navigate(backTo, { replace: true })}
+                  />
                 </>
               )}
             </Panel>

@@ -6,3 +6,4 @@ export const rewardsQuery = queryOptions({
   queryKey: ["rewards"],
   queryFn: rewardsService.list,
 });
+export { useCreateReward } from "./model/useCreateReward";

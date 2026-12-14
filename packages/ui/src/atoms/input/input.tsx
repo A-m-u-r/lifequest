@@ -1,4 +1,6 @@
-import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { useId, useState } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
+import { Icon } from "../icon";
 import { classNames } from "../../libs/class-names";
 import css from "./input.module.css";
 
@@ -20,6 +22,38 @@ export interface InputProps extends Omit<
   errorMessage?: string;
   variant?: InputVariant;
   fullWidth?: boolean;
+  /** Показывать кнопку «глазик» для смены типа поля. */
+  revealable?: boolean;
+  /** data-testid кнопки «глазик», если нужен отдельный от label селектор. */
+  revealTestId?: string;
+}
+
+/** Типы полей, к которым применим «глазик» скрытия пароля. */
+const REVEALABLE_TYPES = new Set<string>(["password", "text"]);
+
+/** Кнопка-«глазик» внутри поля: переключает пароль между ••• и текстом. */
+function RevealToggle({
+  revealed,
+  testId,
+  onToggle,
+}: {
+  revealed: boolean;
+  testId?: string;
+  onToggle: () => void;
+}) {
+  const label = revealed ? "Скрыть пароль" : "Показать пароль";
+  return (
+    <button
+      type="button"
+      className={css.ui_input__reveal}
+      aria-label={label}
+      title={label}
+      data-testid={testId}
+      onClick={onToggle}
+    >
+      <Icon name={revealed ? "eye-off" : "eye"} size={18} />
+    </button>
+  );
 }
 
 export function Input({
@@ -28,6 +62,9 @@ export function Input({
   errorMessage,
   variant = "outline",
   fullWidth = false,
+  revealable = false,
+  revealTestId,
+  type,
   className,
   id,
   disabled,
@@ -43,6 +80,8 @@ export function Input({
     [ariaDescribedby, isError && errorMessage ? errorId : undefined]
       .filter(Boolean)
       .join(" ") || undefined;
+  const canReveal = revealable && REVEALABLE_TYPES.has(type ?? "text");
+  const [revealed, setRevealed] = useState(false);
 
   return (
     <div
@@ -69,23 +108,34 @@ export function Input({
           ) : null}
         </label>
       ) : null}
-      <input
-        id={inputId}
-        className={classNames(
-          css.ui_input__field,
-          {
-            [css.ui_input__field__error]: isError,
-            [css.ui_input__field__full]: fullWidth,
-          },
-          [VARIANT_CLASS[variant]],
-        )}
-        required={required}
-        aria-describedby={describedBy}
-        disabled={disabled}
-        aria-required={required || undefined}
-        aria-invalid={isError || undefined}
-        {...rest}
-      />
+      <div className={css.ui_input__control}>
+        <input
+          id={inputId}
+          className={classNames(
+            css.ui_input__field,
+            {
+              [css.ui_input__field__error]: isError,
+              [css.ui_input__field__full]: fullWidth,
+              [css.ui_input__field__reveal]: canReveal,
+            },
+            [VARIANT_CLASS[variant]],
+          )}
+          required={required}
+          aria-describedby={describedBy}
+          disabled={disabled}
+          aria-required={required || undefined}
+          aria-invalid={isError || undefined}
+          type={canReveal && revealed && type === "password" ? "text" : type}
+          {...rest}
+        />
+        {canReveal && !disabled ? (
+          <RevealToggle
+            revealed={revealed}
+            testId={revealTestId}
+            onToggle={() => setRevealed((value) => !value)}
+          />
+        ) : null}
+      </div>
       {isError && errorMessage ? (
         <span className={css.ui_input__error} id={errorId} role="alert">
           {errorMessage}

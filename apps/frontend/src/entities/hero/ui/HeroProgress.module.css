@@ -35,10 +35,3 @@
   border-radius: var(--radius-circle);
 }
 
-/* Реплика героя — голос спутника, а не ещё один заголовок. */
-.details p {
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-  font-style: italic;
-  line-height: var(--leading-snug);
-}

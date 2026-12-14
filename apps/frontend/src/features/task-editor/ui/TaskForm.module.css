@@ -1,0 +1,84 @@
+/* Форма дела и привычки: единый ритм полей, компактный режим для модалок. */
+.form {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--sp-4);
+}
+.compact {
+  gap: var(--sp-3);
+}
+.compact .templates {
+  max-height: 168px;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+  scrollbar-width: thin;
+}
+
+.fieldset {
+  border: 0;
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.fieldset legend {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  margin-bottom: var(--sp-2);
+}
+
+.templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.template {
+  min-height: 36px;
+  border-radius: var(--radius-pill);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--sp-1);
+}
+.days button {
+  min-height: 30px;
+  padding-inline: 0;
+}
+.fieldset .difficulty {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.difficulty button[role="radio"] {
+  justify-content: center;
+  padding-inline: 0;
+  min-height: 32px;
+}
+.reward::before {
+  content: "· ";
+}
+@container (max-width: 310px) {
+  .difficulty button[role="radio"] {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.35;
+  }
+  .reward::before {
+    content: none;
+  }
+}
+.error {
+  color: var(--color-error-text);
+  font-size: var(--text-sm);
+}

@@ -1,5 +1,7 @@
-import { useNavigate } from "react-router";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Select } from "@repo/ui/atoms/select";
+import { HelpTip } from "@repo/ui/molecules/help-tip";
 import { useForm } from "react-hook-form";
 import { Button } from "@repo/ui/atoms/button";
 import { Input } from "@repo/ui/atoms/input";
@@ -13,6 +15,47 @@ import { errorMessage } from "@/shared/lib/mutations";
 import { QueryState } from "@/shared/ui/query-state";
 import { screenCss as css } from "@/shared/ui/screen";
 import { useAddStep, useCreateGoal } from "../model/useGoals";
+import styles from "./GoalForm.module.css";
+
+/**
+ * Сфера — направление жизни, к которому относится цель.
+ */
+const sphereTip: ReactNode = (
+  <>
+    Сфера — направление жизни (учёба, здоровье, финансы). Цели группируются по
+    сферам, чтобы видеть, куда уходит время и силы.
+  </>
+);
+
+/**
+ * Босс-цель — большая долгая история, разложенная на шаги.
+ */
+const bossGoalTip: ReactNode = (
+  <>
+    Босс-цель — большая цель на недели и месяцы, разложенная на шаги. За каждый
+    закрытый шаг герой получает опыт и монеты.
+  </>
+);
+
+/**
+ * Гранд-награда — то, ради чего цель берётся целиком.
+ */
+const grandRewardTip: ReactNode = (
+  <>
+    Гранд-награда — то, что ты забираешь себе, когда цель закрыта полностью.
+    Пример: «поездка за город», «новый велосипед».
+  </>
+);
+
+/**
+ * Опыт за шаг — награда героя за каждый закрытый кусок цели.
+ */
+const stepTip: ReactNode = (
+  <>
+    Опыт за шаг — сколько XP получит герой, когда ты закроешь этот шаг цели.
+    Монеты начисляются за сами дела.
+  </>
+);
 
 /** Создание босс-цели со сферой, сроком и гранд-наградой. */
 export function GoalForm({ onSaved }: { onSaved: (id: string) => void }) {
@@ -24,7 +67,7 @@ export function GoalForm({ onSaved }: { onSaved: (id: string) => void }) {
   const errors = form.formState.errors;
   return (
     <form
-      className={css.form}
+      className={styles.form}
       data-testid="goal-form"
       noValidate
       onSubmit={form.handleSubmit(async (values) => {
@@ -42,6 +85,7 @@ export function GoalForm({ onSaved }: { onSaved: (id: string) => void }) {
     >
       <Input
         label="Название цели"
+        placeholder="Выучить Python за 3 месяца"
         fullWidth
         required
         maxLength={120}
@@ -52,7 +96,7 @@ export function GoalForm({ onSaved }: { onSaved: (id: string) => void }) {
         })}
       />
       <Input
-        label="Дедлайн"
+        label="Срок"
         type="date"
         fullWidth
         required
@@ -67,37 +111,43 @@ export function GoalForm({ onSaved }: { onSaved: (id: string) => void }) {
       />
       <QueryState query={spheres}>
         {(items) => (
-          <label className={css.fieldset}>
-            Сфера жизни
-            <select
-              className={css.select}
-              aria-invalid={Boolean(errors.sphereId)}
-              {...form.register("sphereId", {
-                validate: (value) =>
-                  items.some(({ id }) => id === value) || "Выберите сферу.",
-              })}
-            >
-              <option value="">Выберите сферу</option>
-              {items.map(({ id, name }) => (
-                <option value={id} key={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            {errors.sphereId && (
-              <span role="alert" className={css.error}>
-                {errors.sphereId.message}
-              </span>
-            )}
-          </label>
+          <Select
+            label="Сфера жизни"
+            required
+            state={errors.sphereId ? "error" : "default"}
+            errorMessage={errors.sphereId?.message}
+            {...form.register("sphereId", {
+              validate: (value) =>
+                items.some(({ id }) => id === value) || "Выберите сферу.",
+            })}
+          >
+            <option value="">Выберите сферу</option>
+            {items.map(({ id, name }) => (
+              <option value={id} key={id}>
+                {name}
+              </option>
+            ))}
+          </Select>
         )}
       </QueryState>
       <Input
         label="Гранд-награда"
+        placeholder="Например, поездка за город"
         fullWidth
         maxLength={120}
         {...form.register("grandReward")}
       />
+      <p className={styles.hint}>
+        <HelpTip
+          title="Как это работает"
+          steps={[
+            { text: bossGoalTip },
+            { text: sphereTip },
+            { text: grandRewardTip },
+          ]}
+        />
+        Что такое босс-цель, сфера и гранд-награда
+      </p>
       {errors.root && (
         <p role="alert" className={css.error}>
           {errors.root.message}
@@ -111,37 +161,6 @@ export function GoalForm({ onSaved }: { onSaved: (id: string) => void }) {
         Создать цель
       </Button>
     </form>
-  );
-}
-
-/** Открывает форму новой цели. */
-export function CreateGoalButton() {
-  const dialog = useDisclosure();
-  const navigate = useNavigate();
-  return (
-    <>
-      <Button
-        size="sm"
-        onClick={dialog.onOpen}
-        data-testid="goal-create-button"
-      >
-        <Icon name="plus" />
-        Новая цель
-      </Button>
-      <Modal
-        title="Новая босс-цель"
-        isOpen={dialog.isOpen}
-        onClose={dialog.onClose}
-      >
-        <Modal.Body>
-          {dialog.isOpen && (
-            <GoalForm
-              onSaved={(id) => navigate(`/goals/${encodeURIComponent(id)}`)}
-            />
-          )}
-        </Modal.Body>
-      </Modal>
-    </>
   );
 }
 
@@ -200,8 +219,12 @@ export function AddGoalStepButton({ id }: { id: string }) {
                   Boolean(value.trim()) || "Введите название.",
               })}
             />
+            <div className={styles.hintField}>
+              <HelpTip title="Что это такое" steps={[{ text: stepTip }]} />
+              <span>Опыт за шаг</span>
+            </div>
             <Input
-              label="Опыт за шаг"
+              aria-label="Опыт за шаг"
               type="number"
               min={1}
               step={1}

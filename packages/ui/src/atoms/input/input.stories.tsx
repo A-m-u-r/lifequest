@@ -97,6 +97,14 @@ export const Form: Story = {
         type="password"
         defaultValue="password"
       />
+      <Input
+        fullWidth
+        label="Пароль с глазиком"
+        type="password"
+        revealable
+        defaultValue="secret123"
+        placeholder="••••••••"
+      />
     </div>
   ),
 };

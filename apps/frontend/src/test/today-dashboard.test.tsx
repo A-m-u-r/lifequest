@@ -38,9 +38,8 @@ describe("TodayDashboard (S01 по roadmap)", () => {
     expect(
       screen.getByRole("heading", { name: "Сегодня" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /Создать дело/ }),
-    ).toBeInTheDocument();
+    // Действие создания стало кнопкой модалки (AddTaskButton), а не ссылкой.
+    expect(screen.getByTestId("task-add-button-quest")).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getAllByText("Разминка").length).toBeGreaterThan(0),
     );

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
@@ -54,7 +53,6 @@ export default function AccountAccessPage() {
     !verify && returnDestination(params, "/login", "/settings") === "/settings";
   const scene = verify ? "verify" : forgot ? "forgot" : "reset";
   const screen = screens[scene];
-  const [visible, setVisible] = useState(false);
   const form = useForm<Fields>({
     defaultValues: {
       email: params.get("email") ?? "",
@@ -155,42 +153,22 @@ export default function AccountAccessPage() {
                 />
               )}
               {scene === "reset" && (
-                <div className={css.password}>
-                  <Input
-                    data-testid="auth-password-input"
-                    label="Новый пароль"
-                    required
-                    type={visible ? "text" : "password"}
-                    autoComplete="new-password"
-                    fullWidth
-                    state={errors.password ? "error" : "default"}
-                    errorMessage={errors.password?.message}
-                    {...form.register("password", {
-                      required: "Введите пароль.",
-                      minLength: { value: 8, message: "Минимум 8 символов." },
-                    })}
-                  />
-                  <button
-                    className={css.toggle}
-                    type="button"
-                    aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
-                    onClick={() => setVisible(!visible)}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      aria-hidden="true"
-                    >
-                      <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-                      <circle cx="12" cy="12" r="3" />
-                      {visible && <path d="M3 3L21 21" />}
-                    </svg>
-                  </button>
-                </div>
+                <Input
+                  data-testid="auth-password-input"
+                  label="Новый пароль"
+                  required
+                  type="password"
+                  revealable
+                  revealTestId="auth-password-reveal"
+                  autoComplete="new-password"
+                  fullWidth
+                  state={errors.password ? "error" : "default"}
+                  errorMessage={errors.password?.message}
+                  {...form.register("password", {
+                    required: "Введите пароль.",
+                    minLength: { value: 8, message: "Минимум 8 символов." },
+                  })}
+                />
               )}
               {errors.root && (
                 <p role="alert" className={css.error}>

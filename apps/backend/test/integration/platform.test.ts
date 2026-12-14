@@ -84,14 +84,15 @@ describe("settings / onboarding / catalog / legal / subscription", () => {
     expect(settings).toBeUndefined();
   });
 
-  it("onboarding completes user and creates tasks from templates", async () => {
+  it("onboarding completes user and creates tasks from selected templates", async () => {
     // Нужны записанные в БД шаблоны — используем реальные из seed.
-    const templateRows = await db.execute<{ id: string }>(
-      "select id from templates limit 2",
+    const templateRows = await db.execute<{ id: string; sphere_id: string }>(
+      "select id, sphere_id from templates where sphere_id in ('health', 'study') limit 2",
     );
     const templateIds = (
       templateRows as unknown as { rows: { id: string }[] }
     ).rows.map((row) => row.id);
+    expect(templateIds.length).toBeGreaterThanOrEqual(1);
 
     const service = new OnboardingService(new AuthService(db));
     const result = await service.complete(userId, {
@@ -109,6 +110,16 @@ describe("settings / onboarding / catalog / legal / subscription", () => {
       .limit(1);
     expect(user?.heroId).toBe("OWL");
     expect(user?.onboardingCompleted).toBe(true);
+
+    // Дела создаются только из отмеченных чекбоксов шаблонов.
+    const taskRows = await db.execute<{ count: string }>(
+      `select count(*)::text as count from tasks where user_id = '${userId}'`,
+    );
+    const count = Number(
+      (taskRows as unknown as { rows: { count: string }[] }).rows[0]?.count ??
+        0,
+    );
+    expect(count).toBe(templateIds.length);
 
     // Повторный вызов идемпотентен.
     const again = await service.complete(userId, {

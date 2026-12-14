@@ -1,3 +1,3 @@
-import noir from "./noir.jpg";
+import noir from "./noir.svg";
 
 export { noir };

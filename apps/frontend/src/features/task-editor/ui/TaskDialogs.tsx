@@ -1,13 +1,13 @@
-import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
+import { Button } from "@repo/ui/atoms/button";
 import { Modal } from "@repo/ui/organisms/modal";
 import type { ModalProps } from "@repo/ui/organisms/modal";
 import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
 import type { Task, TaskKind } from "@/shared/api";
 import { ActionDialog } from "@/shared/ui/action-dialog";
-import { screenCss as css } from "@/shared/ui/screen";
 import { useDeleteTask } from "../model/useTaskEditor";
 import { TaskForm } from "./TaskForm";
+import css from "./TaskDialogs.module.css";
 
 type DialogProps = Pick<ModalProps, "isOpen" | "onClose">;
 
@@ -16,11 +16,15 @@ export function AddTaskModal({ isOpen, onClose }: DialogProps) {
   return (
     <Modal
       title="Новое дело"
+      sub="Разовый квест — засчитывается один раз."
       isOpen={isOpen}
       onClose={onClose}
+      className={css.dialog}
       data-testid="task-dialog-quest"
     >
-      <Modal.Body>{isOpen && <TaskForm onSaved={onClose} />}</Modal.Body>
+      <Modal.Body className={css.body}>
+        {isOpen && <TaskForm compact onSaved={onClose} />}
+      </Modal.Body>
     </Modal>
   );
 }
@@ -30,12 +34,15 @@ export function CreateHabitModal({ isOpen, onClose }: DialogProps) {
   return (
     <Modal
       title="Новая привычка"
+      data-habit="true"
+      sub="Повторяется в выбранные дни."
       isOpen={isOpen}
       onClose={onClose}
+      className={css.dialog}
       data-testid="task-dialog-habit"
     >
-      <Modal.Body>
-        {isOpen && <TaskForm kind="habit" onSaved={onClose} />}
+      <Modal.Body className={css.body}>
+        {isOpen && <TaskForm compact kind="habit" onSaved={onClose} />}
       </Modal.Body>
     </Modal>
   );
@@ -49,13 +56,16 @@ export function EditTaskModal({
 }: DialogProps & { task: Task }) {
   return (
     <Modal
-      title="Изменить дело"
+      title={task.kind === "habit" ? "Изменить привычку" : "Изменить дело"}
+      sub={task.kind === "habit" ? "Редактирование параметров." : undefined}
+      data-habit={task.kind === "habit"}
       isOpen={isOpen}
       onClose={onClose}
+      className={css.dialog}
       data-testid="task-dialog-edit"
     >
-      <Modal.Body>
-        {isOpen && <TaskForm initial={task} onSaved={onClose} />}
+      <Modal.Body className={css.body}>
+        {isOpen && <TaskForm compact initial={task} onSaved={onClose} />}
       </Modal.Body>
     </Modal>
   );
@@ -71,7 +81,7 @@ export function ConfirmDeleteTaskModal({
   const remove = useDeleteTask();
   return (
     <ActionDialog
-      title="Удалить дело?"
+      title={task.kind === "habit" ? "Удалить привычку?" : "Удалить дело?"}
       isOpen={isOpen}
       onClose={onClose}
       label="Удалить"
@@ -129,7 +139,7 @@ export function TaskActions({
       <Button
         variant="ghost"
         size="sm"
-        className={css.iconControl}
+        className={css.iconButton}
         aria-label={`Изменить: ${task.title}`}
         data-testid={`task-edit-button-${task.id}`}
         onClick={edit.onOpen}
@@ -139,7 +149,7 @@ export function TaskActions({
       <Button
         variant="ghost"
         size="sm"
-        className={css.iconControl}
+        className={css.iconButton}
         aria-label={`Удалить: ${task.title}`}
         data-testid={`task-delete-button-${task.id}`}
         onClick={remove.onOpen}

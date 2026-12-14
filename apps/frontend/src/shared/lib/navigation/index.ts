@@ -8,12 +8,10 @@ export const workspacePaths = {
   editTask: "/tasks/:id/edit",
   habits: "/habits",
   goals: "/goals",
-  newGoal: "/goals/new",
   goal: "/goals/:id",
   hero: "/hero",
   heroSelect: "/hero/select",
   rewards: "/rewards",
-  newReward: "/rewards/new",
   rewardHistory: "/rewards/history",
   achievements: "/achievements",
   party: "/party",
@@ -83,7 +81,7 @@ export function returnDestination<Path extends string>(
   return allowed.find((path) => path === from) ?? fallback;
 }
 
-/** Карточка, редактор и привычки открываются из двух списков. */
+/** Карточка и редактор открываются из двух списков. */
 export function taskReturn(params: URLSearchParams) {
   const backTo = returnDestination(params, "/tasks", "/today");
   return { backTo, backLabel: backTo === "/today" ? "Сегодня" : "Все дела" };

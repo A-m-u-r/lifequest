@@ -53,7 +53,6 @@ export function HeroProgress({
         <span className={css.muted}>
           {hero.xp} / {hero.xpToNext} XP · {Math.min(100, percent)}%
         </span>
-        <p>{hero.quote}</p>
       </div>
     </div>
   );

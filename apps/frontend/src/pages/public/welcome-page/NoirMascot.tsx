@@ -1,6 +1,12 @@
 import { useEffect, useId, useRef } from "react";
-import noir from "./noir.jpg";
+import { noir } from "@/entities/mascot";
 import css from "./WelcomePage.module.css";
+
+const PORTRAIT_SIZE = 1024;
+const EYES = [
+  { x: 403, y: 466 },
+  { x: 621, y: 466 },
+];
 
 export function NoirMascot() {
   const portrait = useRef<SVGSVGElement>(null);
@@ -21,9 +27,9 @@ export function NoirMascot() {
       const { left, top, width, height } = svg.getBoundingClientRect();
       if (!width) return;
 
-      // При центральной обрезке портрета глаза на 92 единицы выше центра.
+      // Глаза чуть выше центра кадра; смещение зрачков ограничено.
       const dx = event.clientX - (left + width / 2);
-      const dy = event.clientY - (top + height / 2 - (92 * width) / 2048);
+      const dy = event.clientY - (top + height / 2 - (70 * width) / PORTRAIT_SIZE);
       const distance = Math.hypot(dx, dy, 110);
       svg.style.setProperty(
         "--gaze",
@@ -47,11 +53,11 @@ export function NoirMascot() {
     <svg
       ref={portrait}
       className={css.mascotImage}
-      viewBox="0 0 2048 2048"
+      viewBox="0 0 1024 1024"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
-      <image href={noir} width="2048" height="2048" />
+      <image href={noir} width={PORTRAIT_SIZE} height={PORTRAIT_SIZE} />
       <defs>
         <linearGradient id={id + "-iris"} x2="0" y2="1">
           <stop stopColor="#df762e" />
@@ -64,19 +70,19 @@ export function NoirMascot() {
           <stop offset="1" stopColor="#8b360d" />
         </linearGradient>
       </defs>
-      {[806, 1242].map((x) => (
-        <g key={x} transform={`translate(${x} 932)`}>
+      {EYES.map(({ x, y }) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
           <ellipse
-            rx="119"
-            ry="121"
+            rx="60"
+            ry="61"
             fill={`url(#${id}-iris)`}
             stroke="#210d0d"
-            strokeWidth="9"
+            strokeWidth="5"
           />
           <g className={css.pupil}>
-            <ellipse rx="86" ry="94" fill={`url(#${id}-pupil)`} />
-            <ellipse cx="-39" cy="-48" rx="22" ry="24" fill="white" />
-            <circle cx="49" cy="43" r="10" fill="#ffdda8" />
+            <ellipse rx="43" ry="47" fill={`url(#${id}-pupil)`} />
+            <ellipse cx="-20" cy="-24" rx="11" ry="12" fill="white" />
+            <circle cx="25" cy="22" r="5" fill="#ffdda8" />
           </g>
         </g>
       ))}

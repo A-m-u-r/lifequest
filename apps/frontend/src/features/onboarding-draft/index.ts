@@ -1,4 +1,4 @@
-type DraftField = "hero" | "spheres" | "quests";
+type DraftField = "hero" | "spheres";
 const memory = new Map<DraftField, string[]>();
 
 /** Читает черновик текущего онбординга. */
@@ -28,16 +28,14 @@ export function saveOnboardingDraft(field: DraftField, value: string[]) {
   }
 }
 
-/** Выбирает первый незавершённый шаг. */
+/** Первый незавершённый шаг: спутник, затем сферы. Финальный шаг завершает онбординг сам. */
 export function onboardingStep() {
   if (!readOnboardingDraft("hero").length) return "/onboarding/select-hero";
-  if (!readOnboardingDraft("spheres").length)
-    return "/onboarding/setup-spheres";
-  return "/onboarding/first-quests";
+  return "/onboarding/setup-spheres";
 }
 
 /** Очищает черновик после сохранения в аккаунт. */
 export function clearOnboardingDraft() {
-  for (const field of ["hero", "spheres", "quests"] as const)
+  for (const field of ["hero", "spheres"] as const)
     saveOnboardingDraft(field, []);
 }

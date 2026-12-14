@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" />
+  <title>Экспорт Зефира</title>
+  <!-- Из packages/ui запусти python3 -m http.server 5396 --bind 127.0.0.1 и открой /scripts/zefir/ -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../node_modules/three/build/three.module.js",
+        "three/addons/": "../../node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <button>Скачать zefir.glb</button>
+  <script type="module">
+    import { generate } from "./generate.mjs";
+    const button = document.querySelector("button");
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const url = URL.createObjectURL(
+          new Blob([await generate()], { type: "model/gltf-binary" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "zefir.glb";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } finally {
+        button.disabled = false;
+      }
+    };
+  </script>
+</html>

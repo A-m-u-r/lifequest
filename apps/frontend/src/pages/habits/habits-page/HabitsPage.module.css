@@ -1,0 +1,125 @@
+/* Страница «Привычки»: карточки в ритме /today, календарная сетка дней повтора. */
+.card {
+  padding: var(--sp-3);
+  background: var(--surface-base);
+  border: 1px solid var(--surface-border);
+  border-radius: 24px;
+  box-shadow: 0 5px 18px #15316608;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.cardHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-headline);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  margin: 0;
+}
+.cardHead h2 svg {
+  color: var(--color-primary);
+}
+.count {
+  display: inline-block;
+  border-radius: 100px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* — Список привычек — */
+.list {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: grid;
+  gap: 9px;
+  padding: 12px 14px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+  border-radius: 16px;
+}
+.row[data-scheduled="true"] {
+  background: #eef6ff;
+  border-color: #dbe8fb;
+}
+.row[data-done="true"] {
+  background: #ecfaf4;
+  border-color: #d3f0e2;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.title {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.row[data-done="true"] .title {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-color: #9adcc3;
+  text-decoration-thickness: 1.5px;
+}
+
+/* — Дни повтора — */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 32px));
+  gap: var(--sp-1);
+}
+.day {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+.day[data-active="true"] {
+  background: var(--color-primary);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-sm);
+}
+.day[aria-current="date"][data-active="true"] {
+  outline: 2px solid var(--color-primary-medium);
+  outline-offset: 1px;
+}
+.line > span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+}
+.muted {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}

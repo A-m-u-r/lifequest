@@ -1,0 +1,29 @@
+/* Диалоги дел: мягкая карточка в едином ритме, компактные иконочные кнопки. */
+.dialog[role="dialog"] {
+  border-radius: 22px;
+}
+.body {
+  padding-top: var(--sp-2);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.iconButton {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+.iconButton:hover {
+  color: var(--color-primary-hover);
+}
+@media (max-width: 480px) {
+  .dialog[data-habit="true"] {
+    width: 100vw;
+    flex-shrink: 0;
+    --sp-5: 20px;
+  }
+}

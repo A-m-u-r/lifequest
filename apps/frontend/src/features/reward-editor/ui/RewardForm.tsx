@@ -1,20 +1,31 @@
+import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Button } from "@repo/ui/atoms/button";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { Input } from "@repo/ui/atoms/input";
 import { TextArea } from "@repo/ui/atoms/textarea";
-import type { RewardInput } from "@/shared/api";
+import { Select } from "@repo/ui/atoms/select";
+import { HelpTip } from "@repo/ui/molecules/help-tip";
+import type { RewardInput } from "@/entities/reward";
+import { useCreateReward } from "@/entities/reward";
 import { errorMessage } from "@/shared/lib/mutations";
-import { screenCss as css } from "@/shared/ui/screen";
-import { useCreateReward } from "../model/useCreateReward";
+import css from "./RewardForm.module.css";
 
-const symbols = [
+const symbolOptions = [
   { icon: "🎬", label: "Кино" },
   { icon: "☕", label: "Кофе" },
   { icon: "🎮", label: "Игра" },
   { icon: "📚", label: "Книга" },
   { icon: "🎁", label: "Подарок" },
-];
+].map(({ icon, label }) => ({ value: icon, label: `${icon} ${label}` }));
+
+/** Монеты — игровая валюта за выполненные дела и привычки. */
+const costTip: ReactNode = (
+  <>
+    Цена в монетах — сколько игровых монет спишется при обмене. Монеты
+    начисляются за выполненные дела и привычки.
+  </>
+);
 
 /** Настраивает название, символ, цену и закрепление награды. */
 export function RewardForm({ onSaved }: { onSaved: () => void }) {
@@ -69,38 +80,32 @@ export function RewardForm({ onSaved }: { onSaved: () => void }) {
         name="icon"
         control={form.control}
         render={({ field }) => (
-          <label className={css.fieldset}>
-            Иконка награды
-            <select className={css.select} {...field}>
-              {symbols.map(({ icon, label }) => (
-                <option key={icon} value={icon}>
-                  {icon} {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select label="Иконка награды" options={symbolOptions} {...field} />
         )}
       />
       <Controller
         name="cost"
         control={form.control}
         render={({ field }) => (
-          <fieldset className={css.fieldset}>
-            <legend>Цена в монетах</legend>
-            <Input
-              fullWidth
-              type="number"
-              min={1}
-              max={100000}
-              required
-              inputMode="numeric"
-              state={errors.cost ? "error" : "default"}
-              errorMessage={errors.cost?.message}
-              {...field}
-              value={field.value ?? ""}
-              onChange={(event) => field.onChange(Number(event.target.value))}
-            />
-          </fieldset>
+          <Input
+            label={
+              <>
+                Цена в монетах{" "}
+                <HelpTip title="Что это такое" steps={[{ text: costTip }]} />
+              </>
+            }
+            fullWidth
+            type="number"
+            min={1}
+            max={100000}
+            required
+            inputMode="numeric"
+            state={errors.cost ? "error" : "default"}
+            errorMessage={errors.cost?.message}
+            {...field}
+            value={field.value ?? ""}
+            onChange={(event) => field.onChange(Number(event.target.value))}
+          />
         )}
       />
       <Controller

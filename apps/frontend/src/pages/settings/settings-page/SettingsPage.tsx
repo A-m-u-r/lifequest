@@ -1,12 +1,14 @@
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Block } from "@repo/ui/atoms/block";
+import { Button } from "@repo/ui/atoms/button";
 import { Chip } from "@repo/ui/atoms/chip";
 import { heroQuery } from "@/entities/hero";
 import { portraits } from "@/entities/mascot";
 import { destinationLink, returnLink } from "@/shared/lib/navigation";
 import { SubscriptionSettings } from "./SubscriptionSettings";
 import css from "./SettingsPage.module.css";
+import { useLogout } from "@/features/logout";
 import { useSession } from "@/entities/auth";
 import {
   AccountSettings,
@@ -20,6 +22,7 @@ import { IconLink, Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
 export default function SettingsPage() {
   const { pathname } = useLocation();
   const session = useSession();
+  const logout = useLogout();
   if (pathname === "/settings/account")
     return (
       <Screen>
@@ -106,6 +109,23 @@ export default function SettingsPage() {
                         </Link>
                       )}
                     </div>
+                    {active && (
+                      <div className={css.row}>
+                        <div>
+                          <p>Сессия</p>
+                          Завершите сеанс на этом устройстве
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          isPending={logout.isPending}
+                          data-testid="settings-logout-button"
+                          onClick={logout.logout}
+                        >
+                          Выйти из аккаунта
+                        </Button>
+                      </div>
+                    )}
                   </Block>
                 </>
               ) : (
@@ -115,26 +135,14 @@ export default function SettingsPage() {
                   </Link>
                 </Block>
               )}
-              <Block padding="lg" className={css.card}>
-                <h2>Приложение</h2>
-                <div className={css.row}>
-                  <span>
-                    Установка на главный экран появится в одной из следующих
-                    версий.
-                  </span>
-                  <Chip kind="status" tone="neutral">
-                    PWA
-                  </Chip>
-                </div>
-                {active && (
+              {active && (
+                <Block padding="lg" className={css.card}>
+                  <h2>Напоминания</h2>
                   <div className={css.schedule}>
-                    <Link to="/settings/notifications">
-                      Напоминания о квестах
-                    </Link>
                     <NotificationsSettings />
                   </div>
-                )}
-              </Block>
+                </Block>
+              )}
               <div className={css.links}>
                 <Link to={returnLink("/terms", "/settings")}>
                   Условия использования
