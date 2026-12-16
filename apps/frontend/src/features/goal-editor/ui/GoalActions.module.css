@@ -1,0 +1,38 @@
+.actions {
+  position: relative;
+  flex: none;
+}
+.trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-primary);
+  background: var(--color-primary-light);
+  cursor: pointer;
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+.menu {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
+  background: var(--surface-base);
+  box-shadow: var(--shadow-lg);
+}
+.menu button {
+  width: 100%;
+  justify-content: flex-start;
+}
+.menu .delete {
+  color: var(--color-error-text);
+}

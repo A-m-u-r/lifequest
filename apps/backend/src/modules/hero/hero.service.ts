@@ -43,6 +43,7 @@ const statLabels: { label: string; sphereId: string }[] = [
   { label: "Интеллект", sphereId: "study" },
   { label: "Концентрация", sphereId: "work" },
   { label: "Финансы", sphereId: "finance" },
+  { label: "Отдых", sphereId: "rest" },
   { label: "Саморазвитие", sphereId: "growth" },
 ];
 
@@ -88,16 +89,18 @@ export class HeroService {
       xpToNext: LEVEL_SIZE,
       state: reaction,
       quote: quotes[user.heroId ?? "NOIR"][reaction],
-      stats: statLabels.map(({ label, sphereId }) => ({
-        label,
-        value: Math.min(
-          100,
-          sumXp(entries.filter((entry) => entry.sphereId === sphereId)),
-        ),
-        max: 100,
-      })),
+      stats: statLabels.map(({ label, sphereId }) => {
+        const value = sumXp(
+          entries.filter((entry) => entry.sphereId === sphereId),
+        );
+        return {
+          label,
+          value,
+          max: Math.max(100, Math.ceil(value / 100) * 100),
+        };
+      }),
       weekly: {
-        completed: week.length,
+        completed: week.filter((entry) => entry.source === "task").length,
         regularity: Math.round(
           (activeDays / (((weekday(date) + 6) % 7) + 1)) * 100,
         ),

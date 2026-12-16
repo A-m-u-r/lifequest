@@ -163,6 +163,16 @@
   color: #1744b9;
   background: none;
 }
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.emptyActions button {
+  min-height: 40px;
+}
 .plan .start {
   width: calc(100% - 24px);
   margin: auto;
@@ -175,6 +185,11 @@
 .message {
   text-align: center;
   font-weight: 600;
+}
+.earlierHint {
+  color: #5a6782;
+  font-size: 13px;
+  margin: 4px 0 10px;
 }
 .reward {
   display: flex;

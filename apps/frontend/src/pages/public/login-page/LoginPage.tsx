@@ -30,6 +30,7 @@ export default function LoginPage() {
             <img src={owlPeek} alt="" />
           </div>
           <Segment
+            aria-label="Вход или регистрация"
             selectedKey={mode}
             variant="ghost"
             size="lg"

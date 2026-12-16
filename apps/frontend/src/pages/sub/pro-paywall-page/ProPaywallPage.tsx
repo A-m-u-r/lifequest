@@ -63,13 +63,13 @@ export default function ProPaywallPage() {
             <h2>Тарифы</h2>
             {items.length ? (
               <Segment
+                aria-label="Тариф подписки"
                 selectedKey={selected ?? items[0].id}
                 onSelectionChange={(key) => setSelected(String(key))}
               >
                 {items.map(({ id, title, price }) => (
                   <Segment.Item key={id} id={id} data-testid={`pro-plan-${id}`}>
                     {`${title} · ${price.toLocaleString("ru-RU")} ₽`}
-                    {title} · {price.toLocaleString("ru-RU")} ₽
                   </Segment.Item>
                 ))}
               </Segment>

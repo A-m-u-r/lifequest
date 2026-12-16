@@ -12,6 +12,9 @@ export function AppLayout() {
   const focus = today && search === "?focus=1";
   return (
     <div className={css.shell} data-today={today}>
+      <a href="#main-content" className={css.skip}>
+        Перейти к содержимому
+      </a>
       <header className={css.top} data-testid="app-topbar">
         <Link to="/today" className={css.brand}>
           LifeQuest <Icon name="lq-sparkle" size={18} />
@@ -33,7 +36,7 @@ export function AppLayout() {
           </Link>
         </div>
       </header>
-      <main className={css.content}>
+      <main id="main-content" className={css.content} tabIndex={-1}>
         <Outlet />
       </main>
       {!focus && (

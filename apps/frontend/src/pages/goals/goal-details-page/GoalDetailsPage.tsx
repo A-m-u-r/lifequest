@@ -1,10 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { goalQuery } from "@/entities/goal";
-import { AddGoalStepButton, useToggleStep } from "@/features/goal-editor";
-import { displayDate } from "@/shared/lib/calendar";
+import { tasksQuery, weekdays } from "@/entities/task";
+import {
+  AddGoalStepButton,
+  GoalActions,
+  GoalPlanButton,
+  useToggleStep,
+} from "@/features/goal-editor";
+import { AddTaskButton, TaskActions } from "@/features/task-editor";
+import {
+  CompletionModal,
+  useToggleTaskDone,
+} from "@/features/toggle-task-done";
+import { displayDate, localDate, weekday } from "@/shared/lib/calendar";
 import { QueryState } from "@/shared/ui/query-state";
 import {
   IconLink,
@@ -13,12 +24,17 @@ import {
   ScreenHeading,
   screenCss as css,
 } from "@/shared/ui/screen";
+import styles from "./GoalDetailsPage.module.css";
 
 /** Босс-цель, прогресс, подзадачи и гранд-награда. */
 export default function GoalDetailsPage() {
   const { id = "" } = useParams();
+  const navigate = useNavigate();
+  const date = localDate();
   const goal = useQuery(goalQuery(id));
+  const habits = useQuery(tasksQuery("habit", date));
   const toggle = useToggleStep();
+  const completion = useToggleTaskDone(date);
   return (
     <Screen>
       <IconLink to="/goals" icon="arrow-left">
@@ -29,25 +45,52 @@ export default function GoalDetailsPage() {
           <>
             <ScreenHeading
               title={current.title}
-              description={`Дедлайн · ${displayDate(current.deadline)}`}
+              description={
+                current.deadline
+                  ? `Срок · ${displayDate(current.deadline)}`
+                  : "Без срока"
+              }
+              action={
+                <GoalActions
+                  goal={current}
+                  onDeleted={() => navigate("/goals", { replace: true })}
+                />
+              }
             />
-            <Panel tone="blue">
-              <div className={css.row}>
-                <h2>Прогресс цели</h2>
-                <strong>{current.progress}%</strong>
-              </div>
-              <ProgressBar
-                value={current.progress}
-                aria-label="Прогресс цели"
-              />
-            </Panel>
+            {current.steps.length > 0 && (
+              <Panel tone="blue">
+                <div className={css.row}>
+                  <h2>Завершено этапов</h2>
+                  <strong>{current.progress}%</strong>
+                </div>
+                <ProgressBar
+                  value={current.progress}
+                  aria-label="Прогресс цели"
+                />
+                <p className={css.muted}>
+                  Процент показывает завершённые этапы. Регулярные действия
+                  отмечаются отдельно и не закрывают цель автоматически.
+                </p>
+              </Panel>
+            )}
             <Panel>
-              <div className={css.row}>
-                <h2>Шаги</h2>
-                <AddGoalStepButton id={id} />
+              <div className={styles.header}>
+                <h2>План достижения</h2>
+                <GoalPlanButton
+                  goal={current}
+                  existingHabits={habits.data
+                    ?.filter((item) => item.goalId === current.id)
+                    .map((item) => item.title)}
+                />
               </div>
+              <p className={css.muted}>
+                Этапы — разовые результаты на пути к цели, например пройти курс.
+                По выполненным этапам считается прогресс.
+              </p>
               {!current.steps.length && (
-                <p className={css.muted}>Добавь первый шаг к цели.</p>
+                <p className={css.muted}>
+                  ИИ предложит план; ты сможешь выбрать подходящие пункты.
+                </p>
               )}
               <ul>
                 {current.steps.map((step) => (
@@ -68,6 +111,76 @@ export default function GoalDetailsPage() {
                   </li>
                 ))}
               </ul>
+              <AddGoalStepButton id={id} goalTitle={current.title} />
+            </Panel>
+            <Panel>
+              <div className={styles.header}>
+                <h2>Повторяющиеся действия</h2>
+                <AddTaskButton
+                  kind="habit"
+                  goalId={current.id}
+                  sphereId={current.sphereId}
+                  label="Добавить вручную"
+                  variant="secondary"
+                />
+              </div>
+              <p className={css.muted}>
+                Регулярные действия помогают двигаться к цели: например,
+                заниматься по будням. В выбранные дни они появятся в разделе
+                «Сегодня».
+              </p>
+              <QueryState query={habits}>
+                {(items) => {
+                  const linked = items.filter(
+                    (item) => item.goalId === current.id,
+                  );
+                  return linked.length ? (
+                    <ul className={styles.habits}>
+                      {linked.map((habit) => {
+                        const due = habit.weekdays?.includes(weekday(date));
+                        const schedule =
+                          habit.weekdays?.length === 7
+                            ? "Каждый день"
+                            : weekdays
+                                .filter(({ id: day }) =>
+                                  habit.weekdays?.includes(day),
+                                )
+                                .map(({ label }) => label)
+                                .join(", ");
+                        return (
+                          <li key={habit.id} className={styles.habit}>
+                            <div className={styles.habitLine}>
+                              {due ? (
+                                <Checkbox
+                                  checked={habit.done}
+                                  disabled={completion.pending}
+                                  onChange={() => completion.toggle(habit)}
+                                >
+                                  {habit.title}
+                                </Checkbox>
+                              ) : (
+                                <strong>{habit.title}</strong>
+                              )}
+                              <TaskActions task={habit} />
+                            </div>
+                            <p className={css.muted}>
+                              {schedule || "Дни не выбраны"} · +{habit.xpReward}{" "}
+                              XP
+                              {due
+                                ? " · сегодня"
+                                : " · сегодня не запланировано"}
+                            </p>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className={css.muted}>
+                      Пока нет повторяющихся действий.
+                    </p>
+                  );
+                }}
+              </QueryState>
             </Panel>
             {current.grandReward && (
               <Panel tone="gold">
@@ -78,6 +191,7 @@ export default function GoalDetailsPage() {
           </>
         )}
       </QueryState>
+      <CompletionModal {...completion} />
     </Screen>
   );
 }

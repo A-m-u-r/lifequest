@@ -21,7 +21,9 @@ export const tasks = pgTable("tasks", {
   title: text("title").notNull(),
   kind: taskKind("kind").notNull(),
   difficulty: difficulty("difficulty").notNull(),
+  xpReward: integer("xp_reward"),
   sphereId: text("sphere_id"),
+  goalId: uuid("goal_id").references(() => goals.id, { onDelete: "set null" }),
   templateId: text("template_id"),
   /** Целевая дата для разовых дел (YYYY-MM-DD). */
   date: text("date"),
@@ -53,9 +55,9 @@ export const goals = pgTable("goals", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
-  deadline: text("deadline").notNull(),
+  deadline: text("deadline"),
   sphereId: text("sphere_id").notNull(),
-  grandReward: text("grand_reward").notNull(),
+  grandReward: text("grand_reward"),
   ...timestamps,
 });
 

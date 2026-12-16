@@ -15,6 +15,7 @@ import { QueryState } from "@/shared/ui/query-state";
 import { Panel, screenCss as css } from "@/shared/ui/screen";
 import {
   useAcknowledgeReturn,
+  useEndVacation,
   useFreeze,
   useReduceLoad,
   useVacation,
@@ -68,6 +69,7 @@ export function StreakActions() {
   const vacationDialog = useDisclosure();
   const freeze = useFreeze();
   const vacation = useVacation();
+  const endVacation = useEndVacation();
   const reduce = useReduceLoad();
   const form = useForm<{ days: number }>({ defaultValues: { days: 7 } });
   return (
@@ -76,8 +78,7 @@ export function StreakActions() {
         <h2 className={styles.title}>Ритм недели</h2>
         {query.data && (
           <span className={styles.streakPill} data-testid="streak-length">
-            Серия: {query.data.length}{" "}
-            {pluralDays(query.data.length)} подряд
+            Серия: {query.data.length} {pluralDays(query.data.length)} подряд
           </span>
         )}
       </div>
@@ -113,9 +114,14 @@ export function StreakActions() {
               <Button
                 className={styles.vacationAction}
                 data-testid="goals-vacation-button"
-                onClick={vacationDialog.onOpen}
+                isPending={endVacation.isPending}
+                onClick={() =>
+                  streak.vacationUntil
+                    ? endVacation.mutate()
+                    : vacationDialog.onOpen()
+                }
               >
-                Режим каникул
+                {streak.vacationUntil ? "Завершить каникулы" : "Режим каникул"}
                 {streak.vacationUntil && (
                   <span className={styles.actionBadge}>
                     До {displayDate(streak.vacationUntil)}
@@ -138,8 +144,8 @@ export function StreakActions() {
                 className={styles.protectedBanner}
                 data-testid="streak-protected"
               >
-                Каникулы активны до {displayDate(streak.vacationUntil)} — серия
-                на паузе.
+                Каникулы активны до {displayDate(streak.vacationUntil)}. Можно
+                завершить их сейчас; прошедшие дни останутся защищёнными.
                 <Icon name="circle-check" size={16} />
               </p>
             )}

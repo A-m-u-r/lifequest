@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { aiService } from "@/shared/api";
 import { AppRouter } from "@/app/app-router";
 import {
   createAccount,
@@ -66,6 +67,11 @@ describe("Возврат на исходный экран", () => {
     ).toBe("/hero");
   });
   it("редактирует дело в модалке и возвращает на Сегодня", async () => {
+    vi.spyOn(aiService, "estimateTask").mockResolvedValueOnce({
+      difficulty: "easy",
+      xpReward: 20,
+      sphereId: "health",
+    });
     const actor = userEvent.setup();
     const account = createAccount(
       {

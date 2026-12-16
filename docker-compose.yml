@@ -4,5 +4,6 @@ include:
   - configs/docker-compose.postgres.yml
   - configs/docker-compose.migrations.yml
   - configs/docker-compose.mailpit.yml
+  - configs/docker-compose.ai.yml
   - configs/docker-compose.backend.yml
   - configs/docker-compose.frontend.yml

@@ -61,7 +61,9 @@ export interface TaskInput {
   title: string;
   kind: TaskKind;
   difficulty: Difficulty;
+  xpReward?: number;
   sphereId?: string;
+  goalId?: string | null;
   templateId?: string;
   date?: string;
   weekdays?: number[];
@@ -89,9 +91,9 @@ export interface Completion {
 
 export interface GoalInput {
   title: string;
-  deadline: string;
+  deadline?: string;
   sphereId: string;
-  grandReward: string;
+  grandReward?: string;
 }
 export interface GoalStep {
   id: string;
@@ -106,6 +108,24 @@ export interface Goal extends GoalInput {
 }
 export interface StepInput {
   title: string;
+  xpReward: number;
+}
+export type AiSphere =
+  "health" | "study" | "work" | "finance" | "rest" | "growth";
+export type AiFrequency = "daily" | "weekdays" | "three_per_week" | "weekly";
+export interface AiSuggestion {
+  title: string;
+  difficulty: Difficulty;
+  xpReward: number;
+}
+export interface AiGoalPlan {
+  sphereId: AiSphere;
+  steps: AiSuggestion[];
+  habits: (AiSuggestion & { frequency: AiFrequency })[];
+}
+export interface AiTaskEstimate {
+  sphereId: AiSphere;
+  difficulty: Difficulty;
   xpReward: number;
 }
 

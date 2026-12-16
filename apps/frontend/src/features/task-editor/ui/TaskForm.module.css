@@ -8,12 +8,6 @@
 .compact {
   gap: var(--sp-3);
 }
-.compact .templates {
-  max-height: 168px;
-  overflow-y: auto;
-  padding-inline-end: 4px;
-  scrollbar-width: thin;
-}
 
 .fieldset {
   border: 0;
@@ -30,10 +24,26 @@
   margin-bottom: var(--sp-2);
 }
 
+.templatesArea {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-2);
+}
+.templateToggle.templateToggle {
+  min-height: 40px;
+  padding-inline: var(--sp-2);
+  color: var(--color-primary);
+}
+.templateToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
 .templates {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
+}
+.templates[hidden] {
+  display: none;
 }
 .template {
   min-height: 36px;
@@ -52,33 +62,29 @@
   gap: var(--sp-1);
 }
 .days button {
-  min-height: 30px;
+  min-height: 40px;
   padding-inline: 0;
 }
-.fieldset .difficulty {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.advanced summary {
+  color: var(--color-primary);
+  cursor: pointer;
+  min-height: 40px;
+  padding-block: 10px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
-.difficulty button[role="radio"] {
-  justify-content: center;
-  padding-inline: 0;
-  min-height: 32px;
+.advanced summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
-.reward::before {
-  content: "· ";
-}
-@container (max-width: 310px) {
-  .difficulty button[role="radio"] {
-    flex-direction: column;
-    gap: 0;
-    line-height: 1.35;
-  }
-  .reward::before {
-    content: none;
-  }
+.advanced > div {
+  margin-top: var(--sp-2);
 }
 .error {
   color: var(--color-error-text);
+  font-size: var(--text-sm);
+}
+.hint {
+  color: var(--text-secondary);
   font-size: var(--text-sm);
 }

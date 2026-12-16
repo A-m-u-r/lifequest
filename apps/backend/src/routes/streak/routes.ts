@@ -22,6 +22,11 @@ export default async function streakRoutes(fastify: FastifyInstance) {
     },
   );
   fastify.post(
+    "/vacation/end",
+    { schema: { tags: ["Streak"] } },
+    async (request) => service.endVacation(request.currentUser!.id),
+  );
+  fastify.post(
     "/reduce-load",
     { schema: { tags: ["Streak"] } },
     async (request) => {

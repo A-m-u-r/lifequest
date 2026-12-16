@@ -15,6 +15,13 @@ export function useVacation() {
     "Режим каникул включён",
   );
 }
+export function useEndVacation() {
+  return useApiMutation(
+    streakService.endVacation,
+    [["streak"], ["hero"]],
+    "Каникулы завершены",
+  );
+}
 export function useReduceLoad() {
   return useApiMutation(
     streakService.reduceLoad,

@@ -9,7 +9,7 @@ export function useSaveTask(id?: string) {
       if (id) return tasksService.edit(id, payload);
       return tasksService.create(payload);
     },
-    [["tasks"]],
+    [["tasks"], ["hero"], ["goals"]],
     id ? "Изменения сохранены" : "Дело добавлено",
   );
 }

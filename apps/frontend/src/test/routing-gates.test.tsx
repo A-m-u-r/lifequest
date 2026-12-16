@@ -90,7 +90,7 @@ describe("маршрутизация WorkspaceGate/ProGate", () => {
     await waitFor(
       () =>
         expect(
-          screen.getByRole("heading", { name: /Сегодня/i }),
+          screen.getByRole("heading", { name: "Сегодня", level: 1 }),
         ).toBeInTheDocument(),
       { timeout: 3000 },
     );

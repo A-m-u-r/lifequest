@@ -28,12 +28,18 @@ const costTip: ReactNode = (
 );
 
 /** Настраивает название, символ, цену и закрепление награды. */
-export function RewardForm({ onSaved }: { onSaved: () => void }) {
+export function RewardForm({
+  onSaved,
+  initial,
+}: {
+  onSaved: () => void;
+  initial?: Pick<RewardInput, "title" | "icon" | "cost">;
+}) {
   const form = useForm<RewardInput>({
     defaultValues: {
-      title: "",
-      icon: "🎁",
-      cost: 50,
+      title: initial?.title ?? "",
+      icon: initial?.icon ?? "🎁",
+      cost: initial?.cost ?? 50,
       pinned: false,
       description: "",
     },
@@ -71,7 +77,7 @@ export function RewardForm({ onSaved }: { onSaved: () => void }) {
         })}
       />
       <TextArea
-        label="Описание"
+        label="Описание (необязательно)"
         fullWidth
         maxLength={500}
         {...form.register("description")}

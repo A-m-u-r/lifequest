@@ -7,7 +7,6 @@ export const isDemo = import.meta.env.VITE_DEMO === "true";
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api/v1",
   withCredentials: true,
-  headers: { "Content-Type": "application/json" },
   adapter: isDemo
     ? async (config) =>
         (await import("./__mocks__/adapter")).demoAdapter(config)

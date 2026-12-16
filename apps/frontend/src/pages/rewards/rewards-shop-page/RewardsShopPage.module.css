@@ -112,21 +112,26 @@
   object-fit: cover;
 }
 
+.ideasSection {
+  display: grid;
+  gap: var(--sp-2);
+}
 .ideasLabel {
   font-size: var(--text-sm);
   color: var(--text-secondary);
-  margin-bottom: calc(-1 * var(--sp-1));
 }
 .ideas {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
-.ideaChip {
-  padding: var(--sp-1) var(--sp-3);
-  border: 1px dashed var(--surface-border);
+.ideaChip.ideaChip {
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--surface-border);
   border-radius: var(--radius-pill);
   background: var(--surface-subtle);
   font-size: var(--text-xs);
   color: var(--text-secondary);
+  box-shadow: none;
 }

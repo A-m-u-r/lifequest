@@ -141,7 +141,6 @@
 }
 @media (max-width: 600px) {
   div.intro {
-    margin-bottom: var(--sp-3);
     gap: var(--sp-2);
   }
   .intro h1 {

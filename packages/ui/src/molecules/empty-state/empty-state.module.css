@@ -25,6 +25,17 @@
   margin-inline: auto;
 }
 
+.ui_empty[data-compact="true"] {
+  height: auto;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2);
+}
+
+.ui_empty[data-compact="true"] .ui_empty__icon {
+  width: 52px;
+  height: 52px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui_empty,
   .ui_empty * {

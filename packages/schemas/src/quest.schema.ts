@@ -37,7 +37,9 @@ export const taskInputSchema = z.object({
   title: z.string().min(1).max(120),
   kind: taskKindSchema,
   difficulty: difficultySchema,
+  xpReward: z.number().int().min(1).max(100).optional(),
   sphereId: z.string().optional(),
+  goalId: z.string().uuid().nullable().optional(),
   templateId: z.string().optional(),
   date: z
     .string()
@@ -105,9 +107,10 @@ export const goalInputSchema = z.object({
   title: z.string().min(1).max(120),
   deadline: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/),
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   sphereId: z.string().min(1),
-  grandReward: z.string().min(1),
+  grandReward: z.string().min(1).max(120).optional(),
 });
 export type GoalInput = z.infer<typeof goalInputSchema>;
 

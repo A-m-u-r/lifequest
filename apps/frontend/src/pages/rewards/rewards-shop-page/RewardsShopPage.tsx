@@ -16,7 +16,7 @@ import css from "./RewardsShopPage.module.css";
 const rewardIdeas = [
   { icon: "☕", label: "Кофе и десерт", cost: 40 },
   { icon: "🎮", label: "Час видеоигр", cost: 60 },
-  { icon: "🍿", label: "Вечер кино", cost: 80 },
+  { icon: "🎬", label: "Вечер кино", cost: 80 },
 ] as const;
 
 /** Карточка награды в витрине: иконка, цена, доступность обмена. */
@@ -129,13 +129,19 @@ export default function RewardsShopPage() {
                   <p>Выбери, чем хочешь себя порадовать.</p>
                 </div>
               </Panel>
-              <p className={css.ideasLabel}>Идеи для наград:</p>
-              <div className={css.ideas}>
-                {rewardIdeas.map(({ icon, label, cost }) => (
-                  <span key={label} className={css.ideaChip}>
-                    {icon} {label} ({cost} монет)
-                  </span>
-                ))}
+              <div className={css.ideasSection}>
+                <p className={css.ideasLabel}>Выбери идею для награды:</p>
+                <div className={css.ideas}>
+                  {rewardIdeas.map(({ icon, label, cost }) => (
+                    <AddRewardButton
+                      key={label}
+                      className={css.ideaChip}
+                      initial={{ icon, title: label, cost }}
+                    >
+                      {icon} {label} · {cost} монет
+                    </AddRewardButton>
+                  ))}
+                </div>
               </div>
             </>
           )

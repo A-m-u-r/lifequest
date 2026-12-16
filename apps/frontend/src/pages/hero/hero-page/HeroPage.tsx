@@ -17,6 +17,7 @@ const statEmojis: Record<string, string> = {
   Концентрация: "💼",
   Работа: "💼",
   Финансы: "💰",
+  Отдых: "☕",
   Саморазвитие: "🌱",
 };
 
@@ -31,14 +32,17 @@ const statColors: Partial<Record<string, ProgressBarColor>> = {
 function StatRow({
   label,
   value,
-  max,
+  levelSize,
 }: {
   label: string;
   value: number;
-  max: number;
+  levelSize: number;
 }) {
+  const totalXp = Math.max(0, value);
+  const level = Math.floor(totalXp / levelSize) + 1;
+  const progress = totalXp % levelSize;
   return (
-    <div className={css.stat}>
+    <div className={css.stat} data-testid={`hero-stat-${label}`}>
       <div className={css.statHead}>
         <span>
           {statEmojis[label] && (
@@ -46,15 +50,20 @@ function StatRow({
           )}
           {label}
         </span>
-        <b>
-          {value} / {max}
-        </b>
+        <b>{level} уровень</b>
       </div>
       <ProgressBar
-        value={max > 0 ? (value / max) * 100 : 0}
+        value={(progress / levelSize) * 100}
         color={statColors[label] ?? "primary"}
-        aria-label={label}
+        aria-label={`${label}: прогресс до уровня ${level + 1}`}
+        aria-valuetext={`${progress} из ${levelSize} XP до уровня ${level + 1}`}
       />
+      <div className={css.statProgress}>
+        <span>
+          {progress} / {levelSize} XP до уровня {level + 1}
+        </span>
+        <span>Всего {totalXp} XP</span>
+      </div>
     </div>
   );
 }
@@ -109,15 +118,22 @@ export default function HeroPage() {
             <HeroModel key={hero.id} id={hero.id} />
             <Panel>
               <h2>Характеристики</h2>
+              <p className={css.muted}>
+                Выполняй дела и шаги с выбранной сферой: каждые{" "}
+                {hero.xpToNext || 100} XP повышают её уровень. Уровни показывают
+                прогресс и пока не меняют награды или сложность.
+              </p>
               {hero.stats.length ? (
-                hero.stats.map((stat) => (
-                  <StatRow
-                    key={stat.label}
-                    label={stat.label}
-                    value={stat.value}
-                    max={stat.max}
-                  />
-                ))
+                <div className={css.stats}>
+                  {hero.stats.map((stat) => (
+                    <StatRow
+                      key={stat.label}
+                      label={stat.label}
+                      value={stat.value}
+                      levelSize={hero.xpToNext > 0 ? hero.xpToNext : 100}
+                    />
+                  ))}
+                </div>
               ) : (
                 <p className={css.muted}>
                   Характеристики появятся после первых выполненных дел.
@@ -129,7 +145,7 @@ export default function HeroPage() {
               <dl className={css.metrics}>
                 <WeekMetric
                   icon="list-checks"
-                  label="Квесты"
+                  label="Дела"
                   value={String(hero.weekly.completed)}
                 />
                 <WeekMetric

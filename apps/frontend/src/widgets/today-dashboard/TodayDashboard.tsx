@@ -10,7 +10,7 @@ import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { heroQuery } from "@/entities/hero";
-import { todayQuery } from "@/entities/task";
+import { tasksQuery, todayQuery } from "@/entities/task";
 import { walletQuery } from "@/entities/wallet";
 import { AddTaskButton, TaskList } from "@/features/task-editor";
 import {
@@ -34,10 +34,15 @@ export default function TodayDashboard() {
   const active = focus && user && focus.userId === user.id ? focus : undefined;
   const date = active?.date ?? localDate();
   const today = useQuery(todayQuery(date));
+  const quests = useQuery(tasksQuery("quest", date));
   const hero = useQuery(heroQuery);
   const wallet = useQuery(walletQuery);
   const completion = useToggleTaskDone(date);
   const available = today.data?.items.filter(({ done }) => !done) ?? [];
+  const earlier =
+    quests.data?.filter(
+      (task) => !task.done && task.date && task.date < date,
+    ) ?? [];
   const reward = today.data?.goalOfTheWeek;
   if (location.search === "?focus=1") {
     if (!active) return <Navigate replace to="/today" />;
@@ -98,13 +103,13 @@ export default function TodayDashboard() {
       <div className={css.plan}>
         <section className={css.quests}>
           <div className={css.heading}>
-            <h2>Квесты дня</h2>
-            {today.data && (
+            <h2>Дела на сегодня</h2>
+            {Boolean(today.data?.total) && today.data && (
               <span>
                 {today.data.doneCount} из {today.data.total}
               </span>
             )}
-            <AddTaskButton />
+            {Boolean(today.data?.total) && <AddTaskButton />}
           </div>
           {today.data?.dailyTarget === 1 && (
             <p>Сегодня достаточно одного дела.</p>
@@ -116,6 +121,13 @@ export default function TodayDashboard() {
                 items={items}
                 toggle={completion.toggle}
                 pending={completion.pending}
+                emptyTitle="Пока нет дел на сегодня"
+                emptyText="Запланируй дело на сегодня. Привычки появятся здесь в выбранные дни."
+                emptyAction={
+                  <div className={css.emptyActions}>
+                    <AddTaskButton label="Добавить дело" />
+                  </div>
+                }
               />
             )}
           </QueryState>
@@ -133,13 +145,27 @@ export default function TodayDashboard() {
             Начать квест
           </Button>
         ) : (
-          today.data && (
-            <p className={css.message}>
-              {today.data.total
-                ? "Все дела на сегодня выполнены."
-                : "Добавь первое дело на сегодня."}
-            </p>
+          Boolean(today.data?.total) && (
+            <p className={css.message}>Все дела на сегодня выполнены.</p>
           )
+        )}
+        {earlier.length > 0 && (
+          <section className={css.quests} aria-labelledby="earlier-tasks-title">
+            <div className={css.heading}>
+              <h2 id="earlier-tasks-title">Запланировано раньше</h2>
+              <span>{earlier.length}</span>
+            </div>
+            <p className={css.earlierHint}>
+              Дела за прошлые дни, которые ещё можно выполнить.
+            </p>
+            <TaskList
+              items={earlier}
+              toggle={completion.toggle}
+              pending={completion.pending}
+              showDates
+              cardReturnTo="/today"
+            />
+          </section>
         )}
         {reward && (
           <QueryState query={wallet}>

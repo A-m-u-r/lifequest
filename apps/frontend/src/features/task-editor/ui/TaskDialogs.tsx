@@ -16,7 +16,7 @@ export function AddTaskModal({ isOpen, onClose }: DialogProps) {
   return (
     <Modal
       title="Новое дело"
-      sub="Разовый квест — засчитывается один раз."
+      sub="Разовое дело на выбранную дату."
       isOpen={isOpen}
       onClose={onClose}
       className={css.dialog}
@@ -30,19 +30,32 @@ export function AddTaskModal({ isOpen, onClose }: DialogProps) {
 }
 
 /** Модальное создание повторяющейся привычки. */
-export function CreateHabitModal({ isOpen, onClose }: DialogProps) {
+export function CreateHabitModal({
+  isOpen,
+  onClose,
+  goalId,
+  sphereId,
+}: DialogProps & { goalId?: string; sphereId?: string }) {
   return (
     <Modal
       title="Новая привычка"
       data-habit="true"
-      sub="Повторяется в выбранные дни."
+      sub="Будет появляться в плане на выбранные дни."
       isOpen={isOpen}
       onClose={onClose}
       className={css.dialog}
       data-testid="task-dialog-habit"
     >
       <Modal.Body className={css.body}>
-        {isOpen && <TaskForm compact kind="habit" onSaved={onClose} />}
+        {isOpen && (
+          <TaskForm
+            compact
+            kind="habit"
+            initialGoalId={goalId}
+            initialSphereId={sphereId}
+            onSaved={onClose}
+          />
+        )}
       </Modal.Body>
     </Modal>
   );
@@ -106,20 +119,41 @@ export function ConfirmDeleteTaskModal({
 }
 
 /** Кнопка открытия формы создания. */
-export function AddTaskButton({ kind = "quest" }: { kind?: TaskKind }) {
+export function AddTaskButton({
+  kind = "quest",
+  goalId,
+  sphereId,
+  label,
+  variant = "primary",
+}: {
+  kind?: TaskKind;
+  goalId?: string;
+  sphereId?: string;
+  label?: string;
+  variant?: "primary" | "secondary";
+}) {
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const Dialog = kind === "habit" ? CreateHabitModal : AddTaskModal;
   return (
     <>
       <Button
         size="sm"
+        variant={variant}
         onClick={onOpen}
         data-testid={`task-add-button-${kind}`}
       >
         <Icon name="plus" />
-        {kind === "habit" ? "Привычка" : "Добавить"}
+        {label ?? (kind === "habit" ? "Привычка" : "Добавить")}
       </Button>
-      <Dialog isOpen={isOpen} onClose={onClose} />
+      {kind === "habit" ? (
+        <CreateHabitModal
+          isOpen={isOpen}
+          onClose={onClose}
+          goalId={goalId}
+          sphereId={sphereId}
+        />
+      ) : (
+        <AddTaskModal isOpen={isOpen} onClose={onClose} />
+      )}
     </>
   );
 }

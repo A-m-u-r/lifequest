@@ -22,14 +22,14 @@ export default function FocusScene({
   const [ready, setReady] = useState(false);
   const [celebrated, setCelebrated] = useState(false);
   const fit = sceneFits[id];
-  const loaded = useCallback(() => setReady(true), []);
+  const loaded = useCallback((names: string[]) => {
+    setClips(names);
+    setReady(true);
+  }, []);
   const onFinish = useCallback(() => setCelebrated(true), []);
   // У Нуара нет клипа чтения — в фокусе он просто в покое.
   const reading = useMemo(() => focusClip(clips, "FocusMode"), [clips]);
-  const completing = useMemo(
-    () => focusClip(clips, "FocusComplete"),
-    [clips],
-  );
+  const completing = useMemo(() => focusClip(clips, "FocusComplete"), [clips]);
   return (
     <>
       {!ready && poster}
@@ -51,10 +51,7 @@ export default function FocusScene({
               : (completing ?? undefined)
         }
         loop={!finished || celebrated}
-        onModelReady={(names) => {
-          setClips(names);
-          loaded();
-        }}
+        onModelReady={loaded}
         onClipFinished={onFinish}
         aria-label={finished ? "Фокус завершён" : "Спутник читает книгу"}
       />

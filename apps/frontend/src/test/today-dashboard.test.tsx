@@ -7,7 +7,7 @@ import {
   readStore,
   saveStore,
 } from "@/shared/api/__mocks__/store";
-import { localDate } from "@/shared/lib/calendar";
+import { localDate, shiftDate } from "@/shared/lib/calendar";
 import { renderWithProviders } from "./utils";
 
 const user: User = {
@@ -39,10 +39,90 @@ describe("TodayDashboard (S01 по roadmap)", () => {
       screen.getByRole("heading", { name: "Сегодня" }),
     ).toBeInTheDocument();
     // Действие создания стало кнопкой модалки (AddTaskButton), а не ссылкой.
-    expect(screen.getByTestId("task-add-button-quest")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("task-add-button-quest"),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getAllByText("Разминка").length).toBeGreaterThan(0),
     );
+  });
+
+  it("предлагает создать дело и перейти к привычкам, если день пуст", async () => {
+    const store = readStore();
+    store.accounts[0].tasks = [];
+    saveStore(store);
+    renderWithProviders(<TodayDashboard />);
+    expect(await screen.findByText("Пока нет дел на сегодня")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Добавить дело" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Добавить привычку" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Привычки" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/habits"),
+    );
+    expect(
+      screen.queryByText("Добавь первое дело на сегодня."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("показывает запланированную привычку в дне как повтор", async () => {
+    const store = readStore();
+    store.accounts[0].tasks = [
+      {
+        id: "habit",
+        title: "Бег",
+        kind: "habit",
+        difficulty: "easy",
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+      },
+    ];
+    saveStore(store);
+    renderWithProviders(<TodayDashboard />);
+    expect(
+      await screen.findByRole("link", { name: /Бег.*Привычка/ }),
+    ).toBeVisible();
+  });
+
+  it("отдельно показывает невыполненные дела за прошлые дни", async () => {
+    const store = readStore();
+    const yesterday = shiftDate(localDate(), -1);
+    store.accounts[0].tasks.push(
+      {
+        id: "old",
+        title: "Старое дело",
+        kind: "quest",
+        difficulty: "easy",
+        date: yesterday,
+      },
+      {
+        id: "old-done",
+        title: "Завершённое старое дело",
+        kind: "quest",
+        difficulty: "easy",
+        date: yesterday,
+      },
+    );
+    store.accounts[0].ledger["task:old-done"] = {
+      date: yesterday,
+      xp: 20,
+      coins: 10,
+    };
+    saveStore(store);
+    renderWithProviders(<TodayDashboard />);
+    expect(
+      await screen.findByRole("heading", { name: "Запланировано раньше" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: /Старое дело/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("returnTo=%2Ftoday"),
+    );
+    expect(
+      screen.queryByText("Завершённое старое дело"),
+    ).not.toBeInTheDocument();
+    expect(
+      readStore().accounts[0].tasks.find((task) => task.id === "old")?.date,
+    ).toBe(yesterday);
   });
 
   it("показывает выбранного спутника и прогресс без переключателей", async () => {

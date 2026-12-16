@@ -1,0 +1,1 @@
+ALTER TABLE "tasks" ADD COLUMN "xp_reward" integer;

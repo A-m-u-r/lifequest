@@ -31,6 +31,7 @@ export interface Account {
   frozen: string[];
   vacationFrom?: string;
   vacationUntil?: string;
+  vacations?: { from: string; until: string }[];
   returnSeen?: string;
   reducedLoad?: boolean;
   notifications: Notifications;

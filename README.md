@@ -21,6 +21,9 @@ pnpm dev
 
 Frontend доступен на http://localhost:3001.
 
+Инструкции по запуску приложения и локальной модели ИИ в Docker находятся в
+[configs/README.md](configs/README.md).
+
 ```sh
 pnpm lint
 pnpm check-types

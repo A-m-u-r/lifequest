@@ -1,17 +1,11 @@
 /* eslint react/no-unknown-property: "off" */
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { AnimationMixer, LoopOnce, LoopRepeat } from "three";
-import type {
-  BufferGeometry,
-  Material,
-  Mesh,
-  Object3D,
-  Texture,
-} from "three";
+import type { BufferGeometry, Material, Mesh, Object3D, Texture } from "three";
 import { classNames } from "../../libs/class-names";
 import css from "./scene.module.css";
 
@@ -45,6 +39,8 @@ export interface SceneProps extends Omit<
   animation?: string;
   /** Initial animation clip for uncontrolled use. */
   defaultAnimation?: string;
+  /** Выбрать первый клип с таким префиксом до начала воспроизведения. */
+  defaultAnimationPrefix?: string;
   onAnimationChange?: (animation: string) => void;
   animationLabel?: string;
   /** Скрыть встроенный селектор клипов (своя альтернатива снаружи). */
@@ -202,6 +198,7 @@ export function Scene({
   rotationAtTime,
   animation,
   defaultAnimation,
+  defaultAnimationPrefix,
   onAnimationChange,
   loop = true,
   onClipFinished,
@@ -225,8 +222,17 @@ export function Scene({
     },
     [onModelReady],
   );
+  const preferredAnimation = defaultAnimationPrefix
+    ? availableAnimations.find((name) =>
+        name.startsWith(defaultAnimationPrefix),
+      )
+    : undefined;
   const selectedAnimation =
-    animation ?? internalAnimation ?? availableAnimations[0] ?? "";
+    animation ??
+    internalAnimation ??
+    preferredAnimation ??
+    availableAnimations[0] ??
+    "";
 
   return (
     <div

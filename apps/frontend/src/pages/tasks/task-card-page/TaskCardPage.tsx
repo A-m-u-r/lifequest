@@ -7,7 +7,8 @@ import {
   useSearchParams,
 } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
-import { taskQuery } from "@/entities/task";
+import { taskQuery, weekdays } from "@/entities/task";
+import { goalQuery } from "@/entities/goal";
 import { walletQuery } from "@/entities/wallet";
 import { TaskForm, TaskActions } from "@/features/task-editor";
 import {
@@ -32,6 +33,10 @@ export default function TaskCardPage() {
   const { id = "" } = useParams();
   const date = localDate();
   const task = useQuery(taskQuery(id, date));
+  const goal = useQuery({
+    ...goalQuery(task.data?.goalId ?? ""),
+    enabled: Boolean(task.data?.goalId),
+  });
   const wallet = useQuery(walletQuery);
   const editing = Boolean(useMatch("/tasks/:id/edit"));
   const completion = useToggleTaskDone(date);
@@ -58,8 +63,29 @@ export default function TaskCardPage() {
               ) : (
                 <>
                   <p className={css.muted}>
-                    {item.date ? displayDate(item.date) : "Без даты"}
+                    {item.kind === "habit"
+                      ? item.weekdays?.length === 7
+                        ? "Каждый день"
+                        : `Повтор: ${
+                            weekdays
+                              .filter(({ id: day }) =>
+                                item.weekdays?.includes(day),
+                              )
+                              .map(({ label }) => label)
+                              .join(", ") || "дни не выбраны"
+                          }`
+                      : item.date
+                        ? displayDate(item.date)
+                        : "Без даты"}
                   </p>
+                  {goal.data && (
+                    <IconLink
+                      to={`/goals/${encodeURIComponent(goal.data.id)}`}
+                      icon="arrow-right"
+                    >
+                      Цель: {goal.data.title}
+                    </IconLink>
+                  )}
                   <p className={css.positive}>
                     +{item.xpReward} XP · +{Math.floor(item.xpReward / 2)} монет
                   </p>
@@ -72,8 +98,9 @@ export default function TaskCardPage() {
                   </Button>
                   {item.done && (
                     <p className={css.muted}>
-                      Дело засчитано один раз: XP и монеты уже начислены, отмена
-                      отметки вернёт их обратно.
+                      {item.kind === "habit"
+                        ? "Отметка засчитана за сегодня. Её отмена вернёт начисленные XP и монеты."
+                        : "Дело засчитано один раз: XP и монеты уже начислены, отмена отметки вернёт их обратно."}
                     </p>
                   )}
                   <TaskActions

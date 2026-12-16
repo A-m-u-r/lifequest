@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   db,
+  goals,
   tasks,
   ledgerEntries,
   rewards,
@@ -56,7 +57,7 @@ describe("hero + tasks (integration)", () => {
     expect(hero.xpToNext).toBe(LEVEL_SIZE);
     expect(hero.state).toBe("idle");
     expect(hero.quote).toBeTruthy();
-    expect(hero.stats).toHaveLength(5);
+    expect(hero.stats).toHaveLength(6);
   });
 
   it("toggleDone начисляет XP и монеты (coins = floor(xp/2))", async () => {
@@ -73,6 +74,20 @@ describe("hero + tasks (integration)", () => {
     const undone = await taskService.toggleDone(userId, task.id, false);
     expect(undone.wallet.coins).toBe(0);
     expect(undone.hero.xp).toBe(0);
+  });
+
+  it("начисляет указанную ИИ награду за выполнение", async () => {
+    const task = await taskService.create(userId, {
+      title: "Практика",
+      kind: "quest",
+      difficulty: "medium",
+      xpReward: 37,
+      date: today,
+    });
+    const done = await taskService.toggleDone(userId, task.id, true);
+    expect(done.task.xpReward).toBe(37);
+    expect(done.hero.xp).toBe(37);
+    expect(done.wallet.coins).toBe(18);
   });
 
   it("toggleDone возвращает levelUp при переходе уровня", async () => {
@@ -145,6 +160,77 @@ describe("hero + tasks (integration)", () => {
         todayOther.items.find((item) => item.id === habit.id),
       ).toBeUndefined();
     }
+  });
+
+  it("связывает привычку с целью, учитывает повторы по датам и сферу", async () => {
+    const [goal] = await db
+      .insert(goals)
+      .values({
+        userId,
+        title: "Стать выносливее",
+        sphereId: "health",
+      })
+      .returning();
+    const habit = await taskService.create(userId, {
+      title: "Бегать",
+      kind: "habit",
+      difficulty: "easy",
+      goalId: goal!.id,
+      weekdays: [0, 1, 2, 3, 4, 5, 6],
+    });
+    expect(habit).toMatchObject({ goalId: goal!.id, sphereId: "health" });
+
+    await taskService.toggleDone(userId, habit.id, true, today);
+    const nextDay = localDate(new Date(Date.now() + 86_400_000));
+    expect((await taskService.get(userId, habit.id, today)).done).toBe(true);
+    expect((await taskService.get(userId, habit.id, nextDay)).done).toBe(false);
+    expect(
+      (await heroService.me(userId)).stats.find(
+        (stat) => stat.label === "Здоровье",
+      )?.value,
+    ).toBe(20);
+
+    await taskService.edit(userId, habit.id, {
+      title: "Бегать",
+      kind: "habit",
+      difficulty: "easy",
+      goalId: goal!.id,
+      sphereId: "study",
+      weekdays: [0, 1, 2, 3, 4, 5, 6],
+    });
+    const hero = await heroService.me(userId);
+    expect(hero.stats.find((stat) => stat.label === "Здоровье")?.value).toBe(0);
+    expect(hero.stats.find((stat) => stat.label === "Интеллект")?.value).toBe(
+      20,
+    );
+
+    const other = await createUser();
+    await expect(
+      taskService.create(other.id, {
+        title: "Чужая цель",
+        kind: "habit",
+        difficulty: "easy",
+        goalId: goal!.id,
+        weekdays: [1],
+      }),
+    ).rejects.toThrow("Цель не найдена");
+  });
+
+  it("не обрезает опыт характеристики после 100 XP", async () => {
+    await db.insert(ledgerEntries).values({
+      userId,
+      entryKey: `stat:${userId}`,
+      source: "task",
+      xp: 120,
+      coins: 60,
+      sphereId: "rest",
+      date: today,
+    });
+    expect(
+      (await heroService.me(userId)).stats.find(
+        (stat) => stat.label === "Отдых",
+      ),
+    ).toEqual({ label: "Отдых", value: 120, max: 200 });
   });
 
   it("remove удаляет дело и его записи из книги", async () => {

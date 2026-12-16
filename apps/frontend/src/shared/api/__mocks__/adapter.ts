@@ -3,6 +3,7 @@ import type { InternalAxiosRequestConfig } from "axios";
 import { localDate, shiftDate } from "@/shared/lib/calendar";
 import type {
   Completion,
+  AiGoalPlan,
   GoalInput,
   Notifications,
   Onboarding,
@@ -50,7 +51,14 @@ function dispatchTasks(
           (task) => !config.params?.kind || task.kind === config.params.kind,
         )
         .map((task) => presentTask(account, task, date));
-    const task = { ...payload, id: crypto.randomUUID() };
+    const goal = payload.goalId
+      ? requireItem(account.goals.find((item) => item.id === payload.goalId))
+      : undefined;
+    const task = {
+      ...payload,
+      sphereId: payload.sphereId || goal?.sphereId,
+      id: crypto.randomUUID(),
+    };
     account.tasks.push(task);
     return presentTask(account, task, date);
   }
@@ -65,14 +73,24 @@ function dispatchTasks(
     return null;
   }
   if (action !== "done") {
+    const goalId = payload.goalId === undefined ? task.goalId : payload.goalId;
+    const goal = goalId
+      ? requireItem(account.goals.find((item) => item.id === goalId))
+      : undefined;
     Object.assign(task, payload);
+    task.goalId = goalId;
+    task.sphereId = payload.sphereId || goal?.sphereId;
+    for (const [key, entry] of Object.entries(account.ledger)) {
+      if (key === `task:${id}` || key.startsWith(`task:${id}:`))
+        entry.sphereId = task.sphereId;
+    }
     return presentTask(account, task, date);
   }
   const previous = hero(account);
   const key = taskKey(task, date);
   const newlyDone = payload.done && !account.ledger[key];
-  const xp = taskXp[task.difficulty];
-  const coins = xp / 2;
+  const xp = task.xpReward ?? taskXp[task.difficulty];
+  const coins = Math.floor(xp / 2);
   if (newlyDone)
     account.ledger[key] = { xp, coins, date, sphereId: task.sphereId };
   if (!payload.done) delete account.ledger[key];
@@ -104,9 +122,43 @@ function dispatchGoals(
   account: Account,
   method: string | undefined,
   path: string[],
-  payload: GoalInput & StepInput & { done: boolean },
+  payload: GoalInput &
+    StepInput & { done: boolean; plan?: AiGoalPlan } & Partial<AiGoalPlan>,
 ) {
   const [resource, id] = path;
+  const appendPlan = (goal: Account["goals"][number], plan: AiGoalPlan) => {
+    for (const step of plan.steps)
+      goal.steps.push({
+        id: crypto.randomUUID(),
+        title: step.title,
+        xpReward: step.xpReward,
+        done: false,
+      });
+    const schedules = {
+      daily: [1, 2, 3, 4, 5, 6, 0],
+      weekdays: [1, 2, 3, 4, 5],
+      three_per_week: [1, 3, 5],
+      weekly: [1],
+    };
+    for (const habit of plan.habits)
+      account.tasks.push({
+        id: crypto.randomUUID(),
+        title: habit.title,
+        kind: "habit",
+        goalId: goal.id,
+        sphereId: goal.sphereId,
+        difficulty: habit.difficulty,
+        xpReward: habit.xpReward,
+        weekdays: schedules[habit.frequency],
+      });
+    goal.progress = goal.steps.length
+      ? Math.round(
+          (goal.steps.filter((step) => step.done).length / goal.steps.length) *
+            100,
+        )
+      : 0;
+    if (plan.steps.length) delete account.ledger[`goal:${goal.id}`];
+  };
   if (resource === "steps") {
     const goal = requireItem(
       account.goals.find((goal) => goal.steps.some((step) => step.id === id)),
@@ -148,8 +200,45 @@ function dispatchGoals(
     account.goals.push(goal);
     return goal;
   }
+  if (id === "with-plan" && method === "post") {
+    const goal = {
+      id: crypto.randomUUID(),
+      title: payload.title,
+      sphereId: payload.sphereId,
+      deadline: payload.deadline,
+      grandReward: payload.grandReward,
+      steps: [],
+      progress: 0,
+    };
+    account.goals.push(goal);
+    appendPlan(goal, requireItem(payload.plan));
+    return goal;
+  }
   const goal = requireItem(account.goals.find((goal) => goal.id === id));
   if (method === "get") return goal;
+  if (method === "post" && path[2] === "plan") {
+    appendPlan(goal, payload as AiGoalPlan);
+    return goal;
+  }
+  if (method === "patch") {
+    goal.title = payload.title;
+    goal.deadline = payload.deadline;
+    goal.sphereId = payload.sphereId;
+    goal.grandReward = payload.grandReward;
+    for (const key of [
+      `goal:${id}`,
+      ...goal.steps.map((step) => `step:${step.id}`),
+    ]) {
+      if (account.ledger[key]) account.ledger[key].sphereId = payload.sphereId;
+    }
+    return goal;
+  }
+  if (method === "delete") {
+    account.goals = account.goals.filter((item) => item.id !== id);
+    for (const task of account.tasks)
+      if (task.goalId === id) task.goalId = undefined;
+    return null;
+  }
   goal.steps.push({ ...payload, id: crypto.randomUUID(), done: false });
   goal.progress = Math.round(
     (goal.steps.filter((step) => step.done).length / goal.steps.length) * 100,
@@ -262,6 +351,8 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
           heroes.find(({ id }) => id === payload.heroId),
         ).id;
       return hero(account);
+    case "ai":
+      throw new DemoError(503, "ИИ в деморежиме не подключён.");
     case "wallet":
       return wallet(account);
     case "tasks":
@@ -284,13 +375,40 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
           account.frozen.push(yesterday);
         }
       }
-      if (action === "vacation") {
+      if (action === "vacation" && path[2] === "end") {
+        if (
+          account.vacationFrom &&
+          account.vacationUntil &&
+          account.vacationFrom < date &&
+          account.vacationUntil >= date
+        )
+          (account.vacations ??= []).push({
+            from: account.vacationFrom,
+            until: shiftDate(date, -1),
+          });
+        if (account.vacationUntil && account.vacationUntil >= date) {
+          delete account.vacationFrom;
+          delete account.vacationUntil;
+        }
+      } else if (action === "vacation") {
         if (
           !Number.isInteger(payload.days) ||
           payload.days < 1 ||
           payload.days > 14
         )
           throw new DemoError(400, "Выберите от 1 до 14 дней.");
+        if (
+          account.vacationFrom &&
+          account.vacationUntil &&
+          account.vacationFrom < date
+        )
+          (account.vacations ??= []).push({
+            from: account.vacationFrom,
+            until:
+              account.vacationUntil < date
+                ? account.vacationUntil
+                : shiftDate(date, -1),
+          });
         account.vacationFrom = date;
         account.vacationUntil = shiftDate(date, payload.days - 1);
       }

@@ -70,6 +70,41 @@ describe("streak (integration)", () => {
     expect(streak.days.some((day) => day.state === "rest")).toBe(true);
   });
 
+  it("завершает каникулы с сегодняшнего дня и сохраняет защиту прошлых дней", async () => {
+    await seedDay(shiftDate(today, -3));
+    await db
+      .insert(streakStates)
+      .values({
+        userId,
+        kind: "vacation",
+        date: shiftDate(today, -2),
+        vacationUntil: shiftDate(today, 5),
+      });
+    const ended = await service.endVacation(userId);
+    expect(ended.vacationUntil).toBeUndefined();
+    expect(ended.length).toBe(1);
+    const history = await db
+      .select()
+      .from(streakStates)
+      .where(eq(streakStates.userId, userId));
+    expect(history[0]?.vacationUntil).toBe(shiftDate(today, -1));
+    const restarted = await service.vacation(userId, 2);
+    expect(restarted.vacationUntil).toBe(shiftDate(today, 1));
+    expect(restarted.length).toBe(1);
+    const rows = await db
+      .select()
+      .from(streakStates)
+      .where(eq(streakStates.userId, userId));
+    expect(rows.filter((row) => row.kind === "vacation")).toHaveLength(2);
+    await service.endVacation(userId);
+    const preserved = await db
+      .select()
+      .from(streakStates)
+      .where(eq(streakStates.userId, userId));
+    expect(preserved.filter((row) => row.kind === "vacation")).toHaveLength(1);
+    expect((await service.get(userId)).length).toBe(1);
+  });
+
   it("reduce-load меняет настройку и влияет на dailyTarget", async () => {
     await service.setReducedLoad(userId, true);
     const streak = await service.get(userId);

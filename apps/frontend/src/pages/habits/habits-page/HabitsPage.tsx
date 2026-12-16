@@ -31,7 +31,7 @@ export default function HabitsPage() {
           title="Привычки"
           description="Повторяются в выбранные дни — засчитываются каждый раз."
         />
-        <AddTaskButton kind="habit" />
+        <AddTaskButton kind="habit" label="Добавить привычку" />
       </div>
       <section className={css.card}>
         <header className={css.cardHead}>

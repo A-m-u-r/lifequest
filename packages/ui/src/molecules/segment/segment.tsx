@@ -36,6 +36,8 @@ export interface SegmentProps {
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
 }
 
 function Root({
@@ -48,6 +50,8 @@ function Root({
   children,
   className,
   style,
+  "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
 }: SegmentProps) {
   const [internal, setInternal] = useState<Key | null>(
     defaultSelectedKey ?? null,
@@ -66,7 +70,10 @@ function Root({
     >
       <div
         role="radiogroup"
-        aria-label="Выбор варианта"
+        aria-label={
+          ariaLabelledBy ? undefined : (ariaLabel ?? "Выбор варианта")
+        }
+        aria-labelledby={ariaLabelledBy}
         aria-disabled={isDisabled || undefined}
         onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
           if (

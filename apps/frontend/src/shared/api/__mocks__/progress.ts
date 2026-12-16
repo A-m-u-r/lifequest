@@ -20,7 +20,7 @@ export function presentTask(
 ): Task {
   return {
     ...task,
-    xpReward: taskXp[task.difficulty],
+    xpReward: task.xpReward ?? taskXp[task.difficulty],
     done: Boolean(account.ledger[taskKey(task, date)]),
   };
 }
@@ -66,10 +66,13 @@ export function streak(account: Account, date = localDate()): Streak {
     if (completedDates.has(day)) return "done";
     if (account.frozen.includes(day)) return "freeze";
     if (
-      account.vacationFrom &&
-      account.vacationUntil &&
-      day >= account.vacationFrom &&
-      day <= account.vacationUntil
+      (account.vacationFrom &&
+        account.vacationUntil &&
+        day >= account.vacationFrom &&
+        day <= account.vacationUntil) ||
+      account.vacations?.some(
+        (vacation) => day >= vacation.from && day <= vacation.until,
+      )
     )
       return "rest";
     return "empty";
@@ -92,7 +95,10 @@ export function streak(account: Account, date = localDate()): Streak {
       2 - account.frozen.filter((day) => day >= startOfWeek(date)).length,
     ),
     vacationUntil:
-      account.vacationUntil && account.vacationUntil >= date
+      account.vacationFrom &&
+      account.vacationFrom <= date &&
+      account.vacationUntil &&
+      account.vacationUntil >= date
         ? account.vacationUntil
         : undefined,
     softReturn:
@@ -152,17 +158,19 @@ export function hero(account: Account, state?: HeroState): Hero {
       { label: "Интеллект", id: "study" },
       { label: "Концентрация", id: "work" },
       { label: "Финансы", id: "finance" },
+      { label: "Отдых", id: "rest" },
       { label: "Саморазвитие", id: "growth" },
-    ].map(({ label, id }) => ({
-      label,
-      value: Math.min(
-        100,
-        sumXp(entries.filter((entry) => entry.sphereId === id)),
-      ),
-      max: 100,
-    })),
+    ].map(({ label, id }) => {
+      const value = sumXp(entries.filter((entry) => entry.sphereId === id));
+      return { label, value, max: Math.max(100, Math.ceil(value / 100) * 100) };
+    }),
     weekly: {
-      completed: week.length,
+      completed: Object.entries(account.ledger).filter(
+        ([key, entry]) =>
+          key.startsWith("task:") &&
+          entry.date >= startOfWeek(date) &&
+          entry.date <= date,
+      ).length,
       regularity: Math.round(
         (new Set(week.map((entry) => entry.date)).size /
           (((weekday(date) + 6) % 7) + 1)) *

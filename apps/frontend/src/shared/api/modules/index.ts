@@ -1,4 +1,5 @@
 export { authService } from "./auth-service";
+export * from "./ai-service";
 export * from "./tasks-service";
 export * from "./goals-service";
 export * from "./rewards-service";

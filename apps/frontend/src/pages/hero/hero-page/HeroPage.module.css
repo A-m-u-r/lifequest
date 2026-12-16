@@ -1,8 +1,12 @@
 /* Профиль героя: карточка спутника, статы и метрики недели. */
 
+.stats {
+  display: grid;
+  gap: var(--sp-4);
+}
 .stat {
   display: grid;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 .statHead {
   display: flex;
@@ -18,6 +22,15 @@
 .statHead b {
   font-weight: var(--weight-bold);
   color: var(--text-primary);
+  white-space: nowrap;
+}
+.statProgress {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 
 .metrics {

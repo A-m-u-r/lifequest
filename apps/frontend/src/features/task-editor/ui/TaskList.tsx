@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import type { ReactNode } from "react";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { Chip } from "@repo/ui/atoms/chip";
@@ -32,6 +33,7 @@ interface Props {
   emptyTestId?: string;
   emptyTitle?: string;
   emptyText?: string;
+  emptyAction?: ReactNode;
 }
 
 /** Список дел: чекбокс или переход, награда, дата. */
@@ -45,6 +47,7 @@ export default function TaskList({
   emptyTestId = "tasks-empty-state",
   emptyTitle = "Пока нет дел",
   emptyText = "Добавь квест или выбери готовый шаблон.",
+  emptyAction,
 }: Props) {
   if (!items.length)
     return (
@@ -53,6 +56,8 @@ export default function TaskList({
         title={emptyTitle}
         icon="list-checks"
         text={emptyText}
+        action={emptyAction}
+        compact={daily}
       />
     );
   return (
@@ -60,7 +65,7 @@ export default function TaskList({
       {items.map((task) => {
         const detail = returnLink(
           `/tasks/${encodeURIComponent(task.id)}`,
-          showDates ? "/tasks" : cardReturnTo,
+          cardReturnTo,
         );
         return (
           <li
@@ -69,6 +74,7 @@ export default function TaskList({
             data-testid={`today-task-item-${task.id}`}
             data-difficulty={task.difficulty}
             data-done={task.done ? "true" : undefined}
+            data-toggle={Boolean(toggle)}
           >
             {toggle ? (
               <Checkbox
@@ -84,6 +90,9 @@ export default function TaskList({
             <Link className={styles.body} to={detail}>
               <span className={styles.title}>{task.title}</span>
               <span className={styles.meta}>
+                {daily && task.kind === "habit" && (
+                  <span className={styles.kind}>Привычка</span>
+                )}
                 <Chip
                   kind="status"
                   tone={DIFFICULTY_TONE[task.difficulty]}
@@ -92,7 +101,9 @@ export default function TaskList({
                   +{task.xpReward} XP
                 </Chip>
                 {showDates && task.date && (
-                  <span className={styles.date}>до {displayDate(task.date)}</span>
+                  <span className={styles.date}>
+                    до {displayDate(task.date)}
+                  </span>
                 )}
               </span>
             </Link>

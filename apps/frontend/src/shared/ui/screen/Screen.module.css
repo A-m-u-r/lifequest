@@ -1,7 +1,18 @@
 /* Живой визуальный слой: характер, иерархия и состояния. */
 
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--sp-4);
+}
+
 /* — Заголовки экранов — */
 .heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--sp-2);
 }
 .heading h1 {
@@ -9,6 +20,11 @@
   font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   line-height: var(--leading-tight);
+}
+.heading > div:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .heading p {
   margin-top: var(--sp-1);
@@ -28,12 +44,18 @@
 
 /* — Панели: единый ритм, мягкая глубина, акцентная планка у тональных — */
 .panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: var(--sp-3);
   padding: var(--sp-5);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
   background: var(--surface-base);
   box-shadow: var(--shadow-md);
+}
+.panel > button {
+  justify-self: start;
 }
 .panel[data-tone="blue"],
 .panel[data-tone="green"],
@@ -119,6 +141,7 @@
 
 /* — Списки-записи — */
 .entry {
+  display: grid;
   gap: var(--sp-2);
   padding-block: var(--sp-3);
 }
@@ -128,6 +151,8 @@
 
 /* — Формы — */
 .form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
 }
 .fieldset {
@@ -179,7 +204,6 @@
   display: grid;
   justify-items: start;
   gap: var(--sp-3);
-  margin-bottom: var(--sp-5);
 }
 .listIntro h1 {
   font-size: var(--text-3xl);

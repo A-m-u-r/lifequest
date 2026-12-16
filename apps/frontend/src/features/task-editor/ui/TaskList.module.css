@@ -9,7 +9,7 @@
 }
 .row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
@@ -19,6 +19,9 @@
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
+}
+.row[data-toggle="true"] {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 .list .row:hover {
   background: #eef3fd;
@@ -31,8 +34,8 @@
 
 /* — Чекбокс (ui-кит Checkbox, только геометрия слота) — */
 .check {
-  min-width: 28px;
-  min-height: 28px;
+  min-width: 40px;
+  min-height: 40px;
   justify-content: center;
 }
 
@@ -63,6 +66,11 @@
   font-size: 12px;
   font-weight: 600;
   color: #7c8aa5;
+}
+.kind {
+  font-size: 12px;
+  color: #536884;
+  font-weight: 600;
 }
 
 /* — Стрелка перехода к карточке — */

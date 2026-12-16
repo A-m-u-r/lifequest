@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import {
   db,
+  goals,
   ledgerEntries,
   rewardExchanges,
   rewards,
@@ -41,6 +42,7 @@ export class TaskService {
   }
 
   async create(userId: string, payload: TaskInput) {
+    const goal = await this.ownedGoal(userId, payload.goalId);
     const [row] = await db
       .insert(tasks)
       .values({
@@ -48,7 +50,9 @@ export class TaskService {
         title: payload.title,
         kind: payload.kind,
         difficulty: payload.difficulty,
-        sphereId: payload.sphereId,
+        xpReward: payload.xpReward ?? null,
+        sphereId: payload.sphereId || goal?.sphereId || null,
+        goalId: goal?.id ?? null,
         templateId: payload.templateId,
         date: payload.date ?? null,
         weekdays: payload.weekdays ?? null,
@@ -59,14 +63,19 @@ export class TaskService {
   }
 
   async edit(userId: string, id: string, payload: TaskInput) {
-    await this.owned(userId, id);
+    const previous = await this.owned(userId, id);
+    const goalId =
+      payload.goalId === undefined ? previous.goalId : payload.goalId;
+    const goal = await this.ownedGoal(userId, goalId);
     const [row] = await db
       .update(tasks)
       .set({
         title: payload.title,
         kind: payload.kind,
         difficulty: payload.difficulty,
-        sphereId: payload.sphereId ?? null,
+        xpReward: payload.xpReward ?? previous.xpReward,
+        sphereId: payload.sphereId || goal?.sphereId || null,
+        goalId: goal?.id ?? null,
         templateId: payload.templateId ?? null,
         date: payload.date ?? null,
         weekdays: payload.weekdays ?? null,
@@ -74,6 +83,18 @@ export class TaskService {
       .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
       .returning();
     if (!row) throw new NotFoundError("Дело не найдено");
+    if (previous.sphereId !== row.sphereId) {
+      await db
+        .update(ledgerEntries)
+        .set({ sphereId: row.sphereId })
+        .where(
+          and(
+            eq(ledgerEntries.userId, userId),
+            eq(ledgerEntries.source, "task"),
+            sql`(${ledgerEntries.entryKey} = ${questKey(id)} OR ${ledgerEntries.entryKey} LIKE ${`${habitKey(id, "%")}`})`,
+          ),
+        );
+    }
     return await this.present(row, payload.date);
   }
 
@@ -102,7 +123,7 @@ export class TaskService {
     const date = dateParam ?? localDate();
     const task = await this.owned(userId, id);
     const key = task.kind === "habit" ? habitKey(id, date) : questKey(id);
-    const xp = TASK_XP[task.difficulty] ?? 20;
+    const xp = task.xpReward ?? TASK_XP[task.difficulty] ?? 20;
     const coins = Math.floor(xp / 2);
 
     const previousHero = await this.heroService.me(userId);
@@ -241,6 +262,17 @@ export class TaskService {
     return row;
   }
 
+  private async ownedGoal(userId: string, id?: string | null) {
+    if (!id) return undefined;
+    const [goal] = await db
+      .select()
+      .from(goals)
+      .where(and(eq(goals.id, id), eq(goals.userId, userId)))
+      .limit(1);
+    if (!goal) throw new NotFoundError("Цель не найдена");
+    return goal;
+  }
+
   private async present(row: typeof tasks.$inferSelect, date?: string) {
     const key =
       row.kind === "habit" && date ? habitKey(row.id, date) : questKey(row.id);
@@ -260,11 +292,12 @@ export class TaskService {
       kind: row.kind,
       difficulty: row.difficulty,
       sphereId: row.sphereId ?? undefined,
+      goalId: row.goalId ?? undefined,
       templateId: row.templateId ?? undefined,
       date: row.date ?? undefined,
       weekdays: row.weekdays ?? undefined,
       done: Boolean(entry),
-      xpReward: TASK_XP[row.difficulty] ?? 20,
+      xpReward: row.xpReward ?? TASK_XP[row.difficulty] ?? 20,
     };
   }
 }

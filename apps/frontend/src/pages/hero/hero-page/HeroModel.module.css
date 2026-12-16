@@ -43,10 +43,6 @@
 .controls strong {
   margin-right: auto;
 }
-.controls select {
-  max-width: 100%;
-  font-size: 14px;
-}
 @media (max-width: 520px) {
   .controls {
     display: grid;

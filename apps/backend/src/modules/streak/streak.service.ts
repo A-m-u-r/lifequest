@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { db, ledgerEntries, streakStates, userSettings } from "@repo/database";
 import { BadRequestError, ConflictError } from "@error";
 import { localDate, shiftDate, startOfWeek } from "@utils/date";
@@ -31,18 +31,30 @@ export class StreakService {
     const frozen = new Set(
       states.filter((row) => row.kind === "frozen").map((row) => row.date),
     );
-    const vacation = states.find((row) => row.kind === "vacation");
-    const vacationFrom = vacation?.date;
-    const vacationUntil = vacation?.vacationUntil;
+    const vacations = states.filter((row) => row.kind === "vacation");
+    const vacationUntil = vacations
+      .filter(
+        (row) =>
+          row.date &&
+          row.date <= date &&
+          row.vacationUntil &&
+          row.vacationUntil >= date,
+      )
+      .map((row) => row.vacationUntil!)
+      .sort()
+      .at(-1);
 
     const dayState = (day: string): DayState => {
       if (completed.has(day)) return "done";
       if (frozen.has(day)) return "freeze";
       if (
-        vacationFrom &&
-        vacationUntil &&
-        day >= vacationFrom &&
-        day <= vacationUntil
+        vacations.some(
+          (row) =>
+            row.date &&
+            row.vacationUntil &&
+            day >= row.date &&
+            day <= row.vacationUntil,
+        )
       )
         return "rest";
       return "empty";
@@ -68,8 +80,7 @@ export class StreakService {
         FREEZE_LIMIT_PER_WEEK -
           [...frozen].filter((day) => day !== null && day >= weekStart).length,
       ),
-      vacationUntil:
-        vacationUntil && vacationUntil >= date ? vacationUntil : undefined,
+      vacationUntil,
       softReturn:
         dayState(yesterday) === "empty" &&
         entries.some((entry) => entry.date < yesterday) &&
@@ -109,16 +120,40 @@ export class StreakService {
     if (!Number.isInteger(days) || days < 1 || days > 14)
       throw new BadRequestError("Выберите от 1 до 14 дней.");
     const date = localDate();
-    await db
-      .delete(streakStates)
-      .where(
-        and(eq(streakStates.userId, userId), eq(streakStates.kind, "vacation")),
-      );
+    await this.endVacation(userId);
     await db.insert(streakStates).values({
       userId,
       kind: "vacation",
       date,
       vacationUntil: shiftDate(date, days - 1),
+    });
+    return this.get(userId);
+  }
+
+  async endVacation(userId: string): Promise<StreakResponse> {
+    const date = localDate();
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(streakStates)
+        .where(
+          and(
+            eq(streakStates.userId, userId),
+            eq(streakStates.kind, "vacation"),
+            eq(streakStates.date, date),
+            gte(streakStates.vacationUntil, date),
+          ),
+        );
+      await tx
+        .update(streakStates)
+        .set({ vacationUntil: shiftDate(date, -1) })
+        .where(
+          and(
+            eq(streakStates.userId, userId),
+            eq(streakStates.kind, "vacation"),
+            lt(streakStates.date, date),
+            gte(streakStates.vacationUntil, date),
+          ),
+        );
     });
     return this.get(userId);
   }

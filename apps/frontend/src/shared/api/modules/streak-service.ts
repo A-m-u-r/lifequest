@@ -6,6 +6,7 @@ export const streakService = {
   get: async () => (await api.get<Streak>("/streak")).data,
   freeze: () => api.post("/streak/freeze"),
   vacation: (days: number) => api.post("/streak/vacation", { days }),
+  endVacation: () => api.post("/streak/vacation/end"),
   reduceLoad: () => api.post("/streak/reduce-load"),
   acknowledgeReturn: () => api.post("/streak/return"),
 };

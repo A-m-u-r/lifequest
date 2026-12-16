@@ -39,8 +39,8 @@ function GoalCard({
   sphereName?: string;
   sphereIcon?: string;
 }) {
-  const left = daysLeft(goal.deadline);
-  const urgent = left <= 3 && goal.progress < 100;
+  const left = goal.deadline ? daysLeft(goal.deadline) : undefined;
+  const urgent = left !== undefined && left <= 3 && goal.progress < 100;
   return (
     <Link to={`/goals/${encodeURIComponent(goal.id)}`} className={css.goal}>
       <div className={css.head}>
@@ -54,19 +54,29 @@ function GoalCard({
           </Chip>
         ) : (
           <Chip kind="status" tone={urgent ? "error" : "info"}>
-            {left >= 0 ? `осталось ${left} дн.` : "срок вышел"}
+            {left === undefined
+              ? "Без срока"
+              : left >= 0
+                ? `осталось ${left} дн.`
+                : "срок вышел"}
           </Chip>
         )}
       </div>
       <h2 className={css.title}>{goal.title}</h2>
-      <div className={css.progressRow}>
-        <ProgressBar
-          value={goal.progress}
-          color={progressColor(goal.progress)}
-          aria-label={`Прогресс: ${goal.title}`}
-        />
-        <b>{goal.progress}%</b>
-      </div>
+      {goal.steps.length ? (
+        <div className={css.progressRow}>
+          <ProgressBar
+            value={goal.progress}
+            color={progressColor(goal.progress)}
+            aria-label={`Прогресс: ${goal.title}`}
+          />
+          <b>{goal.progress}%</b>
+        </div>
+      ) : (
+        <p className={screenCss.muted}>
+          Составь план, чтобы отслеживать прогресс
+        </p>
+      )}
       {goal.grandReward && (
         <p className={css.reward}>
           <Icon name="gift" size={14} />
@@ -96,7 +106,7 @@ export default function GoalsPage() {
       <div className={`${screenCss.listIntro} ${css.intro}`}>
         <ScreenHeading
           title="Цели"
-          description="Долгие истории, разложенные на понятные шаги."
+          description="То, к чему ты хочешь прийти. ИИ поможет составить план."
         />
         <Button
           size="sm"
@@ -132,11 +142,7 @@ export default function GoalsPage() {
                 <div className={css.empty} data-testid="goals-empty-state">
                   <GoalArt />
                   <h2>Пока нет целей</h2>
-                  <p>
-                    Первая цель появится здесь — добавь её кнопкой{" "}
-                    <b>«Новая цель»</b> выше. Разбей на шаги, и Нуар будет
-                    показывать прогресс.
-                  </p>
+                  <p>Опиши цель, а ИИ предложит этапы и подходящие действия.</p>
                 </div>
               </Panel>
             )
