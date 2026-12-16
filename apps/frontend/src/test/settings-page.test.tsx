@@ -26,6 +26,9 @@ describe("Настройки", () => {
     );
     saveStore({ session: account.user.id, accounts: [account] });
     renderWithProviders(<SettingsPage />);
+    expect(
+      await screen.findByRole("link", { name: "Открыть магазин наград" }),
+    ).toHaveAttribute("href", "/rewards");
     await user.click(
       await screen.findByRole("button", { name: "Изменить имя" }),
     );

@@ -1,0 +1,17 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.reward {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: grid;
+  gap: var(--sp-4);
+}

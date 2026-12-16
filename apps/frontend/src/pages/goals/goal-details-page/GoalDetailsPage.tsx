@@ -8,6 +8,7 @@ import {
   AddGoalStepButton,
   GoalActions,
   GoalPlanButton,
+  GoalReward,
   useToggleStep,
 } from "@/features/goal-editor";
 import { AddTaskButton, TaskActions } from "@/features/task-editor";
@@ -182,12 +183,7 @@ export default function GoalDetailsPage() {
                 }}
               </QueryState>
             </Panel>
-            {current.grandReward && (
-              <Panel tone="gold">
-                <h2>Гранд-награда</h2>
-                <p>{current.grandReward}</p>
-              </Panel>
-            )}
+            <GoalReward goal={current} />
           </>
         )}
       </QueryState>

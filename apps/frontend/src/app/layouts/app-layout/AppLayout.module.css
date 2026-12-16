@@ -48,15 +48,6 @@
 .actions {
   margin-inline-start: auto;
 }
-.actions a:first-child {
-  background: white;
-  border: 1px solid #dfe7f3;
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 800;
-  min-height: 36px;
-  gap: 6px;
-}
 @media (max-width: 360px) {
   .top {
     padding-inline: 12px 4px;

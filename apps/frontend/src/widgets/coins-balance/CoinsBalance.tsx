@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Button } from "@repo/ui/atoms/button";
 import { walletQuery } from "@/entities/wallet";
-import { screenCss as css } from "@/shared/ui/screen";
+import css from "./CoinsBalance.module.css";
 
-/** Баланс и переход в магазин наград. */
+/** Баланс монет без перехода в магазин. */
 export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
   const wallet = useQuery(walletQuery);
   if (wallet.isError && !wallet.data)
@@ -21,10 +20,9 @@ export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
       </Button>
     );
   return (
-    <Link
-      to="/rewards"
+    <span
       data-testid="app-coins-balance"
-      className={css.iconLink}
+      className={css.balance}
       aria-label={
         wallet.data
           ? `Баланс: ${wallet.data.coins} монет`
@@ -33,6 +31,6 @@ export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
     >
       <Icon name={golden ? "lq-coin" : "coins"} size={golden ? 22 : 18} />
       {wallet.data?.coins.toLocaleString("ru-RU") ?? "…"}
-    </Link>
+    </span>
   );
 }

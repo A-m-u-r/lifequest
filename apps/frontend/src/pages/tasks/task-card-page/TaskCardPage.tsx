@@ -123,9 +123,6 @@ export default function TaskCardPage() {
           <QueryState query={wallet}>
             {({ coins }) => <p>Теперь {coins} монет на счету.</p>}
           </QueryState>
-          <IconLink to="/rewards" icon="gift">
-            К наградам
-          </IconLink>
         </Panel>
       )}
       <CompletionModal {...completion} />

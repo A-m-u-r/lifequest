@@ -68,8 +68,12 @@ describe("goal steps (integration)", () => {
     const goal = await service.createWithPlan(userId, {
       title: "Изучить Python",
       sphereId: "study",
+      grandReward: "Поход в кино",
       plan,
     });
+    expect((await service.get(userId, goal.id)).grandReward).toBe(
+      "Поход в кино",
+    );
     expect(goal.steps).toEqual([
       expect.objectContaining({
         title: "Пройти основы",

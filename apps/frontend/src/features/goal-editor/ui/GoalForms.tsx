@@ -45,12 +45,12 @@ const bossGoalTip: ReactNode = (
 );
 
 /**
- * Гранд-награда — то, ради чего цель берётся целиком.
+ * Личная награда — необязательное поощрение после достижения цели.
  */
 const grandRewardTip: ReactNode = (
   <>
-    Гранд-награда — то, что ты забираешь себе, когда цель закрыта полностью.
-    Пример: «поездка за город», «новый велосипед».
+    Личная награда — то, чем ты сам себя порадуешь после достижения цели.
+    Например, поездка за город или поход в кино.
   </>
 );
 
@@ -77,6 +77,7 @@ export function GoalForm({
   const [draft, setDraft] = useState<{
     title: string;
     deadline?: string;
+    grandReward?: string;
     plan: AiGoalPlan;
   }>();
   const [manual, setManual] = useState(false);
@@ -97,6 +98,7 @@ export function GoalForm({
             const goal = await createWithPlan.mutateAsync({
               title: draft.title,
               deadline: draft.deadline,
+              grandReward: draft.grandReward,
               sphereId: plan.sphereId,
               plan,
             });
@@ -137,6 +139,7 @@ export function GoalForm({
             setDraft({
               title: payload.title,
               deadline: payload.deadline,
+              grandReward: payload.grandReward,
               plan,
             });
           }
@@ -207,15 +210,13 @@ export function GoalForm({
           Сферы привязанных привычек не изменятся.
         </p>
       )}
-      {(initial || manual) && (
-        <Input
-          label="Награда за цель (необязательно)"
-          placeholder="Например, поездка за город"
-          fullWidth
-          maxLength={120}
-          {...form.register("grandReward")}
-        />
-      )}
+      <Input
+        label="Личная награда за достижение цели (необязательно)"
+        placeholder="Например, поездка за город"
+        fullWidth
+        maxLength={120}
+        {...form.register("grandReward")}
+      />
       {(initial || manual) && (
         <p className={styles.hint}>
           <HelpTip

@@ -11,7 +11,6 @@ const sections = [
   },
   { path: "/goals", related: [], icon: "target", title: "Цели" },
   { path: "/hero", related: ["/achievements"], icon: "cat", title: "Герой" },
-  { path: "/rewards", related: [], icon: "gift", title: "Награды" },
 ];
 
 /** Нижняя навигация по основным разделам. */

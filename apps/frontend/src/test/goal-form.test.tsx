@@ -49,9 +49,19 @@ it("предлагает проверить план ИИ и сохраняет 
     screen.getByRole("textbox", { name: /Название цели/ }),
     "Больше двигаться",
   );
+  await userEvent.type(
+    screen.getByRole("textbox", { name: /Личная награда/ }),
+    "Поездка за город",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Составить план" }));
   expect(await screen.findByText("Определить цель")).toBeVisible();
   expect(readStore().accounts[0]?.goals).toHaveLength(0);
+  await userEvent.click(screen.getByRole("button", { name: "Назад" }));
+  expect(screen.getByRole("textbox", { name: /Личная награда/ })).toHaveValue(
+    "Поездка за город",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Составить план" }));
+  await screen.findByText("Определить цель");
   await userEvent.click(
     screen.getByRole("checkbox", { name: "Проверить прогресс" }),
   );
@@ -60,6 +70,7 @@ it("предлагает проверить план ИИ и сохраняет 
   expect(readStore().accounts[0]?.goals[0]).toMatchObject({
     title: "Больше двигаться",
     sphereId: "health",
+    grandReward: "Поездка за город",
   });
   expect(readStore().accounts[0]?.goals[0]?.deadline).toBeUndefined();
   expect(readStore().accounts[0]?.goals[0]?.steps).toHaveLength(1);
@@ -68,4 +79,19 @@ it("предлагает проверить план ИИ и сохраняет 
     xpReward: 15,
     goalId: readStore().accounts[0]?.goals[0]?.id,
   });
+});
+
+it("создаёт цель с планом без личной награды", async () => {
+  const onSaved = vi.fn();
+  renderWithProviders(<GoalForm onSaved={onSaved} />);
+  await userEvent.type(
+    screen.getByRole("textbox", { name: /Название цели/ }),
+    "Выучить Python",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Составить план" }));
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Создать цель" }),
+  );
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(readStore().accounts[0]?.goals[0]?.grandReward).toBeUndefined();
 });

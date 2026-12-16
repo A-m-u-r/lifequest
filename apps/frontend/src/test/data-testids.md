@@ -34,10 +34,10 @@
 | ID                                    | Где       | Элемент                            |
 | ------------------------------------- | --------- | ---------------------------------- |
 | app-topbar                            | AppLayout | верхняя панель (`<header>`)        |
-| app-coins-balance                     | topbar    | счётчик монет (ссылка на /rewards) |
+| app-coins-balance                     | topbar    | счётчик монет |
 | app-coins-retry                       | topbar    | повтор загрузки баланса при ошибке |
 | app-demo-badge                        | topbar    | бейдж «Демо» (только VITE_DEMO)    |
-| bottom-nav-{today,goals,hero,rewards} | BottomNav | пункты навигации                   |
+| bottom-nav-{today,goals,hero}         | BottomNav | пункты навигации                   |
 | settings-link                         | topbar    | ссылка настроек                    |
 
 ## Сегодня / задачи

@@ -1,6 +1,6 @@
 .nav {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-1);
   max-width: calc(540px - 2 * var(--sp-3));
   margin-inline: auto;

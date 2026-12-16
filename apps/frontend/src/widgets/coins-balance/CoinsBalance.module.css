@@ -1,0 +1,13 @@
+.balance {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  gap: 6px;
+  padding-inline: var(--sp-3);
+  border: 1px solid #dfe7f3;
+  border-radius: var(--radius-pill);
+  background: white;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 800;
+}

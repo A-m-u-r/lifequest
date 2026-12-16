@@ -143,6 +143,20 @@ export default function SettingsPage() {
                   </div>
                 </Block>
               )}
+              {active && (
+                <Block padding="lg" className={css.card}>
+                  <h2>Дополнительно</h2>
+                  <div className={css.row}>
+                    <div>
+                      <p>Магазин наград</p>
+                      Сохранённые награды и монеты
+                    </div>
+                    <Link to="/rewards" aria-label="Открыть магазин наград">
+                      Открыть
+                    </Link>
+                  </div>
+                </Block>
+              )}
               <div className={css.links}>
                 <Link to={returnLink("/terms", "/settings")}>
                   Условия использования

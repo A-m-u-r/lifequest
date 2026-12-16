@@ -119,6 +119,48 @@ it("даёт проверить предложенный план до доба�
   expect(readStore().accounts[0]?.tasks).toHaveLength(0);
 });
 
+it("добавляет, изменяет и убирает личную награду у существующей цели", async () => {
+  render(<div id="portals" />);
+  render(
+    <Providers client={createTestQueryClient()} route="/goals/goal">
+      <Routes>
+        <Route path="/goals/:id" element={<GoalDetailsPage />} />
+      </Routes>
+    </Providers>,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Добавить награду" }),
+  );
+  const reward = await screen.findByRole("textbox", {
+    name: "Чем ты себя порадуешь?",
+  });
+  await userEvent.type(reward, "Поход в кино");
+  await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  expect(await screen.findByText("Поход в кино")).toBeVisible();
+  expect(readStore().accounts[0]?.goals[0]?.grandReward).toBe("Поход в кино");
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Изменить награду" }),
+  );
+  const changed = await screen.findByRole("textbox", {
+    name: "Чем ты себя порадуешь?",
+  });
+  await userEvent.clear(changed);
+  await userEvent.type(changed, "Выходной за городом");
+  await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  expect(await screen.findByText("Выходной за городом")).toBeVisible();
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Изменить награду" }),
+  );
+  await userEvent.clear(
+    await screen.findByRole("textbox", { name: "Чем ты себя порадуешь?" }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+  await screen.findByRole("button", { name: "Добавить награду" });
+  expect(readStore().accounts[0]?.goals[0]?.grandReward).toBeUndefined();
+});
+
 it("позволяет изменить и удалить цель, сохранив привязанную привычку", async () => {
   const store = readStore();
   const account = store.accounts[0]!;
