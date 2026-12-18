@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { useNavigate } from "react-router";
+import { Button } from "@repo/ui/atoms/button";
 import { Block } from "@repo/ui/atoms/block";
 import { Chip } from "@repo/ui/atoms/chip";
 import { Icon } from "@repo/ui/atoms/icon";
@@ -18,6 +19,7 @@ const benefits = [
 ];
 
 export function SubscriptionSettings({ pro }: { pro: boolean }) {
+  const navigate = useNavigate();
   const plans = useQuery({
     queryKey: ["plans"],
     queryFn: subscriptionService.plans,
@@ -25,10 +27,14 @@ export function SubscriptionSettings({ pro }: { pro: boolean }) {
   });
   return (
     <section className={css.page}>
-      <Link className={css.back} to="/settings">
+      <Button
+        variant="secondary"
+        className={css.back}
+        onClick={() => navigate("/settings")}
+      >
         <Icon name="arrow-left" size={16} />
         Настройки
-      </Link>
+      </Button>
       <header className={css.intro}>
         <Chip kind="status" tone="warning">
           <Icon name="crown" size={15} />

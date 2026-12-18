@@ -3,6 +3,7 @@ import {
   uuid,
   text,
   boolean,
+  integer,
   primaryKey,
   index,
 } from "drizzle-orm/pg-core";
@@ -23,6 +24,13 @@ export const challenges = pgTable("challenges", {
   id: uuid("id").primaryKey().defaultRandom(),
   owner: user("owner"),
   title: text("title").notNull(),
+  mode: text("mode", { enum: ["coop", "race"] })
+    .notNull()
+    .default("coop"),
+  days: integer("days").notNull().default(7),
+  target: integer("target").notNull().default(7),
+  zone: text("zone").notNull().default("Europe/Moscow"),
+  startedOn: text("started_on"),
 });
 export const members = pgTable(
   "challenge_members",
@@ -31,6 +39,7 @@ export const members = pgTable(
       .notNull()
       .references(() => challenges.id, { onDelete: "cascade" }),
     userId: user("user_id"),
+    hidden: boolean("hidden").notNull().default(false),
     accepted: boolean("accepted").notNull().default(false),
   },
   (t) => [

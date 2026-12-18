@@ -34,6 +34,14 @@ export default async function streakRoutes(fastify: FastifyInstance) {
       return service.get(request.currentUser!.id);
     },
   );
+  fastify.post(
+    "/restore-load",
+    { schema: { tags: ["Streak"] } },
+    async (request) => {
+      await service.setReducedLoad(request.currentUser!.id, false);
+      return service.get(request.currentUser!.id);
+    },
+  );
   fastify.post("/return", { schema: { tags: ["Streak"] } }, async (request) => {
     await service.acknowledgeReturn(request.currentUser!.id);
     return service.get(request.currentUser!.id);

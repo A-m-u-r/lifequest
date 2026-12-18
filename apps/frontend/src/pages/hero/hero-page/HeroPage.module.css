@@ -68,29 +68,6 @@
 .statsHeading {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
-}
-.help {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: help;
-}
-.help span {
-  width: 19px;
-  height: 19px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-  font: var(--weight-bold) 13px/16px var(--font-body);
-}
-.help:hover,
-.help:focus-visible {
-  background: var(--surface-subtle);
-  color: var(--color-primary);
+  min-height: 36px;
+  gap: var(--sp-2);
 }

@@ -8,10 +8,10 @@ export default async function partyRoutes(app: FastifyInstance) {
   app.addHook("preHandler", app.authenticate);
   app.get("/", async (request) => partyView(request.currentUser!.id));
   app.post("/", async (request) => {
-    await partyAction(
+    const result = await partyAction(
       request.currentUser!.id,
       partyCommand.parse(request.body),
     );
-    return {};
+    return result ?? {};
   });
 }

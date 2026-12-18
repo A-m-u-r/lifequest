@@ -1,0 +1,88 @@
+.stack,
+.player {
+  display: grid;
+  gap: var(--sp-2);
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.player {
+  gap: var(--sp-1);
+  margin-block: var(--sp-1);
+}
+.meta,
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.meta {
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+.line {
+  justify-content: space-between;
+}
+.line > :last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.stack small {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.player [role="progressbar"] {
+  height: 5px;
+}
+.banner {
+  position: relative;
+}
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.caption svg {
+  transform: rotate(180deg);
+}
+.name {
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.name a {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+.name a::after {
+  content: "";
+  z-index: 1;
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+.name a:focus-visible::after {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.banner:has(.name a:hover) {
+  border-color: var(--color-primary-medium);
+}
+.banner button,
+.banner details,
+.banner summary {
+  position: relative;
+  z-index: 2;
+}
+.stack .earned {
+  color: var(--color-success-text);
+  font-weight: var(--weight-semibold);
+}
+.stack h2 {
+  margin-top: var(--sp-3);
+}

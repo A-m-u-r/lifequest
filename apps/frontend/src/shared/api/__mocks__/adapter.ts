@@ -390,8 +390,9 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
     case "streak": {
       if (action === "freeze") {
         const yesterday = shiftDate(date, -1);
-        if (!account.frozen.includes(yesterday)) {
-          if (streak(account, date).freezesLeft === 0)
+        const previous = streak(account, date).yesterday;
+        if (previous?.state === "empty") {
+          if (!previous.freezesLeft)
             throw new DemoError(409, "Заморозки закончились.");
           account.frozen.push(yesterday);
         }
@@ -433,6 +434,7 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
         account.vacationFrom = date;
         account.vacationUntil = shiftDate(date, payload.days - 1);
       }
+      if (action === "restore-load") account.reducedLoad = false;
       if (action === "reduce-load") account.reducedLoad = true;
       if (action === "return") account.returnSeen = date;
       return streak(account, date);
@@ -487,7 +489,7 @@ export function demoAdapter(config: InternalAxiosRequestConfig) {
         const account = store.accounts.find((a) => a.user.id === store.session);
         if (
           account &&
-          ["tasks", "steps", "goals"].includes(
+          ["tasks", "steps", "goals", "party"].includes(
             config.url?.split("/")[1] ?? "",
           ) &&
           wallet(account).coins < 0

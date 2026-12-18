@@ -51,6 +51,8 @@ export const ledgerEntries = pgTable(
     /** Ключ операции: task:<id>[:date], step:<id>, goal:<id>. */
     entryKey: text("entry_key").notNull(),
     source: text("source").notNull(),
+    // Без каскадного удаления: уже полученные награды остаются у игрока.
+    challengeId: uuid("challenge_id"),
     xp: integer("xp").notNull(),
     coins: integer("coins").notNull(),
     sphereId: text("sphere_id"),
@@ -60,6 +62,7 @@ export const ledgerEntries = pgTable(
   (t) => [
     unique("ledger_owner_key").on(t.userId, t.entryKey),
     index("ledger_owner_date").on(t.userId, t.date),
+    index("ledger_challenge").on(t.challengeId),
   ],
 );
 

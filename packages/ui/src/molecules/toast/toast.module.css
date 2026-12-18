@@ -1,4 +1,8 @@
 .toast {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  transition: translate 160ms ease-out;
   display: flex;
   box-sizing: border-box;
   align-items: center;
@@ -16,6 +20,11 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-caption);
   animation: toast-in 180ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+}
+
+.toast[data-dragging] {
+  transition: none;
+  cursor: grabbing;
 }
 
 .icon {
@@ -101,6 +110,7 @@
   .toast,
   .closing {
     animation: none;
+    transition: none;
   }
   .closing {
     opacity: 0;

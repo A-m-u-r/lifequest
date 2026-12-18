@@ -49,10 +49,16 @@ describe("Фокус-сессия", () => {
     const finish = screen.getByRole("button", { name: /Завершить квест/ });
     expect(finish).toBeDisabled();
     expect(ledger()).toEqual({});
-    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 301000);
+    const start = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start + 299000);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(screen.getByRole("timer")).toHaveTextContent("00:01");
+    expect(finish).toBeDisabled();
+    clock.mockReturnValue(start + 300000);
     fireEvent(document, new Event("visibilitychange"));
     expect(screen.getByRole("timer")).toHaveTextContent("00:00");
     expect(ledger()).toEqual({});
+    expect(finish).toBeEnabled();
     await actor.click(finish);
     clock.mockRestore();
     await waitFor(() => expect(window.location.search).toBe(""));

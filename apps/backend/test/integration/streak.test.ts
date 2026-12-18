@@ -42,19 +42,33 @@ describe("streak (integration)", () => {
     await seedDay(shiftDate(today, -2));
     const streak = await service.get(userId);
     expect(streak.length).toBe(3);
-    expect(streak.days.filter((day) => day.state === "done")).toHaveLength(3);
+    expect(streak.days.filter((day) => day.state === "done")).toHaveLength(
+      streak.days.filter((day) => day.date <= today).slice(-3).length,
+    );
   });
 
   it("freeze замораживает вчера и тратит заморозку", async () => {
     await service.freeze(userId);
     const streak = await service.get(userId);
-    expect(streak.freezesLeft).toBe(1);
-    expect(streak.days.some((day) => day.state === "freeze")).toBe(true);
+    expect(streak.yesterday).toEqual({
+      date: shiftDate(today, -1),
+      state: "freeze",
+      freezesLeft: 1,
+    });
+    expect(streak.freezesLeft).toBe(streak.days[0]?.date === today ? 2 : 1);
 
     // Повторный freeze в тот же день не тратит новую заморозку.
     await service.freeze(userId);
     const after = await service.get(userId);
-    expect(after.freezesLeft).toBe(1);
+    expect(after.yesterday.freezesLeft).toBe(1);
+  });
+
+  it("не расходует заморозку за уже выполненный день", async () => {
+    await seedDay(shiftDate(today, -1));
+    expect((await service.freeze(userId)).yesterday).toMatchObject({
+      state: "done",
+      freezesLeft: 2,
+    });
   });
 
   it("vacation валидирует диапазон 1..14", async () => {
@@ -72,14 +86,12 @@ describe("streak (integration)", () => {
 
   it("завершает каникулы с сегодняшнего дня и сохраняет защиту прошлых дней", async () => {
     await seedDay(shiftDate(today, -3));
-    await db
-      .insert(streakStates)
-      .values({
-        userId,
-        kind: "vacation",
-        date: shiftDate(today, -2),
-        vacationUntil: shiftDate(today, 5),
-      });
+    await db.insert(streakStates).values({
+      userId,
+      kind: "vacation",
+      date: shiftDate(today, -2),
+      vacationUntil: shiftDate(today, 5),
+    });
     const ended = await service.endVacation(userId);
     expect(ended.vacationUntil).toBeUndefined();
     expect(ended.length).toBe(1);

@@ -37,6 +37,7 @@ export const streakDaySchema = z.object({
 
 export const streakResponseSchema = z.object({
   days: z.array(streakDaySchema),
+  yesterday: streakDaySchema.extend({ freezesLeft: z.number() }),
   length: z.number(),
   freezesLeft: z.number(),
   vacationUntil: z.string().nullable().optional(),

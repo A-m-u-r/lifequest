@@ -1,14 +1,18 @@
 import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { returnLink } from "@/shared/lib/navigation";
 import { emailPattern } from "@/shared/lib/email";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Avatar } from "@repo/ui/atoms/avatar";
+import { Person } from "./Person";
+import { ChallengePanel } from "./ChallengePanel";
 import { Button } from "@repo/ui/atoms/button";
 import { Chip } from "@repo/ui/atoms/chip";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Input } from "@repo/ui/atoms/input";
-import { TextArea } from "@repo/ui/atoms/textarea";
+import { NewChallengeButton } from "./ChallengeForm";
+import { ChallengeBanner } from "@/features/challenge-progress";
+import { HelpTip } from "@repo/ui/molecules/help-tip";
 import { Segment } from "@repo/ui/molecules/segment";
 import { Modal } from "@repo/ui/organisms/modal";
 import { useSession } from "@/entities/auth";
@@ -19,6 +23,7 @@ import { errorMessage, useApiMutation } from "@/shared/lib/mutations";
 import { QueryState } from "@/shared/ui/query-state";
 import {
   BackLink,
+  IconLink,
   Screen,
   ScreenHeading,
   Panel,
@@ -26,27 +31,6 @@ import {
 } from "@/shared/ui/screen";
 import { PartySkeleton } from "./PartySkeleton";
 import css from "./PartyPage.module.css";
-
-type Challenge = Party["challenges"][number];
-
-function Person({ name, children }: { name: string; children?: ReactNode }) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase();
-  return (
-    <div className={css.row}>
-      <div className={css.person}>
-        <Avatar aria-hidden person={{ name, initials }} size={34} />
-        <strong>{name}</strong>
-      </div>
-      {children}
-    </div>
-  );
-}
 
 function Count({ value }: { value: number }) {
   return value ? (
@@ -61,13 +45,17 @@ export default function PartyPage() {
   const challenges = params.get("tab") === "challenges";
   function switchTab(showChallenges: boolean) {
     const next = new URLSearchParams(params);
+    next.delete("create");
     if (showChallenges) next.set("tab", "challenges");
     else next.delete("tab");
     setParams(next, { replace: true });
   }
   const [email, setEmail] = useState("");
-  const [title, setTitle] = useState("");
-  const [leaving, setLeaving] = useState<Challenge | null>(null);
+
+  const [removing, setRemoving] = useState<Party["friends"][number] | null>(
+    null,
+  );
+
   const session = useSession();
   const address = email.trim().toLowerCase();
   const self = !!address && address === session.data?.email.toLowerCase();
@@ -107,77 +95,54 @@ export default function PartyPage() {
   const outgoing =
     query.data?.friends.filter((f) => f.status === "outgoing") ?? [];
 
-  function challengeCard(group: Challenge) {
-    const { id, organizer, accepted, members } = group;
-    const available = confirmed.filter(
-      (f) => !members.some((m) => m.id === f.friendId),
-    );
-    return (
-      <Panel key={id}>
-        <div className={css.caption}>
-          <Icon name="trophy" size={18} />
-          {organizer ? "Мой челлендж" : accepted ? "Участвую" : "Приглашение"}
-        </div>
-        <h3 className={css.title}>{group.title}</h3>
-        {members.map((m) => (
-          <Person key={m.id} name={m.name}>
-            {!m.accepted && (
-              <Chip kind="status" tone="warning">
-                Ждём ответа
-              </Chip>
-            )}
-          </Person>
-        ))}
-        {organizer && available.length > 0 && (
-          <details className={css.picker}>
-            <summary>
-              <Icon name="users-round" size={17} />
-              Пригласить друзей
-              <Icon name="chevron-down" size={16} />
-            </summary>
-            {available.map((f) => (
-              <Person key={f.id} name={f.name}>
-                {action("Пригласить", {
-                  action: "invite",
-                  id,
-                  friendId: f.friendId,
-                })}
-              </Person>
-            ))}
-          </details>
-        )}
-        {organizer && !confirmed.length && (
-          <Button variant="secondary" onClick={() => switchTab(false)}>
-            {outgoing.length || pending?.friends.length
-              ? "Проверить заявки в друзья"
-              : "Добавить друга"}
-          </Button>
-        )}
-        <div className={screenCss.actions}>
-          {accepted ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={save.isPending}
-              onClick={() => setLeaving(group)}
-            >
-              {organizer ? "Завершить для всех" : "Выйти из челленджа"}
-            </Button>
-          ) : (
-            <>
-              {action("Вступить", { action: "join", id })}
-              {action("Отказаться", { action: "leave", id }, true)}
-            </>
-          )}
-        </div>
-      </Panel>
-    );
-  }
-
+  const shared =
+    query.data?.challenges.filter(
+      (c) =>
+        c.accepted &&
+        c.startedOn &&
+        !c.finished &&
+        c.members.some((m) => m.accepted && m.id === removing?.friendId),
+    ) ?? [];
   return (
     <Screen>
-      <BackLink to="/today" label="Сегодня" />
-      <ScreenHeading title="Друзья и челленджи" underline />
+      <div className={screenCss.row}>
+        <BackLink
+          to={params.has("create") ? "/challenges" : "/today"}
+          label={params.has("create") ? "К списку" : "Сегодня"}
+        />
+        <IconLink
+          to={
+            challenges
+              ? returnLink("/challenges", "/party?tab=challenges")
+              : "/challenges"
+          }
+          icon="trophy"
+        >
+          Все челленджи
+        </IconLink>
+      </div>
+      <ScreenHeading
+        title="Друзья и челленджи"
+        underline
+        action={
+          <HelpTip
+            position="bottom_right"
+            style={{ padding: "var(--sp-2)" }}
+            title="Челлендж — задание на заданный срок для тебя и друзей"
+            steps={[
+              {
+                text: "Введи почту друга из LifeQuest. Когда он примет заявку, создай челлендж и пригласи его.",
+              },
+              {
+                text: "В кооперативе отметки всех участников складываются. В соревновании побеждает тот, у кого больше дней с отметкой.",
+              },
+              {
+                text: "Как только первый друг вступит, начнётся отсчёт. Каждый день отмечай выполнение на странице «Сегодня» и получай 20 XP и 10 монет.",
+              },
+            ]}
+          />
+        }
+      />
       <Segment
         size="lg"
         isDisabled={save.isPending}
@@ -200,41 +165,40 @@ export default function PartyPage() {
         {(data) =>
           challenges ? (
             <>
-              {pending?.challenges.map(challengeCard)}
-              <Panel>
-                <h2>Новый челлендж</h2>
-                <AsyncForm
-                  ready={!!title.trim() && !save.isPending}
-                  pending={save.isPending && save.variables.action === "create"}
-                  className={css.form}
-                  onSubmit={() => {
-                    save.mutate(
-                      { action: "create", title: title.trim() },
-                      { onSuccess: () => setTitle("") },
-                    );
-                  }}
-                >
-                  <TextArea
-                    fullWidth
-                    label="Общая цель и срок"
-                    placeholder="Читать по 15 минут до воскресенья"
-                    required
-                    maxLength={120}
-                    disabled={save.isPending}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
+              <NewChallengeButton />
+              {!data.challenges.some((c) => !c.finished) && (
+                <p className={screenCss.muted}>
+                  Здесь появятся приглашения и активные челленджи. Завершённые
+                  можно посмотреть в разделе «Все челленджи».
+                </p>
+              )}
+              {pending?.challenges.map((group) => (
+                <ChallengePanel
+                  key={group.id}
+                  group={group}
+                  data={data}
+                  preview
+                />
+              ))}
+              {data.challenges
+                .filter((c) => c.accepted && !c.startedOn)
+                .map((group) => (
+                  <ChallengePanel
+                    key={group.id}
+                    group={group}
+                    data={data}
+                    preview
                   />
-                  <p className={screenCss.muted}>
-                    После создания пригласи друзей в карточке челленджа. Твои
-                    дела и опыт останутся личными.
-                  </p>
-                  <SubmitButton>
-                    <Icon name="plus" />
-                    Создать челлендж
-                  </SubmitButton>
-                </AsyncForm>
-              </Panel>
-              {data.challenges.filter((c) => c.accepted).map(challengeCard)}
+                ))}
+              {data.challenges
+                .filter((c) => c.accepted && !!c.startedOn && !c.finished)
+                .map((group) => (
+                  <ChallengeBanner
+                    key={group.id}
+                    group={group}
+                    from="/party?tab=challenges"
+                  />
+                ))}
             </>
           ) : (
             <>
@@ -303,7 +267,17 @@ export default function PartyPage() {
                 <Panel>
                   <h2>Мои друзья · {confirmed.length}</h2>
                   {confirmed.map((f) => (
-                    <Person key={f.id} name={f.name} />
+                    <Person key={f.id} name={f.name}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={save.isPending}
+                        aria-label={`Удалить из друзей · ${f.name}`}
+                        onClick={() => setRemoving(f)}
+                      >
+                        Удалить
+                      </Button>
+                    </Person>
                   ))}
                 </Panel>
               )}
@@ -325,27 +299,32 @@ export default function PartyPage() {
       </QueryState>
       <Modal
         size="sm"
-        isOpen={!!leaving}
+        isOpen={!!removing}
         onClose={() => {
-          if (!save.isPending) setLeaving(null);
+          if (!save.isPending) setRemoving(null);
         }}
-        title={
-          leaving?.organizer ? "Завершить челлендж?" : "Выйти из челленджа?"
-        }
-        sub={
-          leaving?.organizer
-            ? "Челлендж исчезнет у всех участников. Отменить это нельзя."
-            : "Чтобы вернуться, понадобится новое приглашение."
-        }
+        title="Удалить из друзей?"
+        sub="Завершённые челленджи, XP и монеты сохранятся. Взаимные приглашения в челленджи отменятся."
       >
         <Modal.Body>
-          <strong className={css.title}>{leaving?.title}</strong>
+          <strong className={css.title}>{removing?.name}</strong>
+          {shared.map((c) => (
+            <p key={c.id} className={css.person}>
+              «{c.title}» —{" "}
+              {c.members.filter((m) => m.accepted).length === 2
+                ? "закроется у вас обоих"
+                : c.organizer
+                  ? "друг выйдет из группы"
+                  : "ты выйдешь из группы"}
+              .
+            </p>
+          ))}
         </Modal.Body>
         <Modal.Footer>
           <Button
             variant="ghost"
             disabled={save.isPending}
-            onClick={() => setLeaving(null)}
+            onClick={() => setRemoving(null)}
           >
             Отмена
           </Button>
@@ -353,14 +332,14 @@ export default function PartyPage() {
             variant="destructive"
             isPending={save.isPending}
             onClick={() =>
-              leaving &&
+              removing &&
               save.mutate(
-                { action: "leave", id: leaving.id },
-                { onSuccess: () => setLeaving(null) },
+                { action: "unfriend", id: removing.id },
+                { onSuccess: () => setRemoving(null) },
               )
             }
           >
-            {leaving?.organizer ? "Завершить" : "Выйти"}
+            Удалить из друзей
           </Button>
         </Modal.Footer>
       </Modal>

@@ -16,6 +16,7 @@ import type { TRouterNode } from "@/shared/config/router";
 import { workspacePaths as paths } from "@/shared/lib/navigation";
 
 const RewardHistory = lazy(() => import("@/pages/rewards/RewardHistory"));
+const ChallengesPage = lazy(() => import("@/pages/party/ChallengesPage"));
 const PartyPage = lazy(() => import("@/pages/party/PartyPage"));
 export const userFreeRoutesFullPaths = paths;
 
@@ -34,6 +35,8 @@ export const userFreeRoutes: readonly TRouterNode[] = [
   { path: paths.heroSelect, element: <SelectHeroPage /> },
   { path: paths.rewards, element: <RewardsShopPage /> },
   { path: paths.rewardHistory, element: <RewardHistory /> },
+  { path: paths.challenges, element: <ChallengesPage /> },
+  { path: paths.challenge, element: <ChallengesPage /> },
   { path: paths.party, element: <PartyPage /> },
   { path: paths.achievements, element: <SoonPage /> },
   { path: paths.subscription, element: <ProPaywallPage /> },

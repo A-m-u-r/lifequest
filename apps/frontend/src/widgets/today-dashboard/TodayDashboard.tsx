@@ -11,6 +11,9 @@ import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { invitations, partyQuery } from "@/entities/party";
+import { ChallengeBanner } from "@/features/challenge-progress";
+
+import type { Party } from "@/shared/api/party";
 import { heroQuery } from "@/entities/hero";
 import { tasksQuery, todayQuery } from "@/entities/task";
 import { walletQuery } from "@/entities/wallet";
@@ -26,8 +29,7 @@ import { DailyHero } from "./DailyHero";
 import { DailyHeroSkeleton, DailyTasksSkeleton } from "./TodaySkeleton";
 import css from "./TodayDashboard.module.css";
 
-function PartyLink() {
-  const { data } = useQuery(partyQuery);
+function PartyLink({ data }: { data?: Party }) {
   const pending = data && invitations(data);
   const count = pending?.count ?? 0;
   const to = "/party";
@@ -65,6 +67,11 @@ export default function TodayDashboard() {
   const active = focus && user && focus.userId === user.id ? focus : undefined;
   const date = active?.date ?? localDate();
   const today = useQuery(todayQuery(date));
+  const party = useQuery({ ...partyQuery, enabled: !active });
+  const groups =
+    party.data?.challenges.filter(
+      (c) => c.accepted && c.startedOn && !c.finished,
+    ) ?? [];
   const quests = useQuery(tasksQuery("quest", date));
   const hero = useQuery(heroQuery);
   const wallet = useQuery(walletQuery);
@@ -157,7 +164,11 @@ export default function TodayDashboard() {
                 items={items}
                 toggle={completion.toggle}
                 pendingIds={completion.pendingIds}
-                emptyTitle="Пока нет дел на сегодня"
+                emptyTitle={
+                  groups.length
+                    ? "Личных дел на сегодня пока нет"
+                    : "Пока нет дел на сегодня"
+                }
                 emptyText="Запланируй дело на сегодня. Привычки появятся здесь в выбранные дни."
                 emptyAction={
                   <div className={css.emptyActions}>
@@ -181,10 +192,14 @@ export default function TodayDashboard() {
             Начать квест
           </Button>
         ) : (
-          Boolean(today.data?.total) && (
+          Boolean(today.data?.total) &&
+          groups.every((c) => c.done) && (
             <p className={css.message}>Все дела на сегодня выполнены.</p>
           )
         )}
+        {groups.map((group) => (
+          <ChallengeBanner key={group.id} group={group} from="/today" />
+        ))}
         {earlier.length > 0 && (
           <section className={css.quests} aria-labelledby="earlier-tasks-title">
             <div className={css.heading}>
@@ -268,7 +283,7 @@ export default function TodayDashboard() {
             </Link>
           </div>
           <div className={css.dayNav}>
-            <PartyLink />
+            <PartyLink data={party.data} />
           </div>
         </nav>
       </div>

@@ -17,6 +17,8 @@ export const workspacePaths = {
   rewardHistory: "/rewards/history",
   achievements: "/achievements",
   party: "/party",
+  challenges: "/challenges",
+  challenge: "/challenges/:id",
   subscription: "/sub",
   pro: "/pro",
   account: "/settings/account",

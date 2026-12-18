@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import type { ProgressBarColor } from "@repo/ui/atoms/progress-bar";
-import { Tooltip } from "@repo/ui/molecules/tooltip";
+import { HelpTip } from "@repo/ui/molecules/help-tip";
 import {
   heroQuery,
   HeroModel,
@@ -110,18 +110,21 @@ export default function HeroPage() {
             <Panel>
               <div className={css.statsHeading}>
                 <h2>Характеристики</h2>
-                <Tooltip
-                  text={`Выполняй дела и шаги с выбранной сферой: каждые ${hero.xpToNext || 100} XP повышают её уровень. Уровни показывают прогресс и пока не меняют награды или сложность.`}
-                >
-                  <button
-                    type="button"
-                    className={css.help}
-                    aria-label="Как растут характеристики"
-                    onClick={(event) => event.currentTarget.focus()}
-                  >
-                    <span aria-hidden="true">?</span>
-                  </button>
-                </Tooltip>
+                <HelpTip
+                  ariaLabel="Как растут характеристики"
+                  title="Как растут характеристики"
+                  steps={[
+                    {
+                      text: "Выполняй дела и шаги с выбранной сферой, чтобы получать опыт в ней.",
+                    },
+                    {
+                      text: `За каждые ${hero.xpToNext || 100} XP уровень характеристики повышается на один.`,
+                    },
+                    {
+                      text: "Уровни показывают прогресс и пока не меняют награды или сложность.",
+                    },
+                  ]}
+                />
               </div>
               {hero.stats.length ? (
                 <div className={css.stats}>

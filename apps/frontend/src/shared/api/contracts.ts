@@ -157,6 +157,7 @@ export interface Streak {
   days: { date: string; state: "done" | "freeze" | "rest" | "empty" }[];
   length: number;
   freezesLeft: number;
+  yesterday?: Streak["days"][number] & { freezesLeft: number };
   vacationUntil?: string;
   softReturn?: boolean;
   reducedLoad?: boolean;

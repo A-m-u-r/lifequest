@@ -84,16 +84,29 @@ export function streak(account: Account, date = localDate()): Streak {
     cursor = shiftDate(cursor, -1);
   }
   const yesterday = shiftDate(date, -1);
+  const remaining = (on: string) => {
+    const start = startOfWeek(on);
+    const end = shiftDate(start, 7);
+    return Math.max(
+      0,
+      2 -
+        account.frozen.filter(
+          (day) => day !== null && day >= start && day < end,
+        ).length,
+    );
+  };
   return {
     days: Array.from({ length: 7 }, (_, offset) => {
       const day = shiftDate(startOfWeek(date), offset);
       return { date: day, state: dayState(day) };
     }),
     length,
-    freezesLeft: Math.max(
-      0,
-      2 - account.frozen.filter((day) => day >= startOfWeek(date)).length,
-    ),
+    freezesLeft: remaining(date),
+    yesterday: {
+      date: yesterday,
+      state: dayState(yesterday),
+      freezesLeft: remaining(yesterday),
+    },
     vacationUntil:
       account.vacationFrom &&
       account.vacationFrom <= date &&

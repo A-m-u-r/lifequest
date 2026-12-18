@@ -64,3 +64,84 @@ it("отличает свой адрес, отказ API и успешную з�
   });
   expect(email).toHaveValue("");
 });
+
+it("объясняет оба режима на обеих вкладках и закрывается по Escape", async () => {
+  const user = userEvent.setup();
+  vi.mocked(api.get).mockResolvedValue({
+    data: { friends: [], challenges: [] },
+  });
+  render(
+    <MemoryRouter>
+      <div id="portals" />
+      <QueryClientProvider client={new QueryClient()}>
+        <PartyPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  for (const tab of ["Друзья", "Челленджи"]) {
+    await user.click(screen.getByRole("radio", { name: tab }));
+    await user.click(screen.getByRole("button", { name: "Подсказка" }));
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("В кооперативе");
+    expect(tip).toHaveTextContent("В соревновании");
+    expect(tip).toHaveTextContent("«Сегодня»");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  }
+});
+
+it("показывает последствия удаления и ждёт подтверждения", async () => {
+  const user = userEvent.setup();
+  vi.mocked(api.post).mockClear().mockResolvedValue({ data: {} });
+  const group = {
+    id: "g",
+    title: "Пробежка",
+    startedOn: "2026-12-01",
+    accepted: true,
+    members: [
+      { id: "a", accepted: true },
+      { id: "b", accepted: true },
+    ],
+  };
+  vi.mocked(api.get).mockResolvedValue({
+    data: {
+      friends: [{ id: "f", friendId: "b", status: "accepted", name: "Анна" }],
+      challenges: [
+        group,
+        { ...group, id: "old", title: "История", finished: true },
+      ],
+    },
+  });
+  render(
+    <MemoryRouter>
+      <div id="portals" />
+      <QueryClientProvider client={new QueryClient()}>
+        <PartyPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+  const open = await screen.findByRole("button", {
+    name: /Удалить из друзей · Анна/,
+  });
+  await user.click(open);
+  expect(await screen.findByRole("dialog")).toHaveTextContent(
+    "«Пробежка» — закроется у вас обоих",
+  );
+  expect(screen.getByRole("dialog")).not.toHaveTextContent("История");
+  await user.click(screen.getByRole("button", { name: "Отмена" }));
+  expect(api.post).not.toHaveBeenCalled();
+  await user.click(open);
+  vi.mocked(api.get).mockResolvedValue({
+    data: { friends: [], challenges: [] },
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Удалить из друзей" }),
+  );
+  expect(api.post).toHaveBeenCalledWith("/party", {
+    action: "unfriend",
+    id: "f",
+  });
+  expect(
+    await screen.findByRole("heading", { name: "Добавить друга" }),
+  ).toBeVisible();
+});

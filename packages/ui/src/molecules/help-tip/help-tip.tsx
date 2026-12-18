@@ -9,14 +9,16 @@ export interface HelpTipStep {
 
 export interface HelpTipProps {
   title?: ReactNode;
+  ariaLabel?: string;
   steps: HelpTipStep[];
-  position?: "top" | "right";
+  position?: "top" | "right" | "bottom_right";
   className?: string;
   style?: CSSProperties;
 }
 
 export function HelpTip({
   title,
+  ariaLabel = "Подсказка",
   steps,
   position = "top",
   className,
@@ -45,8 +47,8 @@ export function HelpTip({
       <button
         type="button"
         className={css.trigger}
-        aria-label="Подсказка"
-        tabIndex={0}
+        aria-label={ariaLabel}
+        onClick={(event) => event.currentTarget.focus()}
       >
         ?
       </button>

@@ -91,3 +91,9 @@
     }
   }
 }
+
+.shell[data-focus="true"] .content {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: max(var(--sp-2), env(safe-area-inset-bottom));
+}

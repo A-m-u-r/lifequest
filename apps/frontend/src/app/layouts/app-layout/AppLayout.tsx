@@ -15,7 +15,7 @@ export function AppLayout() {
   const focus = today && search === "?focus=1";
   const tab = !focus && ["/today", "/goals", "/hero"].includes(pathname);
   return (
-    <div className={css.shell} data-today={today}>
+    <div className={css.shell} data-today={today} data-focus={focus}>
       <a href="#main-content" className={css.skip}>
         Перейти к содержимому
       </a>

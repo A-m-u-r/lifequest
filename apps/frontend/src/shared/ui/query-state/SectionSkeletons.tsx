@@ -27,6 +27,38 @@ export function FormSkeleton({ fields = 2 }: { fields?: number }) {
 }
 
 export function DetailSkeleton({ kind }: { kind: "task" | "edit" | "goal" }) {
+  if (kind === "task")
+    return (
+      <>
+        <div
+          className={css.skeletonRewardText}
+          role="status"
+          aria-label="Загружаем дело"
+        >
+          <Skeleton width={166} height={22} border="99px" />
+          <Skeleton
+            width="70%"
+            height="calc(var(--text-3xl) * var(--leading-tight))"
+          />
+        </div>
+        <Panel>
+          <div>
+            {[40, 48].map((height) => (
+              <div
+                key={height}
+                className={css.rewardProgress}
+                style={{ height, justifyContent: "space-between" }}
+              >
+                <Skeleton width="29%" height={18} />
+                <Skeleton width="34%" height={18} />
+              </div>
+            ))}
+          </div>
+          <Skeleton height={88} border="var(--radius-md)" />
+          <Skeleton height={46} border="var(--radius-md)" />
+        </Panel>
+      </>
+    );
   return (
     <>
       <Skeleton
@@ -43,9 +75,6 @@ export function DetailSkeleton({ kind }: { kind: "task" | "edit" | "goal" }) {
             {kind === "goal" && <Skeleton height={8} />}
             <Skeleton height={18} />
             <Skeleton width="65%" height={18} />
-            {kind === "task" && (
-              <Skeleton width="min(100%, 200px)" height={44} />
-            )}
           </>
         )}
       </Panel>

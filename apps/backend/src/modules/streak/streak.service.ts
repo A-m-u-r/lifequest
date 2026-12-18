@@ -2,6 +2,7 @@ import { and, eq, gte, lt } from "drizzle-orm";
 import { db, ledgerEntries, streakStates, userSettings } from "@repo/database";
 import { BadRequestError, ConflictError } from "@error";
 import { localDate, shiftDate, startOfWeek } from "@utils/date";
+import { withAccount, type Connection } from "../account-transaction";
 import type { StreakResponse } from "@repo/schemas";
 
 type DayState = "done" | "freeze" | "rest" | "empty";
@@ -10,20 +11,20 @@ const FREEZE_LIMIT_PER_WEEK = 2;
 
 /** Календарь ритма: стрик, заморозки, отпуск и мягкое возвращение. */
 export class StreakService {
-  async get(userId: string): Promise<StreakResponse> {
+  async get(userId: string, conn: Connection = db): Promise<StreakResponse> {
     const date = localDate();
-    const entries = await db
+    const entries = await conn
       .select({ date: ledgerEntries.date })
       .from(ledgerEntries)
       .where(eq(ledgerEntries.userId, userId));
     const completed = new Set(entries.map((entry) => entry.date));
 
-    const [settings] = await db
+    const [settings] = await conn
       .select()
       .from(userSettings)
       .where(eq(userSettings.userId, userId))
       .limit(1);
-    const states = await db
+    const states = await conn
       .select()
       .from(streakStates)
       .where(eq(streakStates.userId, userId));
@@ -69,17 +70,28 @@ export class StreakService {
 
     const weekStart = startOfWeek(date);
     const yesterday = shiftDate(date, -1);
+    const remaining = (on: string) => {
+      const start = startOfWeek(on);
+      const end = shiftDate(start, 7);
+      return Math.max(
+        0,
+        FREEZE_LIMIT_PER_WEEK -
+          [...frozen].filter((day) => day !== null && day >= start && day < end)
+            .length,
+      );
+    };
     return {
       days: Array.from({ length: 7 }, (_, offset) => {
         const day = shiftDate(weekStart, offset) as string;
         return { date: day, state: dayState(day) };
       }),
       length,
-      freezesLeft: Math.max(
-        0,
-        FREEZE_LIMIT_PER_WEEK -
-          [...frozen].filter((day) => day !== null && day >= weekStart).length,
-      ),
+      freezesLeft: remaining(date),
+      yesterday: {
+        date: yesterday,
+        state: dayState(yesterday),
+        freezesLeft: remaining(yesterday),
+      },
       vacationUntil,
       softReturn:
         dayState(yesterday) === "empty" &&
@@ -90,30 +102,17 @@ export class StreakService {
   }
 
   async freeze(userId: string): Promise<StreakResponse> {
-    const date = localDate();
-    const yesterday = shiftDate(date, -1);
-    const current = await this.get(userId);
-    const already = await db
-      .select()
-      .from(streakStates)
-      .where(
-        and(
-          eq(streakStates.userId, userId),
-          eq(streakStates.kind, "frozen"),
-          eq(streakStates.date, yesterday),
-        ),
-      )
-      .limit(1);
-    if (!already[0]) {
-      if (current.freezesLeft === 0)
+    return withAccount(userId, async (tx) => {
+      const current = await this.get(userId, tx);
+      const { yesterday } = current;
+      if (yesterday.state !== "empty") return current;
+      if (!yesterday.freezesLeft)
         throw new ConflictError("Заморозки закончились.");
-      await db.insert(streakStates).values({
-        userId,
-        kind: "frozen",
-        date: yesterday,
-      });
-    }
-    return this.get(userId);
+      await tx
+        .insert(streakStates)
+        .values({ userId, kind: "frozen", date: yesterday.date });
+      return this.get(userId, tx);
+    });
   }
 
   async vacation(userId: string, days: number): Promise<StreakResponse> {

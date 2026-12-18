@@ -94,18 +94,20 @@ export function FocusTimer({
           <Icon name="lq-coin" size={17} aria-label="монет" />
         </b>
       </p>
-      <ProgressCircle
-        value={finished ? 100 : (100 * seconds) / session.duration}
-        {...focusRing}
-        aria-label="Осталось времени"
-        aria-valuetext={clock}
-      >
-        <div className={css.mascot}>
-          <Companion hero={hero} finished={finished} />
+      <div className={css.center}>
+        <ProgressCircle
+          value={finished ? 100 : (100 * seconds) / session.duration}
+          {...focusRing}
+          aria-label="Осталось времени"
+          aria-valuetext={clock}
+        >
+          <div className={css.mascot}>
+            <Companion hero={hero} finished={finished} />
+          </div>
+        </ProgressCircle>
+        <div className={css.clock} role="timer">
+          {clock}
         </div>
-      </ProgressCircle>
-      <div className={css.clock} role="timer">
-        {clock}
       </div>
       <Button
         className={css.finish}

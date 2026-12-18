@@ -90,3 +90,7 @@
     transparent
   );
 }
+
+.viewer[data-compact="true"] .scene {
+  min-height: 0;
+}

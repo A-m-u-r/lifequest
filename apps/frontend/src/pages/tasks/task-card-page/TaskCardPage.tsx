@@ -1,144 +1,296 @@
-import { taskReturn, returnLink } from "@/shared/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Link,
   useMatch,
   useNavigate,
   useParams,
   useSearchParams,
 } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
-import { taskQuery, weekdays } from "@/entities/task";
+import { Chip } from "@repo/ui/atoms/chip";
+import { Icon } from "@repo/ui/atoms/icon";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import { ActiveHeroPortrait } from "@/entities/hero";
+import { spheresQuery } from "@/entities/catalog";
 import { goalQuery } from "@/entities/goal";
-import { walletQuery } from "@/entities/wallet";
+import { difficulties, taskQuery, weekdays, type Task } from "@/entities/task";
 import { TaskForm, TaskActions } from "@/features/task-editor";
 import {
   CompletionModal,
   useToggleTaskDone,
 } from "@/features/toggle-task-done";
-import { displayDate, localDate } from "@/shared/lib/calendar";
-import { Skeleton } from "@repo/ui/atoms/skeleton";
+import {
+  displayDate,
+  localDate,
+  shiftDate,
+  weekday,
+} from "@/shared/lib/calendar";
+import { taskReturn, returnLink } from "@/shared/lib/navigation";
 import { DetailSkeleton, QueryState } from "@/shared/ui/query-state";
 import {
   BackLink,
-  IconLink,
   Panel,
   Screen,
   ScreenHeading,
-  screenCss as css,
+  screenCss,
 } from "@/shared/ui/screen";
+import css from "./TaskCardPage.module.css";
 
-/** Карточка и отдельный маршрут редактирования дела. */
+const plural = new Intl.PluralRules("ru");
+function dateLabel(day: string, today: string) {
+  const date = displayDate(day);
+  if (day === today) return "Сегодня, " + date;
+  if (day === shiftDate(today, 1)) return "Завтра, " + date;
+  return day.slice(0, 4) === today.slice(0, 4)
+    ? date
+    : date + " " + day.slice(0, 4);
+}
+
+function TaskDetails({ item, today }: { item: Task; today: string }) {
+  const goal = useQuery({
+    ...goalQuery(item.goalId ?? ""),
+    enabled: !!item.goalId,
+  });
+  const spheres = useQuery({ ...spheresQuery, enabled: !!item.sphereId });
+  const sphere = spheres.data?.find((s) => s.id === item.sphereId);
+  const completion = useToggleTaskDone(today);
+  const habit = item.kind === "habit";
+  const days = item.weekdays ?? [];
+  const next = habit
+    ? Array.from({ length: 7 }, (_, offset) => shiftDate(today, offset)).find(
+        (day) => days.includes(weekday(day)),
+      )
+    : item.date;
+  const available =
+    item.done || (habit ? next === today : !next || next <= today);
+  const overdue = !item.done && !habit && !!item.date && item.date < today;
+  const result =
+    completion.latest?.earned && item.done ? completion.latest : undefined;
+  const xp = result?.earned?.xp ?? item.xpReward;
+  const coins = result?.earned?.coins ?? Math.floor(xp / 2);
+  const form = plural.select(coins);
+  const difficulty = difficulties.find((d) => d.id === item.difficulty);
+  return (
+    <>
+      <header className={css.header}>
+        <div className={css.tags}>
+          <span className={css.kind}>
+            <Icon name={habit ? "repeat" : "list-checks"} size={17} />
+            {habit ? "Привычка" : "Дело"}
+          </span>
+          <Chip
+            kind="status"
+            tone={item.done ? "success" : overdue ? "warning" : "neutral"}
+          >
+            {item.done
+              ? habit
+                ? "Сегодня выполнено"
+                : "Выполнено"
+              : overdue
+                ? "Просрочено"
+                : available
+                  ? "К выполнению"
+                  : "Запланировано"}
+          </Chip>
+        </div>
+        <h1>{item.title}</h1>
+      </header>
+      <Panel>
+        <dl className={css.details}>
+          <div>
+            <dt>
+              <Icon name="calendar-days" size={18} />
+              {habit ? "Повтор" : "Дата"}
+            </dt>
+            <dd>
+              {habit
+                ? days.length === 7
+                  ? "Каждый день"
+                  : days.length
+                    ? "По дням недели"
+                    : "Дни не выбраны"
+                : item.date
+                  ? dateLabel(item.date, today)
+                  : "Без даты"}
+            </dd>
+          </div>
+          {habit && (
+            <div className={css.schedule}>
+              <dt className={css.srOnly}>Дни повторения</dt>
+              <dd>
+                {weekdays.map((day) => (
+                  <span
+                    key={day.id}
+                    data-active={days.includes(day.id)}
+                    aria-current={
+                      day.id === weekday(today) ? "date" : undefined
+                    }
+                    aria-label={
+                      day.label +
+                      (days.includes(day.id)
+                        ? " — по расписанию"
+                        : " — выходной")
+                    }
+                  >
+                    {day.label}
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>
+              <Icon name="chart-column-increasing" size={18} />
+              Сложность
+            </dt>
+            <dd>{difficulty?.label}</dd>
+          </div>
+          {item.sphereId && (spheres.isPending || sphere) && (
+            <div>
+              <dt>
+                <Icon name="sprout" size={18} />
+                Сфера
+              </dt>
+              <dd>{sphere?.name ?? <Skeleton width={88} height={18} />}</dd>
+            </div>
+          )}
+          {item.goalId && (
+            <div>
+              <dt>
+                <Icon name="target" size={18} />
+                Цель
+              </dt>
+              <dd>
+                {goal.isPending ? (
+                  <Skeleton width={106} height={18} />
+                ) : (
+                  <Link
+                    className={css.goal}
+                    to={`/goals/${encodeURIComponent(item.goalId)}`}
+                  >
+                    {goal.data?.title ?? "Открыть цель"}
+                    <Icon
+                      className={css.forward}
+                      name="chevron-left"
+                      size={16}
+                    />
+                  </Link>
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <div
+          className={css.reward}
+          data-done={item.done}
+          data-testid={result ? "task-card-result" : undefined}
+        >
+          <div>
+            <strong>{item.done ? "Награда получена" : "За выполнение"}</strong>
+            <div className={css.amounts}>
+              <span>
+                <Icon name="lq-sparkle" size={18} />+{xp} XP
+              </span>
+              <span>
+                <Icon name="lq-coin" size={20} />+{coins}{" "}
+                {form === "one"
+                  ? "монета"
+                  : form === "few"
+                    ? "монеты"
+                    : "монет"}
+              </span>
+            </div>
+          </div>
+          <ActiveHeroPortrait />
+        </div>
+        {result && (
+          <Link className={css.balance} to="/rewards">
+            <Icon name="gift" size={18} />
+            Магазин наград
+            <span>
+              <Icon name="lq-coin" size={17} />
+              {result.wallet.coins}
+              <Icon className={css.forward} name="chevron-left" size={16} />
+            </span>
+          </Link>
+        )}
+        <Button
+          data-testid="task-card-done-button"
+          fullWidth
+          size="lg"
+          className={css.complete}
+          variant={item.done ? "secondary" : "primary"}
+          aria-describedby={!available || item.done ? "task-hint" : undefined}
+          disabled={!available}
+          isPending={completion.pendingIds.includes(item.id)}
+          onClick={() => completion.toggle(item)}
+        >
+          <Icon name={item.done ? "refresh-cw" : "check"} size={20} />
+          {item.done
+            ? "Отменить отметку"
+            : habit
+              ? "Отметить сегодня"
+              : "Выполнить дело"}
+        </Button>
+        {(!available || item.done) && (
+          <p className={css.hint} id="task-hint">
+            {item.done
+              ? "При отмене спишутся полученные XP и монеты."
+              : next
+                ? `Можно отметить ${next === shiftDate(today, 1) ? "завтра" : dateLabel(next, today)}.`
+                : "Выбери дни повторения в настройках привычки."}
+          </p>
+        )}
+      </Panel>
+      <CompletionModal {...completion} />
+    </>
+  );
+}
+
 export default function TaskCardPage() {
   const [params] = useSearchParams();
   const { backTo, backLabel } = taskReturn(params);
   const { id = "" } = useParams();
   const date = localDate();
   const task = useQuery(taskQuery(id, date));
-  const goal = useQuery({
-    ...goalQuery(task.data?.goalId ?? ""),
-    enabled: Boolean(task.data?.goalId),
-  });
-  const wallet = useQuery(walletQuery);
   const editing = Boolean(useMatch("/tasks/:id/edit"));
-  const completion = useToggleTaskDone(date);
   const navigate = useNavigate();
-  const path = `/tasks/${encodeURIComponent(id)}`;
-  const details = returnLink(path, backTo);
+  const details = returnLink(`/tasks/${encodeURIComponent(id)}`, backTo);
   return (
     <Screen>
-      <BackLink
-        to={editing ? details : backTo}
-        label={editing ? "К карточке" : backLabel}
-      />
+      <div className={screenCss.row}>
+        <BackLink
+          to={editing ? details : backTo}
+          label={editing ? "К карточке" : backLabel}
+        />
+        {!editing && task.data && (
+          <TaskActions
+            task={task.data}
+            onDeleted={() => navigate(backTo, { replace: true })}
+          />
+        )}
+      </div>
       <QueryState
         query={task}
         loading={<DetailSkeleton kind={editing ? "edit" : "task"} />}
       >
-        {(item) => (
-          <>
-            <ScreenHeading title={editing ? "Изменить дело" : item.title} />
-            <Panel>
-              {editing ? (
+        {(item) =>
+          editing ? (
+            <>
+              <ScreenHeading title="Изменить дело" />
+              <Panel>
                 <TaskForm
                   key={item.id}
                   initial={item}
                   onSaved={() => navigate(details, { replace: true })}
                 />
-              ) : (
-                <>
-                  <p className={css.muted}>
-                    {item.kind === "habit"
-                      ? item.weekdays?.length === 7
-                        ? "Каждый день"
-                        : `Повтор: ${
-                            weekdays
-                              .filter(({ id: day }) =>
-                                item.weekdays?.includes(day),
-                              )
-                              .map(({ label }) => label)
-                              .join(", ") || "дни не выбраны"
-                          }`
-                      : item.date
-                        ? displayDate(item.date)
-                        : "Без даты"}
-                  </p>
-                  {item.goalId && goal.isPending && (
-                    <Skeleton width="65%" height={34} />
-                  )}
-                  {goal.data && (
-                    <IconLink
-                      to={`/goals/${encodeURIComponent(goal.data.id)}`}
-                      icon="arrow-right"
-                    >
-                      Цель: {goal.data.title}
-                    </IconLink>
-                  )}
-                  <p className={css.positive}>
-                    +{item.xpReward} XP · +{Math.floor(item.xpReward / 2)} монет
-                  </p>
-                  <Button
-                    data-testid="task-card-done-button"
-                    onClick={() => completion.toggle(item)}
-                    isPending={completion.pending}
-                  >
-                    {item.done ? "Отменить отметку" : "Выполнено"}
-                  </Button>
-                  {item.done && (
-                    <p className={css.muted}>
-                      {item.kind === "habit"
-                        ? "Отметка засчитана за сегодня. Отмена спишет XP и монеты, если хватает остатка."
-                        : "Дело засчитано один раз. Отмена спишет XP и монеты, если хватает остатка."}
-                    </p>
-                  )}
-                  <TaskActions
-                    task={item}
-                    onDeleted={() => navigate(backTo, { replace: true })}
-                  />
-                </>
-              )}
-            </Panel>
-          </>
-        )}
+              </Panel>
+            </>
+          ) : (
+            <TaskDetails key={item.id} item={item} today={date} />
+          )
+        }
       </QueryState>
-      {task.data?.done && completion.latest?.earned && (
-        <Panel tone="green" testId="task-card-result">
-          <h2>Результат</h2>
-          <IconLink to="/rewards" icon="gift">
-            Магазин наград
-          </IconLink>
-          <p className={css.positive}>
-            +{completion.latest.earned.xp} XP · +
-            {completion.latest.earned.coins} монет
-          </p>
-          <QueryState
-            query={wallet}
-            loading={<Skeleton width="55%" height={22} />}
-          >
-            {({ coins }) => <p>Теперь {coins} монет на счету.</p>}
-          </QueryState>
-        </Panel>
-      )}
-      <CompletionModal {...completion} />
     </Screen>
   );
 }

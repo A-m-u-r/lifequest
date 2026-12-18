@@ -74,3 +74,31 @@
     display: none;
   }
 }
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  align-items: start;
+  gap: var(--sp-3);
+}
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.section > h2 {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.challengeDialog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.challengeDialog .fields {
+  padding-block: var(--sp-2);
+  gap: var(--sp-3);
+}
+.fields textarea {
+  min-height: 76px;
+}

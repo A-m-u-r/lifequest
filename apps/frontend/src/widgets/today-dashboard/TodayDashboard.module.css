@@ -81,8 +81,19 @@
   text-align: center;
 }
 
-.stats[role="status"] .level {
-  vertical-align: top;
+.loadingLevel,
+.loadingPercent {
+  height: calc(1lh + 6px);
+  font-weight: 700;
+}
+.loadingLevel {
+  width: 92px;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.loadingPercent {
+  width: 41px;
+  font-size: 12px;
 }
 .loadingTrack {
   flex: 1;

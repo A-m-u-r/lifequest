@@ -1,0 +1,68 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { it, expect } from "vitest";
+import { StreakActions } from "@/features/streak-actions";
+import {
+  createAccount,
+  readStore,
+  saveStore,
+} from "@/shared/api/__mocks__/store";
+import { localDate, shiftDate } from "@/shared/lib/calendar";
+import { renderWithProviders } from "./utils";
+function setup(done = false) {
+  const account = createAccount(
+    {
+      id: "a",
+      name: "Анна",
+      email: "a@example.test",
+      role: "USER_FREE",
+      heroId: "OWL",
+      onboardingCompleted: true,
+    },
+    "",
+    "",
+  );
+  if (done)
+    account.ledger.test = {
+      date: shiftDate(localDate(), -1),
+      coins: 10,
+      xp: 20,
+    };
+  saveStore({ session: "a", accounts: [account] });
+  render(<div id="portals" />);
+  renderWithProviders(<StreakActions />);
+  return userEvent.setup();
+}
+it("выделяет сегодня независимо от выполнения и позволяет вернуть нагрузку", async () => {
+  const user = setup();
+  expect(await screen.findByLabelText(/сегодня · без отметки/)).toHaveAttribute(
+    "aria-current",
+    "date",
+  );
+  await user.click(screen.getByTestId("goals-reduce-button"));
+  const restore = await screen.findByRole("button", {
+    name: "Вернуть обычную нагрузку",
+  });
+  expect(readStore().accounts[0].reducedLoad).toBe(true);
+  await waitFor(() => expect(restore).toBeEnabled());
+  await user.click(restore);
+  await waitFor(() => expect(readStore().accounts[0].reducedLoad).toBe(false));
+});
+it("защищает только вчерашний пропуск и показывает результат", async () => {
+  const user = setup();
+  await user.click(await screen.findByTestId("goals-freeze-button"));
+  await user.click(await screen.findByTestId("action-dialog-confirm"));
+  expect(
+    await screen.findByRole("button", { name: "Вчерашний день заморожен" }),
+  ).toBeDisabled();
+  expect(readStore().accounts[0].frozen).toEqual([shiftDate(localDate(), -1)]);
+});
+it("не предлагает тратить заморозку за выполненный день", async () => {
+  setup(true);
+  expect(
+    await screen.findByRole("button", { name: "Вчерашний день засчитан" }),
+  ).toBeDisabled();
+  expect(screen.getByTestId("streak-length")).toHaveTextContent(
+    "1 день подряд",
+  );
+});

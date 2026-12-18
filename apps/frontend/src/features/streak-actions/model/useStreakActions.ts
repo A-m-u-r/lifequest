@@ -22,6 +22,13 @@ export function useEndVacation() {
     "Каникулы завершены",
   );
 }
+export function useRestoreLoad() {
+  return useApiMutation(
+    streakService.restoreLoad,
+    [["streak"], ["tasks"]],
+    "Обычная нагрузка восстановлена",
+  );
+}
 export function useReduceLoad() {
   return useApiMutation(
     streakService.reduceLoad,
