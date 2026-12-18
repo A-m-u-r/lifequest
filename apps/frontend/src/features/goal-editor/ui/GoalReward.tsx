@@ -50,6 +50,7 @@ export function GoalReward({ goal }: { goal: Goal }) {
       <Modal title="Личная награда" isOpen={dialog.isOpen} onClose={close}>
         <Modal.Body>
           <form
+            data-dirty={form.formState.isDirty}
             className={css.form}
             onSubmit={form.handleSubmit(async ({ reward }) => {
               try {

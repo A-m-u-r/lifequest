@@ -1,7 +1,8 @@
-import { eq } from "drizzle-orm";
+import type { Connection } from "../account-transaction";
+import { eq, sql } from "drizzle-orm";
 import { db, heroes, ledgerEntries, users } from "@repo/database";
 import { NotFoundError } from "@error";
-import { localDate, startOfWeek, weekday } from "@utils/date";
+import { localDate, shiftDate, startOfWeek, weekday } from "@utils/date";
 import type { HeroResponse } from "@repo/schemas";
 
 export const LEVEL_SIZE = 100;
@@ -41,7 +42,7 @@ const quotes: Record<HeroId, Record<HeroState, string>> = {
 const statLabels: { label: string; sphereId: string }[] = [
   { label: "Здоровье", sphereId: "health" },
   { label: "Интеллект", sphereId: "study" },
-  { label: "Концентрация", sphereId: "work" },
+  { label: "Дисциплина", sphereId: "work" },
   { label: "Финансы", sphereId: "finance" },
   { label: "Отдых", sphereId: "rest" },
   { label: "Саморазвитие", sphereId: "growth" },
@@ -49,35 +50,61 @@ const statLabels: { label: string; sphereId: string }[] = [
 
 /** Профиль героя: уровень, XP, характеристики, реакция и цитата. */
 export class HeroService {
-  async me(userId: string, state?: HeroState): Promise<HeroResponse> {
-    const [user] = await db
+  async me(
+    userId: string,
+    state?: HeroState,
+    conn: Connection = db,
+    earned = 0,
+  ): Promise<HeroResponse> {
+    const [user] = await conn
       .select()
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
     if (!user) throw new NotFoundError("Пользователь не найден");
 
-    const [hero] = await db
+    const [hero] = await conn
       .select()
       .from(heroes)
       .where(eq(heroes.id, user.heroId ?? "NOIR"))
       .limit(1);
     if (!hero) throw new NotFoundError("Герой не найден");
 
-    const entries = await db
-      .select()
-      .from(ledgerEntries)
-      .where(eq(ledgerEntries.userId, userId));
-
     const date = localDate();
-    const week = entries.filter(
-      (entry) => entry.date >= startOfWeek(date) && entry.date <= date,
-    );
-    const sumXp = (source: typeof entries) =>
-      source.reduce((total, entry) => total + entry.xp, 0);
-    const xp = sumXp(entries);
-    const activeDays = new Set(week.map((entry) => entry.date)).size;
-    const reaction: HeroState = state ?? "idle";
+    const week = sql`${ledgerEntries.date} between ${startOfWeek(date)} and ${date}`;
+    const totals = await conn
+      .select({
+        sphere: ledgerEntries.sphereId,
+        total: sql<number>`sum(xp)`.mapWith(Number),
+        weekly: sql<number>`coalesce(sum(xp) filter (where ${week}),0)`.mapWith(
+          Number,
+        ),
+        completed:
+          sql<number>`count(*) filter (where ${week} and source='task')`.mapWith(
+            Number,
+          ),
+        days: sql<string[]>`array_agg(distinct date) filter (where ${week})`,
+        last: sql<string>`max(date)`,
+      })
+      .from(ledgerEntries)
+      .where(eq(ledgerEntries.userId, userId))
+      .groupBy(ledgerEntries.sphereId);
+    const xp = totals.reduce((n, t) => n + t.total, 0);
+    const activeDays = new Set(totals.flatMap((t) => t.days ?? [])).size;
+    const last = totals
+      .map((t) => t.last)
+      .sort()
+      .at(-1);
+    const leveled =
+      Math.floor(xp / LEVEL_SIZE) > Math.floor((xp - earned) / LEVEL_SIZE);
+    const reaction: HeroState = leveled
+      ? "level_up"
+      : (state ??
+        (last && last <= shiftDate(date, -7)
+          ? "sleep"
+          : last && last < shiftDate(date, -1)
+            ? "support"
+            : "idle"));
 
     return {
       id: hero.id,
@@ -90,9 +117,7 @@ export class HeroService {
       state: reaction,
       quote: quotes[user.heroId ?? "NOIR"][reaction],
       stats: statLabels.map(({ label, sphereId }) => {
-        const value = sumXp(
-          entries.filter((entry) => entry.sphereId === sphereId),
-        );
+        const value = totals.find((t) => t.sphere === sphereId)?.total ?? 0;
         return {
           label,
           value,
@@ -100,11 +125,11 @@ export class HeroService {
         };
       }),
       weekly: {
-        completed: week.filter((entry) => entry.source === "task").length,
+        completed: totals.reduce((n, t) => n + t.completed, 0),
         regularity: Math.round(
           (activeDays / (((weekday(date) + 6) % 7) + 1)) * 100,
         ),
-        xp: sumXp(week),
+        xp: totals.reduce((n, t) => n + t.weekly, 0),
       },
     };
   }

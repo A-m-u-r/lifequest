@@ -51,7 +51,7 @@ it("показывает уровень сферы и остаток опыта 
     "aria-valuenow",
     "0",
   );
-  const work = screen.getByTestId("hero-stat-Концентрация");
+  const work = screen.getByTestId("hero-stat-Дисциплина");
   expect(within(work).getByText("1 уровень")).toBeVisible();
   expect(within(work).getByRole("progressbar")).toHaveAttribute(
     "aria-valuenow",

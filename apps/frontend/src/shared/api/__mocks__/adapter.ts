@@ -1,3 +1,4 @@
+import { demoParty } from "./party";
 import { AxiosError } from "axios";
 import type { InternalAxiosRequestConfig } from "axios";
 import { localDate, shiftDate } from "@/shared/lib/calendar";
@@ -66,13 +67,16 @@ function dispatchTasks(
   if (config.method === "get") return presentTask(account, task, date);
   if (config.method === "delete") {
     account.tasks = account.tasks.filter((task) => task.id !== id);
-    for (const key of Object.keys(account.ledger)) {
-      if (key === `task:${id}` || key.startsWith(`task:${id}:`))
-        delete account.ledger[key];
-    }
     return null;
   }
   if (action !== "done") {
+    if (
+      task.kind !== payload.kind &&
+      Object.keys(account.ledger).some(
+        (key) => key === "task:" + id || key.startsWith("task:" + id + ":"),
+      )
+    )
+      throw new DemoError(409, "Нельзя менять тип дела с историей выполнений.");
     const goalId = payload.goalId === undefined ? task.goalId : payload.goalId;
     const goal = goalId
       ? requireItem(account.goals.find((item) => item.id === goalId))
@@ -91,6 +95,17 @@ function dispatchTasks(
   const newlyDone = payload.done && !account.ledger[key];
   const xp = task.xpReward ?? taskXp[task.difficulty];
   const coins = Math.floor(xp / 2);
+  if (
+    newlyDone &&
+    (date > localDate() ||
+      (task.kind === "habit"
+        ? !task.weekdays?.includes(new Date(date + "T12:00:00").getDay())
+        : task.date && task.date > date))
+  )
+    throw new DemoError(
+      409,
+      "Выбери запланированный день не позднее сегодняшнего.",
+    );
   if (newlyDone)
     account.ledger[key] = { xp, coins, date, sphereId: task.sphereId };
   if (!payload.done) delete account.ledger[key];
@@ -109,6 +124,7 @@ function dispatchTasks(
   return {
     task: presentTask(account, task, date),
     wallet: balance,
+    earned: newlyDone ? { xp, coins } : undefined,
     hero: leveled ? hero(account, "level_up") : current,
     levelUp: leveled ? { level: current.level, xp, coins } : undefined,
     dayComplete,
@@ -116,6 +132,15 @@ function dispatchTasks(
       ? Math.max(0, pinned.cost - balance.coins)
       : undefined,
   } satisfies Completion;
+}
+
+function progress(steps: { done: boolean }[]) {
+  const done = steps.filter((s) => s.done).length;
+  return !steps.length
+    ? 0
+    : done === steps.length
+      ? 100
+      : Math.min(99, Math.round((100 * done) / steps.length));
 }
 
 function dispatchGoals(
@@ -151,12 +176,7 @@ function dispatchGoals(
         xpReward: habit.xpReward,
         weekdays: schedules[habit.frequency],
       });
-    goal.progress = goal.steps.length
-      ? Math.round(
-          (goal.steps.filter((step) => step.done).length / goal.steps.length) *
-            100,
-        )
-      : 0;
+    goal.progress = progress(goal.steps);
     if (plan.steps.length) delete account.ledger[`goal:${goal.id}`];
   };
   if (resource === "steps") {
@@ -175,9 +195,7 @@ function dispatchGoals(
         sphereId: goal.sphereId,
       };
     else delete account.ledger[key];
-    goal.progress = Math.round(
-      (goal.steps.filter((item) => item.done).length / goal.steps.length) * 100,
-    );
+    goal.progress = progress(goal.steps);
     const goalKey = `goal:${goal.id}`;
     if (goal.progress === 100)
       account.ledger[goalKey] ??= {
@@ -240,9 +258,7 @@ function dispatchGoals(
     return null;
   }
   goal.steps.push({ ...payload, id: crypto.randomUUID(), done: false });
-  goal.progress = Math.round(
-    (goal.steps.filter((step) => step.done).length / goal.steps.length) * 100,
-  );
+  goal.progress = progress(goal.steps);
   delete account.ledger[`goal:${id}`];
   return goal;
 }
@@ -266,6 +282,8 @@ function dispatchRewards(
   const prior = account.exchanges.find(
     (exchange) => exchange.id === payload.exchangeId,
   );
+  if (prior && prior.rewardId !== id)
+    throw new DemoError(409, "Ключ уже использован для другой операции.");
   if (prior) return { coupon: prior, wallet: wallet(account) };
   const reward = requireItem(
     rewards(account).find((record) => record.id === id),
@@ -274,6 +292,7 @@ function dispatchRewards(
     throw new DemoError(409, "Недостаточно монет для обмена.");
   const coupon = {
     id: payload.exchangeId,
+    rewardId: id,
     title: reward.title,
     cost: reward.cost,
     date: localDate(),
@@ -321,6 +340,8 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
   const date = localDate();
 
   switch (resource) {
+    case "party":
+      return demoParty(store, account.user.id, payload);
     case "onboarding": {
       const input = payload as Onboarding;
       if (account.user.onboardingCompleted) return account.user;
@@ -426,6 +447,15 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
         return {};
       }
       if (config.method === "delete") {
+        if (store.party) {
+          const id = account.user.id;
+          store.party.links = store.party.links.filter(
+            (link) => link.sender !== id && link.recipient !== id,
+          );
+          store.party.groups = store.party.groups.filter((g) => g.owner !== id);
+          for (const g of store.party.groups)
+            g.seats = g.seats.filter((s) => s.id !== id);
+        }
         store.accounts = store.accounts.filter((item) => item !== account);
         delete store.session;
         return null;
@@ -453,7 +483,21 @@ export function demoAdapter(config: InternalAxiosRequestConfig) {
     const store = readStore();
     try {
       const body = await dispatch(store, config);
-      if (config.method !== "get") saveStore(store);
+      if (config.method !== "get") {
+        const account = store.accounts.find((a) => a.user.id === store.session);
+        if (
+          account &&
+          ["tasks", "steps", "goals"].includes(
+            config.url?.split("/")[1] ?? "",
+          ) &&
+          wallet(account).coins < 0
+        )
+          throw new DemoError(
+            409,
+            "Монеты уже потрачены. Накопи недостающую сумму перед отменой.",
+          );
+        saveStore(store);
+      }
       return { data: body, config, headers: {}, status: 200, statusText: "OK" };
     } catch (error) {
       if (!(error instanceof DemoError)) throw error;

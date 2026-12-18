@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, desc } from "drizzle-orm";
 import type { DatabaseType } from "@repo/database";
 import { authCodes, users, userSettings } from "@repo/database";
 import {
@@ -26,21 +26,24 @@ export class AuthService {
     if (existing)
       throw new ConflictError("Аккаунт с этим адресом уже существует.");
 
-    const [user] = await this.db
-      .insert(users)
-      .values({
-        email,
-        name: payload.name.trim(),
-        passwordHash: await Hash.hash(payload.password),
-        consentGivenAt: new Date(),
-      })
-      .returning();
-    if (!user) throw new Error("Не удалось создать аккаунт");
+    const passwordHash = await Hash.hash(payload.password);
+    return this.db.transaction(async (tx) => {
+      const [user] = await tx
+        .insert(users)
+        .values({
+          email,
+          name: payload.name.trim(),
+          passwordHash,
+          consentGivenAt: new Date(),
+        })
+        .returning();
+      if (!user) throw new Error("Не удалось создать аккаунт");
 
-    await this.db.insert(userSettings).values({ userId: user.id });
-    const code = await this.issueCode(user.id, "verify");
-    await this.sendCode(email, code, "Подтвердите адрес электронной почты.");
-    return {};
+      await tx.insert(userSettings).values({ userId: user.id });
+      const code = await this.issueCode(user.id, "verify", tx);
+      await this.sendCode(email, code, "Подтвердите адрес электронной почты.");
+      return {};
+    });
   }
 
   async login(
@@ -51,7 +54,7 @@ export class AuthService {
     if (!user || !(await Hash.compare(payload.password, user.passwordHash)))
       throw new UnauthorizedError("Проверьте почту и пароль.");
 
-    const pending = await this.pendingCode(user.id, "verify");
+    const pending = await this.pendingCode(user.id, "verify", true);
     if (pending) throw new ForbiddenError("Сначала подтвердите почту.");
 
     return { userId: user.id, role: user.role };
@@ -68,22 +71,37 @@ export class AuthService {
     if (!record || record.codeHash !== hashToken(code))
       throw new BadRequestError("Введите верный код подтверждения.");
 
-    await this.db
+    const [used] = await this.db
       .update(authCodes)
       .set({ consumedAt: new Date() })
-      .where(eq(authCodes.id, record.id));
+      .where(and(eq(authCodes.id, record.id), isNull(authCodes.consumedAt)))
+      .returning();
+    if (!used) throw new BadRequestError("Введите верный код подтверждения.");
     return { userId: user.id, role: user.role };
   }
 
   async forgotPassword(email: string): Promise<void> {
     const user = await this.findByEmail(email.trim().toLowerCase());
     if (!user) return; // Не раскрываем, существует ли аккаунт.
-    const code = await this.issueCode(user.id, "reset");
-    await this.sendCode(
-      user.email,
-      "Восстановление пароля",
-      authCodeTemplate(code, "Код для восстановления пароля:"),
-    );
+    await this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for("update");
+      await tx
+        .update(authCodes)
+        .set({ consumedAt: new Date() })
+        .where(
+          and(
+            eq(authCodes.userId, user.id),
+            eq(authCodes.kind, "reset"),
+            isNull(authCodes.consumedAt),
+          ),
+        );
+      const code = await this.issueCode(user.id, "reset", tx);
+      await this.sendCode(user.email, code, "Код для восстановления пароля.");
+    });
   }
 
   async resetPassword(payload: Credentials & { code: string }): Promise<void> {
@@ -93,14 +111,32 @@ export class AuthService {
     if (!user || !record || record.codeHash !== hashToken(payload.code))
       throw new BadRequestError("Введите верный код восстановления.");
 
-    await this.db
-      .update(users)
-      .set({ passwordHash: await Hash.hash(payload.password) })
-      .where(eq(users.id, user.id));
-    await this.db
-      .update(authCodes)
-      .set({ consumedAt: new Date() })
-      .where(eq(authCodes.id, record.id));
+    const passwordHash = await Hash.hash(payload.password);
+    await this.db.transaction(async (tx) => {
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, user.id))
+        .for("update");
+      const [used] = await tx
+        .update(authCodes)
+        .set({ consumedAt: new Date() })
+        .where(and(eq(authCodes.id, record.id), isNull(authCodes.consumedAt)))
+        .returning();
+      if (!used)
+        throw new BadRequestError("Введите верный код восстановления.");
+      await tx.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+      await tx
+        .update(authCodes)
+        .set({ consumedAt: new Date() })
+        .where(
+          and(
+            eq(authCodes.userId, user.id),
+            eq(authCodes.kind, "verify"),
+            isNull(authCodes.consumedAt),
+          ),
+        );
+    });
   }
 
   async toResponse(user: StoredUser): Promise<UserResponse> {
@@ -123,9 +159,13 @@ export class AuthService {
     return row;
   }
 
-  private async issueCode(userId: string, kind: string): Promise<string> {
+  private async issueCode(
+    userId: string,
+    kind: string,
+    conn: Pick<DatabaseType, "insert"> = this.db,
+  ): Promise<string> {
     const code = generateCode();
-    await this.db.insert(authCodes).values({
+    await conn.insert(authCodes).values({
       userId,
       kind,
       codeHash: hashToken(code),
@@ -134,7 +174,11 @@ export class AuthService {
     return code;
   }
 
-  private async pendingCode(userId: string, kind: string) {
+  private async pendingCode(
+    userId: string,
+    kind: string,
+    includeExpired = false,
+  ) {
     const [row] = await this.db
       .select()
       .from(authCodes)
@@ -145,9 +189,10 @@ export class AuthService {
           isNull(authCodes.consumedAt),
         ),
       )
-      .orderBy(authCodes.createdAt)
+      .orderBy(desc(authCodes.createdAt))
       .limit(1);
-    if (!row || row.expiresAt < new Date()) return undefined;
+    if (!row || (!includeExpired && row.expiresAt < new Date()))
+      return undefined;
     return row;
   }
 

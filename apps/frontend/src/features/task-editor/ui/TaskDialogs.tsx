@@ -84,7 +84,7 @@ export function EditTaskModal({
   );
 }
 
-/** Подтверждение удаления с пересчётом опыта и монет. */
+/** Подтверждение удаления с сохранением опыта и монет. */
 export function ConfirmDeleteTaskModal({
   task,
   isOpen,
@@ -112,7 +112,7 @@ export function ConfirmDeleteTaskModal({
     >
       <p>
         «{task.title}» исчезнет из списка. Начисленные за это дело XP и монеты
-        пересчитаются.
+        сохранятся.
       </p>
     </ActionDialog>
   );

@@ -1,13 +1,16 @@
-import { Suspense } from "react";
+import { Suspense, useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import {
-  BrowserRouter,
+  createBrowserRouter,
+  RouterProvider,
+  useBlocker,
   Navigate,
   Outlet,
   Route,
   Routes,
   useLocation,
 } from "react-router";
+import { Reminders } from "@/features/account-settings/reminders";
 import { HeroStage } from "@/entities/hero";
 import { useSession } from "@/entities/auth";
 import { onboardingStep } from "@/features/onboarding-draft";
@@ -54,7 +57,12 @@ function WorkspaceGate() {
               to={destinationLink(onboardingStep(), destination)}
             />
           );
-        return <ProtectedRoute isAllowed />;
+        return (
+          <>
+            <Reminders userId={user.id} />
+            <ProtectedRoute isAllowed />
+          </>
+        );
       }}
     </QueryState>
   );
@@ -72,45 +80,78 @@ function ProGate() {
 
 function GeneralSettings() {
   const session = useSession();
-  if (session.data?.onboardingCompleted) return <AppLayout />;
+  if (session.data?.onboardingCompleted)
+    return (
+      <>
+        <Reminders userId={session.data.id} />
+        <AppLayout />
+      </>
+    );
   return <SettingsPage />;
 }
 
-/** Маршрутизация публичных, личных и PRO-разделов. */
-export function AppRouter({
-  fallback = <AppLoader />,
-}: {
-  fallback?: ReactNode;
-}) {
+export function createAppRouter(fallback: ReactNode = <AppLoader />) {
+  return createBrowserRouter([
+    { path: "*", element: <AppRoutes fallback={fallback} /> },
+  ]);
+}
+/** Отдельный экземпляр для встраивания и тестов. */
+export function AppRouter({ fallback }: { fallback?: ReactNode }) {
+  const [router] = useState(() => createAppRouter(fallback));
+  useEffect(() => () => router.dispose(), [router]);
+  return <RouterProvider router={router} />;
+}
+function AppRoutes({ fallback }: { fallback: ReactNode }) {
+  const blocker = useBlocker(
+    ({ historyAction, nextLocation }) =>
+      !nextLocation.state?.savedGoal &&
+      historyAction !== "REPLACE" &&
+      !!document.querySelector('[data-dirty="true"]:not([inert] *)'),
+  );
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (
+        window.confirm("Выйти без сохранения? Введённые данные будут потеряны.")
+      )
+        blocker.proceed();
+      else blocker.reset();
+    }
+  }, [blocker]);
+  useEffect(() => {
+    const guard = (event: BeforeUnloadEvent) => {
+      if (document.querySelector('[data-dirty="true"]:not([inert] *)')) {
+        event.preventDefault();
+        event.returnValue = true;
+      }
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, []);
   return (
-    <BrowserRouter>
-      <Suspense fallback={fallback}>
-        <Routes>
-          <Route path="/" element={<Entry />} />
-          {renderRoutes(publicRoutes)}
-          <Route
-            element={
-              <HeroStage>
-                <Outlet />
-              </HeroStage>
-            }
-          >
-            <Route element={<GeneralSettings />}>
-              <Route path="/settings" element={<SettingsPage />} />
-            </Route>
-            <Route element={<WorkspaceGate />}>
-              <Route element={<AppLayout />}>
-                {renderRoutes(userFreeRoutes)}
-                <Route element={<ProGate />}>
-                  {renderRoutes(userProRoutes)}
-                </Route>
-              </Route>
+    <Suspense fallback={fallback}>
+      <Routes>
+        <Route path="/" element={<Entry />} />
+        {renderRoutes(publicRoutes)}
+        <Route
+          element={
+            <HeroStage>
+              <Outlet />
+            </HeroStage>
+          }
+        >
+          <Route element={<GeneralSettings />}>
+            <Route path="/settings" element={<SettingsPage />} />
+          </Route>
+          <Route element={<WorkspaceGate />}>
+            <Route element={<AppLayout />}>
+              {renderRoutes(userFreeRoutes)}
+              <Route element={<ProGate />}>{renderRoutes(userProRoutes)}</Route>
             </Route>
           </Route>
-          <Route path="/403" element={<ForbiddenPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+        </Route>
+        <Route path="/403" element={<ForbiddenPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }

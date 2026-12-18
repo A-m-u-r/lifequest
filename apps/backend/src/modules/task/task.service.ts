@@ -1,9 +1,15 @@
-import { and, eq, sql } from "drizzle-orm";
+import { createOnce } from "../create-once";
+import {
+  balance,
+  checkBalance,
+  withAccount,
+  type Connection,
+} from "../account-transaction";
+import { and, eq, sql, inArray, or } from "drizzle-orm";
 import {
   db,
   goals,
   ledgerEntries,
-  rewardExchanges,
   rewards,
   tasks,
   userSettings,
@@ -34,84 +40,99 @@ export class TaskService {
           ...(kind ? [eq(tasks.kind, kind as "quest" | "habit")] : []),
         ),
       );
-    return Promise.all(rows.map((row) => this.present(row, date)));
+    return this.presentMany(rows, date ?? localDate(), db);
   }
 
   async get(userId: string, id: string, date?: string) {
     return await this.present(await this.owned(userId, id), date);
   }
 
-  async create(userId: string, payload: TaskInput) {
-    const goal = await this.ownedGoal(userId, payload.goalId);
-    const [row] = await db
-      .insert(tasks)
-      .values({
-        userId,
-        title: payload.title,
-        kind: payload.kind,
-        difficulty: payload.difficulty,
-        xpReward: payload.xpReward ?? null,
-        sphereId: payload.sphereId || goal?.sphereId || null,
-        goalId: goal?.id ?? null,
-        templateId: payload.templateId,
-        date: payload.date ?? null,
-        weekdays: payload.weekdays ?? null,
-      })
-      .returning();
-    if (!row) throw new ConflictError("Не удалось создать дело");
-    return await this.present(row, payload.date);
+  async create(userId: string, payload: TaskInput, key?: string) {
+    const id = await createOnce(userId, key, "task", payload, async (db) => {
+      const goal = await this.ownedGoal(userId, payload.goalId, db);
+      const [row] = await db
+        .insert(tasks)
+        .values({
+          userId,
+          title: payload.title,
+          kind: payload.kind,
+          difficulty: payload.difficulty,
+          xpReward: payload.xpReward ?? null,
+          sphereId: payload.sphereId || goal?.sphereId || null,
+          goalId: goal?.id ?? null,
+          templateId: payload.templateId,
+          date: payload.date ?? null,
+          weekdays: payload.weekdays ?? null,
+        })
+        .returning();
+      if (!row) throw new ConflictError("Не удалось создать дело");
+      return row.id;
+    });
+    return this.get(userId, id, payload.date);
   }
 
   async edit(userId: string, id: string, payload: TaskInput) {
-    const previous = await this.owned(userId, id);
-    const goalId =
-      payload.goalId === undefined ? previous.goalId : payload.goalId;
-    const goal = await this.ownedGoal(userId, goalId);
-    const [row] = await db
-      .update(tasks)
-      .set({
-        title: payload.title,
-        kind: payload.kind,
-        difficulty: payload.difficulty,
-        xpReward: payload.xpReward ?? previous.xpReward,
-        sphereId: payload.sphereId || goal?.sphereId || null,
-        goalId: goal?.id ?? null,
-        templateId: payload.templateId ?? null,
-        date: payload.date ?? null,
-        weekdays: payload.weekdays ?? null,
-      })
-      .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
-      .returning();
-    if (!row) throw new NotFoundError("Дело не найдено");
-    if (previous.sphereId !== row.sphereId) {
-      await db
-        .update(ledgerEntries)
-        .set({ sphereId: row.sphereId })
-        .where(
-          and(
-            eq(ledgerEntries.userId, userId),
-            eq(ledgerEntries.source, "task"),
-            sql`(${ledgerEntries.entryKey} = ${questKey(id)} OR ${ledgerEntries.entryKey} LIKE ${`${habitKey(id, "%")}`})`,
-          ),
-        );
-    }
-    return await this.present(row, payload.date);
+    return withAccount(userId, async (db) => {
+      const previous = await this.owned(userId, id, db);
+      if (previous.kind !== payload.kind) {
+        const [entry] = await db
+          .select({ id: ledgerEntries.id })
+          .from(ledgerEntries)
+          .where(
+            and(
+              eq(ledgerEntries.userId, userId),
+              sql`split_part(${ledgerEntries.entryKey},':',2)=${id}`,
+            ),
+          )
+          .limit(1);
+        if (entry)
+          throw new ConflictError(
+            "Нельзя менять тип дела с историей выполнений.",
+          );
+      }
+      const goalId =
+        payload.goalId === undefined ? previous.goalId : payload.goalId;
+      const goal = await this.ownedGoal(userId, goalId, db);
+      const [row] = await db
+        .update(tasks)
+        .set({
+          title: payload.title,
+          kind: payload.kind,
+          difficulty: payload.difficulty,
+          xpReward: payload.xpReward ?? previous.xpReward,
+          sphereId: payload.sphereId || goal?.sphereId || null,
+          goalId: goal?.id ?? null,
+          templateId: payload.templateId ?? null,
+          date: payload.date ?? null,
+          weekdays: payload.weekdays ?? null,
+        })
+        .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+        .returning();
+      if (!row) throw new NotFoundError("Дело не найдено");
+      if (previous.sphereId !== row.sphereId) {
+        await db
+          .update(ledgerEntries)
+          .set({ sphereId: row.sphereId })
+          .where(
+            and(
+              eq(ledgerEntries.userId, userId),
+              eq(ledgerEntries.source, "task"),
+              sql`(${ledgerEntries.entryKey} = ${questKey(id)} OR ${ledgerEntries.entryKey} LIKE ${`${habitKey(id, "%")}`})`,
+            ),
+          );
+      }
+      return await this.present(row, payload.date, db);
+    });
   }
 
   async remove(userId: string, id: string) {
-    await this.owned(userId, id);
-    await db
-      .delete(tasks)
-      .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
-    await db
-      .delete(ledgerEntries)
-      .where(
-        and(
-          eq(ledgerEntries.userId, userId),
-          eq(ledgerEntries.source, "task"),
-          sql`(${ledgerEntries.entryKey} = ${questKey(id)} OR ${ledgerEntries.entryKey} LIKE ${`${habitKey(id, "%")}`})`,
-        ),
-      );
+    await withAccount(userId, async (tx) => {
+      const [deleted] = await tx
+        .delete(tasks)
+        .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+        .returning();
+      if (!deleted) throw new NotFoundError("Дело не найдено");
+    });
   }
 
   async toggleDone(
@@ -120,82 +141,98 @@ export class TaskService {
     done: boolean,
     dateParam?: string,
   ): Promise<CompletionResponse> {
-    const date = dateParam ?? localDate();
-    const task = await this.owned(userId, id);
-    const key = task.kind === "habit" ? habitKey(id, date) : questKey(id);
-    const xp = task.xpReward ?? TASK_XP[task.difficulty] ?? 20;
-    const coins = Math.floor(xp / 2);
+    return withAccount(userId, async (db) => {
+      const date = dateParam ?? localDate();
+      const task = await this.owned(userId, id, db);
+      const key = task.kind === "habit" ? habitKey(id, date) : questKey(id);
+      const xp = task.xpReward ?? TASK_XP[task.difficulty] ?? 20;
+      const coins = Math.floor(xp / 2);
 
-    const previousHero = await this.heroService.me(userId);
-
-    const existing = await db
-      .select()
-      .from(ledgerEntries)
-      .where(
-        and(eq(ledgerEntries.userId, userId), eq(ledgerEntries.entryKey, key)),
+      const [added] = done
+        ? await db
+            .insert(ledgerEntries)
+            .values({
+              userId,
+              entryKey: key,
+              source: "task",
+              xp,
+              coins,
+              sphereId: task.sphereId,
+              date,
+            })
+            .onConflictDoNothing()
+            .returning({ id: ledgerEntries.id })
+        : [];
+      if (
+        added &&
+        (date > localDate() ||
+          (task.kind === "habit"
+            ? !task.weekdays?.includes(new Date(date + "T12:00:00").getDay())
+            : task.date && task.date > date))
       )
-      .limit(1);
-
-    if (done && !existing[0])
-      await db.insert(ledgerEntries).values({
+        throw new ConflictError(
+          "Выбери запланированный день не позднее сегодняшнего.",
+        );
+      if (!done) {
+        const removed = await db
+          .delete(ledgerEntries)
+          .where(
+            and(
+              eq(ledgerEntries.userId, userId),
+              eq(ledgerEntries.entryKey, key),
+            ),
+          )
+          .returning();
+        if (removed.length) await checkBalance(userId, db);
+      }
+      const hero = await this.heroService.me(
         userId,
-        entryKey: key,
-        source: "task",
-        xp,
-        coins,
-        sphereId: task.sphereId ?? null,
-        date,
-      });
-    if (!done && existing[0])
-      await db
-        .delete(ledgerEntries)
-        .where(eq(ledgerEntries.id, existing[0].id));
+        added ? "happy" : undefined,
+        db,
+        added ? xp : 0,
+      );
+      const leveled = hero.state === "level_up";
+      const items = await this.todayItems(userId, date, db);
+      const allDone = items.length >= 3 && items.every((item) => item.done);
+      const [settings] = await db
+        .select()
+        .from(userSettings)
+        .where(eq(userSettings.userId, userId))
+        .limit(1);
 
-    const hero = await this.heroService.me(
-      userId,
-      done && !existing[0] ? "happy" : undefined,
-    );
-    const leveled = done && !existing[0] && hero.level > previousHero.level;
+      let dayComplete = false;
+      if (
+        added &&
+        allDone &&
+        settings &&
+        !settings.celebratedDates?.includes(date)
+      ) {
+        dayComplete = true;
+        await db
+          .update(userSettings)
+          .set({ celebratedDates: [...(settings.celebratedDates ?? []), date] })
+          .where(eq(userSettings.id, settings.id));
+      }
 
-    const items = await this.todayItems(userId, date);
-    const allDone = items.length >= 3 && items.every((item) => item.done);
-    const [settings] = await db
-      .select()
-      .from(userSettings)
-      .where(eq(userSettings.userId, userId))
-      .limit(1);
+      const wallet = await balance(userId, db);
+      const [pinned] = await db
+        .select()
+        .from(rewards)
+        .where(and(eq(rewards.userId, userId), eq(rewards.pinned, true)))
+        .limit(1);
 
-    let dayComplete = false;
-    if (
-      done &&
-      allDone &&
-      settings &&
-      !settings.celebratedDates?.includes(date)
-    ) {
-      dayComplete = true;
-      await db
-        .update(userSettings)
-        .set({ celebratedDates: [...(settings.celebratedDates ?? []), date] })
-        .where(eq(userSettings.id, settings.id));
-    }
-
-    const wallet = await this.wallet(userId);
-    const [pinned] = await db
-      .select()
-      .from(rewards)
-      .where(and(eq(rewards.userId, userId), eq(rewards.pinned, true)))
-      .limit(1);
-
-    return {
-      task: await this.present(task, date),
-      wallet,
-      hero,
-      levelUp: leveled ? { level: hero.level, xp, coins } : undefined,
-      dayComplete,
-      coinsToReward: pinned
-        ? Math.max(0, pinned.cost - wallet.coins)
-        : undefined,
-    };
+      return {
+        task: this.view(task, done),
+        earned: added ? { xp, coins } : undefined,
+        wallet,
+        hero,
+        levelUp: leveled ? { level: hero.level, xp, coins } : undefined,
+        dayComplete,
+        coinsToReward: pinned
+          ? Math.max(0, pinned.cost - wallet.coins)
+          : undefined,
+      };
+    });
   }
 
   async today(userId: string, dateParam?: string): Promise<TodayResponse> {
@@ -224,36 +261,33 @@ export class TaskService {
     };
   }
 
-  private async todayItems(userId: string, date: string) {
-    const rows = await db.select().from(tasks).where(eq(tasks.userId, userId));
-    const weekdayOf = new Date(`${date}T12:00:00`).getDay();
-    const presented = rows
-      .filter((row) =>
-        row.kind === "habit"
-          ? (row.weekdays ?? []).includes(weekdayOf)
-          : row.date === date,
-      )
-      .map((row) => this.present(row, date));
-    return Promise.all(presented);
+  private async todayItems(
+    userId: string,
+    date: string,
+    conn: Connection = db,
+  ) {
+    const day = new Date(date + "T12:00:00").getDay();
+    const rows = await conn
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          eq(tasks.userId, userId),
+          or(
+            and(eq(tasks.kind, "quest"), eq(tasks.date, date)),
+            and(eq(tasks.kind, "habit"), sql`${day} = ANY(${tasks.weekdays})`),
+          ),
+        ),
+      );
+    return this.presentMany(rows, date, conn);
   }
 
-  async wallet(userId: string) {
-    const entries = await db
-      .select()
-      .from(ledgerEntries)
-      .where(eq(ledgerEntries.userId, userId));
-    const exchanges = await db
-      .select()
-      .from(rewardExchanges)
-      .where(eq(rewardExchanges.userId, userId));
-    const coins =
-      entries.reduce((total, entry) => total + entry.coins, 0) -
-      exchanges.reduce((total, exchange) => total + exchange.cost, 0);
-    return { coins };
+  wallet(userId: string) {
+    return balance(userId);
   }
 
-  private async owned(userId: string, id: string) {
-    const [row] = await db
+  private async owned(userId: string, id: string, conn: Connection = db) {
+    const [row] = await conn
       .select()
       .from(tasks)
       .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
@@ -262,9 +296,13 @@ export class TaskService {
     return row;
   }
 
-  private async ownedGoal(userId: string, id?: string | null) {
+  private async ownedGoal(
+    userId: string,
+    id?: string | null,
+    conn: Connection = db,
+  ) {
     if (!id) return undefined;
-    const [goal] = await db
+    const [goal] = await conn
       .select()
       .from(goals)
       .where(and(eq(goals.id, id), eq(goals.userId, userId)))
@@ -273,19 +311,37 @@ export class TaskService {
     return goal;
   }
 
-  private async present(row: typeof tasks.$inferSelect, date?: string) {
-    const key =
-      row.kind === "habit" && date ? habitKey(row.id, date) : questKey(row.id);
-    const [entry] = await db
-      .select()
+  private async presentMany(
+    rows: (typeof tasks.$inferSelect)[],
+    date: string,
+    conn: Connection,
+  ) {
+    if (!rows[0]) return [];
+    const keys = rows.map((row) =>
+      row.kind === "habit" ? habitKey(row.id, date) : questKey(row.id),
+    );
+    const entries = await conn
+      .select({ key: ledgerEntries.entryKey })
       .from(ledgerEntries)
       .where(
         and(
-          eq(ledgerEntries.userId, row.userId),
-          eq(ledgerEntries.entryKey, key),
+          eq(ledgerEntries.userId, rows[0].userId),
+          inArray(ledgerEntries.entryKey, keys),
         ),
-      )
-      .limit(1);
+      );
+    const done = new Set(entries.map((entry) => entry.key));
+    return rows.map((row, i) => this.view(row, done.has(keys[i]!)));
+  }
+
+  private async present(
+    row: typeof tasks.$inferSelect,
+    date = localDate(),
+    conn: Connection = db,
+  ) {
+    return (await this.presentMany([row], date, conn))[0]!;
+  }
+
+  private view(row: typeof tasks.$inferSelect, done: boolean) {
     return {
       id: row.id,
       title: row.title,
@@ -296,7 +352,7 @@ export class TaskService {
       templateId: row.templateId ?? undefined,
       date: row.date ?? undefined,
       weekdays: row.weekdays ?? undefined,
-      done: Boolean(entry),
+      done,
       xpReward: row.xpReward ?? TASK_XP[row.difficulty] ?? 20,
     };
   }

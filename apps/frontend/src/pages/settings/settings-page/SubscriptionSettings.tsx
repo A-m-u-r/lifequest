@@ -2,12 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { Block } from "@repo/ui/atoms/block";
-import { Button } from "@repo/ui/atoms/button";
 import { Chip } from "@repo/ui/atoms/chip";
 import { Icon } from "@repo/ui/atoms/icon";
 import { RadioCards } from "@repo/ui/atoms/radio-card";
 import { subscriptionService, type Plan } from "@/shared/api";
-import { useToast } from "@/shared/lib/contexts/toasts-context";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import css from "./SubscriptionSettings.module.css";
@@ -85,7 +83,6 @@ export function SubscriptionSettings({ pro }: { pro: boolean }) {
 
 function Offer({ plans }: { plans: Plan[] }) {
   const [selected, setSelected] = useState("annual");
-  const { getToast } = useToast();
   const monthly = plans.find((plan) => plan.id === "monthly");
   const current = plans.find((plan) => plan.id === selected) ?? plans[0];
   return (
@@ -122,23 +119,10 @@ function Offer({ plans }: { plans: Plan[] }) {
           );
         })}
       </RadioCards>
-      <Block variant="success" className={css.note}>
-        <strong>
-          <Icon name="bell" size={16} />
-          Пробный период 7 дней — 0 ₽
-        </strong>
-        <p>Скоро в PRO. Напоминание за 2 дня до конца и отмена в один клик.</p>
-      </Block>
-      <Button
-        fullWidth
-        size="lg"
-        data-testid="pro-trial-button"
-        onClick={() =>
-          getToast({ type: "info", message: "Пробный период появится позже" })
-        }
-      >
-        Попробовать 7 дней бесплатно
-      </Button>
+      <p>
+        Предварительные тарифы. Подключение PRO, пробный период и оплата пока
+        недоступны.
+      </p>
     </>
   );
 }

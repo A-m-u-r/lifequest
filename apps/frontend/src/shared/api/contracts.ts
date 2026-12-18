@@ -81,6 +81,7 @@ export interface Today {
   dailyTarget?: number;
 }
 export interface Completion {
+  earned?: { xp: number; coins: number };
   task: Task;
   wallet: Wallet;
   hero: Hero;
@@ -141,6 +142,7 @@ export interface Reward extends RewardInput {
   affordable: boolean;
 }
 export interface Exchange {
+  rewardId?: string;
   id: string;
   title: string;
   cost: number;

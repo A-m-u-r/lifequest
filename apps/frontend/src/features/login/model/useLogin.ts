@@ -1,3 +1,4 @@
+import { clearOnboardingDraft } from "@/features/onboarding-draft";
 import { useNavigate, useSearchParams } from "react-router";
 import { useRefreshSession } from "@/entities/auth";
 import { authService } from "@/shared/api";
@@ -15,6 +16,7 @@ export function useLogin() {
   const mutation = useApiMutation(async (payload: LoginPayload) => {
     await authService.login(payload);
     if (!(await refresh())) throw new Error("Сессия недоступна.");
+    clearOnboardingDraft();
     navigate(safeDestination(params.get("redirect")), { replace: true });
   });
   return { loginAsync: mutation.mutateAsync };

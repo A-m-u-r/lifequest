@@ -8,6 +8,8 @@ export const workspacePaths = {
   editTask: "/tasks/:id/edit",
   habits: "/habits",
   goals: "/goals",
+  newGoal: "/goals/new",
+  newReward: "/rewards/new",
   goal: "/goals/:id",
   hero: "/hero",
   heroSelect: "/hero/select",

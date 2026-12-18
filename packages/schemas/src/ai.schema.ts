@@ -34,10 +34,7 @@ export const aiGoalPlanSchema = z.object({
 });
 export const aiGoalPlanRequestSchema = z.object({
   title: z.string().trim().min(1).max(120),
-  deadline: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  deadline: z.string().date().optional(),
   sphereId: aiSphereSchema.optional(),
   existingSteps: z.array(z.string().trim().min(1).max(120)).max(30).optional(),
   existingHabits: z.array(z.string().trim().min(1).max(120)).max(30).optional(),

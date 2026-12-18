@@ -24,12 +24,17 @@ export default async function goalRoutes(fastify: FastifyInstance) {
   });
   fastify.post("/", { schema: { tags: ["Goals"] } }, async (request) => {
     const body = goalInputSchema.parse(request.body);
-    return service.create(request.currentUser!.id, body);
+    return service.create(
+      request.currentUser!.id,
+      body,
+      z.string().uuid().optional().parse(request.headers["idempotency-key"]),
+    );
   });
   fastify.post("/with-plan", { schema: { tags: ["Goals"] } }, async (request) =>
     service.createWithPlan(
       request.currentUser!.id,
       createGoalWithPlanSchema.parse(request.body),
+      z.string().uuid().optional().parse(request.headers["idempotency-key"]),
     ),
   );
   fastify.post(
@@ -41,6 +46,7 @@ export default async function goalRoutes(fastify: FastifyInstance) {
         request.currentUser!.id,
         id,
         aiGoalPlanSchema.parse(request.body),
+        z.string().uuid().optional().parse(request.headers["idempotency-key"]),
       );
     },
   );
@@ -60,7 +66,12 @@ export default async function goalRoutes(fastify: FastifyInstance) {
     async (request) => {
       const { id } = idParam.parse(request.params);
       const body = stepInputSchema.parse(request.body);
-      return service.addStep(request.currentUser!.id, id, body);
+      return service.addStep(
+        request.currentUser!.id,
+        id,
+        body,
+        z.string().uuid().optional().parse(request.headers["idempotency-key"]),
+      );
     },
   );
 }

@@ -1,3 +1,4 @@
+import { clearOnboardingDraft } from "@/features/onboarding-draft";
 import { useNavigate } from "react-router";
 import { useRefreshSession } from "@/entities/auth";
 import { authService } from "@/shared/api";
@@ -9,6 +10,7 @@ export function useLogout() {
   const navigate = useNavigate();
   const mutation = useApiMutation(async () => {
     await authService.logout();
+    clearOnboardingDraft();
     await refresh();
     navigate("/welcome", { replace: true });
   });

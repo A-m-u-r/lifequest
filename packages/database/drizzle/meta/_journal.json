@@ -29,6 +29,20 @@
       "when": 1797406095138,
       "tag": "0003_chemical_supernaut",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797604970222,
+      "tag": "0004_integrity_party",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797606077482,
+      "tag": "0005_creation_requests",
+      "breakpoints": true
     }
   ]
 }

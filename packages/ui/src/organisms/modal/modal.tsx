@@ -54,10 +54,17 @@ function BaseModal({
     { closeOnOutside: false, closeOnEscape: false },
   );
   const id = useId();
-  const onCloseRef = useRef(onClose);
+  const requestClose = () => {
+    if (
+      !ref.current?.querySelector('[data-dirty="true"]') ||
+      window.confirm("Выйти без сохранения? Введённые данные будут потеряны.")
+    )
+      onClose();
+  };
+  const onCloseRef = useRef(requestClose);
   useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+    onCloseRef.current = requestClose;
+  });
   useEffect(() => {
     if (!isMounted) return;
     if (scrollLocks++ === 0) {
@@ -149,7 +156,7 @@ function BaseModal({
         [css.ui_overlay__closing]: isClosing,
       })}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && isOpen) onClose();
+        if (event.target === event.currentTarget && isOpen) requestClose();
       }}
     >
       <div
@@ -190,7 +197,7 @@ function BaseModal({
             <button
               type="button"
               className={css.ui_modal__close}
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="Закрыть"
             >
               <Icon name="x" size={18} />

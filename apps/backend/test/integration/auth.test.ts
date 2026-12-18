@@ -269,3 +269,23 @@ describe("auth flow (integration)", () => {
     expect(logout.statusCode).toBe(200);
   });
 });
+
+it("отказ SMTP откатывает регистрацию, адрес можно использовать повторно", async () => {
+  const email = testEmail(),
+    service = new AuthService(db);
+  const data = {
+    name: "Тест",
+    email,
+    password: "password123",
+    consent: true as const,
+  };
+  mockedSendMail.mockRejectedValueOnce(new Error("SMTP offline"));
+  await expect(service.register(data)).rejects.toThrow("SMTP offline");
+  expect(
+    await db.select().from(users).where(eq(users.email, email)),
+  ).toHaveLength(0);
+  await service.register(data);
+  expect(
+    await db.select().from(users).where(eq(users.email, email)),
+  ).toHaveLength(1);
+});

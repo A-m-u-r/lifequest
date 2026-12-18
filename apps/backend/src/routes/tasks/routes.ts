@@ -9,12 +9,7 @@ import { HeroService } from "@modules/hero/hero.service";
 import { TaskService } from "@modules/task/task.service";
 
 const idParam = z.object({ id: z.string().uuid() });
-const dateQuery = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
-});
+const dateQuery = todayQuerySchema;
 const listQuery = dateQuery.extend({
   kind: z.enum(["quest", "habit"]).optional(),
 });
@@ -39,7 +34,11 @@ export default async function taskRoutes(fastify: FastifyInstance) {
   });
   fastify.post("/", { schema: { tags: ["Tasks"] } }, async (request) => {
     const body = taskInputSchema.parse(request.body);
-    return service.create(request.currentUser!.id, body);
+    return service.create(
+      request.currentUser!.id,
+      body,
+      z.string().uuid().optional().parse(request.headers["idempotency-key"]),
+    );
   });
   fastify.patch("/:id", { schema: { tags: ["Tasks"] } }, async (request) => {
     const { id } = idParam.parse(request.params);

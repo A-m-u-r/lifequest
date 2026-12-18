@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { permission, enableReminders, remindersQuery } from "../reminders";
 import { useQuery } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@repo/ui/atoms/button";
@@ -6,7 +8,6 @@ import { Switch } from "@repo/ui/atoms/switch";
 import styles from "./SettingsForms.module.css";
 import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
 import { useLogout } from "@/features/logout";
-import { settingsService } from "@/shared/api";
 import type { Notifications, User } from "@/shared/api";
 import { ActionDialog } from "@/shared/ui/action-dialog";
 import { FormSkeleton, QueryState } from "@/shared/ui/query-state";
@@ -24,13 +25,22 @@ const reminders = [
 function RemindersForm({ initial }: { initial: Notifications }) {
   const form = useForm<Notifications>({ defaultValues: initial });
   const save = useSaveNotifications();
+  const [access, setAccess] = useState(permission);
+  const allow = async () => {
+    try {
+      setAccess(await enableReminders());
+    } catch {
+      setAccess("unsupported");
+    }
+  };
   const values = useWatch({ control: form.control });
   return (
     <form
       className={styles.reminders}
-      onSubmit={form.handleSubmit((data) =>
-        save.mutate(data, { onSuccess: () => form.reset(data) }),
-      )}
+      onSubmit={form.handleSubmit(async (data) => {
+        if (data.morning || data.evening) await allow();
+        save.mutate(data, { onSuccess: () => form.reset(data) });
+      })}
     >
       {reminders.map(({ active, time, label }) => (
         <div className={styles.reminder} key={active}>
@@ -54,6 +64,22 @@ function RemindersForm({ initial }: { initial: Notifications }) {
           />
         </div>
       ))}
+      <p>По местному времени, пока приложение открыто и браузер активен.</p>
+      {(values.morning || values.evening) &&
+        (access === "default" ? (
+          <Button type="button" variant="secondary" onClick={allow}>
+            Разрешить уведомления
+          </Button>
+        ) : access === "denied" ? (
+          <p role="alert">
+            Уведомления заблокированы. Разреши их в настройках сайта и обнови
+            страницу.
+          </p>
+        ) : access === "unsupported" ? (
+          <p role="status">
+            Браузер не поддерживает уведомления на этом сайте.
+          </p>
+        ) : null)}
       {form.formState.isDirty && (
         <Button type="submit" isPending={save.isPending}>
           Сохранить напоминания
@@ -65,10 +91,7 @@ function RemindersForm({ initial }: { initial: Notifications }) {
 
 /** Время и переключатели утренних и вечерних напоминаний. */
 export function NotificationsSettings() {
-  const reminders = useQuery({
-    queryKey: ["notifications"],
-    queryFn: settingsService.notifications,
-  });
+  const reminders = useQuery(remindersQuery);
   return (
     <QueryState query={reminders} loading={<FormSkeleton />}>
       {(settings) => <RemindersForm initial={settings} />}

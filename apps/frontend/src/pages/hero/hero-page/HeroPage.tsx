@@ -18,7 +18,7 @@ import css from "./HeroPage.module.css";
 const statEmojis: Record<string, string> = {
   Здоровье: "❤️",
   Интеллект: "📚",
-  Концентрация: "💼",
+  Дисциплина: "💼",
   Работа: "💼",
   Финансы: "💰",
   Отдых: "☕",
@@ -28,7 +28,7 @@ const statEmojis: Record<string, string> = {
 /** Цвет полосы характеристики по её метке (по умолчанию — синий). */
 const statColors: Partial<Record<string, ProgressBarColor>> = {
   Здоровье: "error",
-  Концентрация: "warning",
+  Дисциплина: "warning",
   Работа: "warning",
 };
 

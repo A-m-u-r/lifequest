@@ -22,7 +22,7 @@ export function TaskForm({
 }: {
   initial?: Task;
   kind?: TaskKind;
-  onSaved: () => void;
+  onSaved: (id: string) => void;
   /** Плотная раскладка для модальных окон. */
   compact?: boolean;
   initialGoalId?: string;
@@ -45,6 +45,10 @@ export function TaskForm({
   const [aiFailed, setAiFailed] = useState(false);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+  const cached = useRef<{
+    key: string;
+    value: Awaited<ReturnType<typeof aiService.estimateTask>>;
+  } | null>(null);
   const needsEstimate =
     !initial || form.watch("title").trim() !== initial.title.trim();
   const submit = async (values: TaskInput, useAi: boolean) => {
@@ -58,11 +62,16 @@ export function TaskForm({
         const goalTitle = client
           .getQueryData<Goal[]>(["goals"])
           ?.find((goal) => goal.id === values.goalId)?.title;
-        estimate = await aiService.estimateTask(
-          { title, kind: values.kind, goalTitle },
-          controller.signal,
-        );
+        const key = JSON.stringify([title, values.kind, goalTitle]);
+        estimate =
+          cached.current?.key === key
+            ? cached.current.value
+            : await aiService.estimateTask(
+                { title, kind: values.kind, goalTitle },
+                controller.signal,
+              );
         if (controller.signal.aborted) return;
+        cached.current = { key, value: estimate };
       } catch (error) {
         if (request.current?.signal.aborted) return;
         setAiFailed(true);
@@ -71,7 +80,7 @@ export function TaskForm({
       }
     }
     try {
-      await save.mutateAsync({
+      const savedId = await save.mutateAsync({
         ...values,
         title,
         difficulty: estimate?.difficulty ?? values.difficulty,
@@ -81,7 +90,7 @@ export function TaskForm({
         date: values.kind === "quest" ? values.date : undefined,
         weekdays: values.kind === "habit" ? values.weekdays : undefined,
       });
-      onSaved();
+      onSaved(savedId);
     } catch (error) {
       form.setError("root", { message: errorMessage(error) });
     }
@@ -89,6 +98,7 @@ export function TaskForm({
   return (
     <FormProvider {...form}>
       <form
+        data-dirty={form.formState.isDirty}
         className={classNames(css.form, { [css.compact]: compact })}
         noValidate
         onSubmit={form.handleSubmit((values) => submit(values, true))}

@@ -1,3 +1,4 @@
+import { calendarZone } from "@utils/date";
 import fastify from "fastify";
 import {
   serializerCompiler,
@@ -23,10 +24,21 @@ declare module "fastify" {
 export const createAppInstance = (sessionService: ISessionService) => {
   const app = fastify({
     loggerInstance: logger,
+    trustProxy: "127.0.0.1",
     pluginTimeout: 60000,
   }).withTypeProvider<ZodTypeProvider>();
 
   app.decorate("sessionService", sessionService);
+  app.addHook("onRequest", (request, _reply, next) => {
+    const zone = request.headers["x-time-zone"];
+    if (typeof zone !== "string") return next();
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: zone });
+    } catch {
+      return next();
+    }
+    calendarZone.run(zone, next);
+  });
 
   app.register(fastifyJwt, {
     secret: AppConfig.BACKEND_JWT_SECRET,

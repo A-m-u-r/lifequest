@@ -6,8 +6,11 @@ import { useApiMutation } from "@/shared/lib/mutations";
 export function useSaveTask(id?: string) {
   return useApiMutation(
     async (payload: TaskInput) => {
-      if (id) return tasksService.edit(id, payload);
-      return tasksService.create(payload);
+      if (id) {
+        await tasksService.edit(id, payload);
+        return id;
+      }
+      return (await tasksService.create(payload)).id;
     },
     [["tasks"], ["hero"], ["goals"]],
     id ? "Изменения сохранены" : "Дело добавлено",

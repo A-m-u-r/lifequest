@@ -33,7 +33,7 @@ export const heroResponseSchema = z.object({
 });
 export type HeroResponse = z.infer<typeof heroResponseSchema>;
 
-export const taskInputSchema = z.object({
+const taskFields = z.object({
   title: z.string().min(1).max(120),
   kind: taskKindSchema,
   difficulty: difficultySchema,
@@ -41,15 +41,18 @@ export const taskInputSchema = z.object({
   sphereId: z.string().optional(),
   goalId: z.string().uuid().nullable().optional(),
   templateId: z.string().optional(),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  date: z.string().date().optional(),
   weekdays: z.array(z.number().int().min(0).max(6)).optional(),
 });
+export const taskInputSchema = taskFields.refine(
+  (t) =>
+    t.kind !== "habit" ||
+    (t.weekdays?.length && new Set(t.weekdays).size === t.weekdays.length),
+  { path: ["weekdays"], message: "Выбери дни привычки без повторов" },
+);
 export type TaskInput = z.infer<typeof taskInputSchema>;
 
-export const taskResponseSchema = taskInputSchema.extend({
+export const taskResponseSchema = taskFields.extend({
   id: z.string().uuid(),
   done: z.boolean(),
   xpReward: z.number(),
@@ -57,10 +60,7 @@ export const taskResponseSchema = taskInputSchema.extend({
 export type TaskResponse = z.infer<typeof taskResponseSchema>;
 
 export const todayQuerySchema = z.object({
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  date: z.string().date().optional(),
 });
 
 export const rewardForTodaySchema = z.object({
@@ -84,10 +84,7 @@ export type TodayResponse = z.infer<typeof todayResponseSchema>;
 
 export const doneToggleSchema = z.object({
   done: z.boolean(),
-  date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  date: z.string().date().optional(),
 });
 
 export const completionResponseSchema = z.object({
@@ -98,6 +95,7 @@ export const completionResponseSchema = z.object({
     .object({ level: z.number(), xp: z.number(), coins: z.number() })
     .nullable()
     .optional(),
+  earned: z.object({ xp: z.number(), coins: z.number() }).optional(),
   dayComplete: z.boolean().optional(),
   coinsToReward: z.number().nullable().optional(),
 });
@@ -105,10 +103,7 @@ export type CompletionResponse = z.infer<typeof completionResponseSchema>;
 
 export const goalInputSchema = z.object({
   title: z.string().min(1).max(120),
-  deadline: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
+  deadline: z.string().date().optional(),
   sphereId: z.string().min(1),
   grandReward: z.string().min(1).max(120).optional(),
 });

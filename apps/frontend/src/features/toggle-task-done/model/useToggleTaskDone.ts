@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import {
   useMutation,
@@ -79,13 +80,18 @@ export function useToggleTaskDone(date: string) {
       }
     },
     onSuccess: (result) => {
+      if (result.earned)
+        getToast({
+          type: "success",
+          message: `+${result.earned.xp} XP · +${result.earned.coins} монет`,
+        });
       rememberReaction(
         client,
         result.levelUp
           ? "LevelUp"
           : result.dayComplete
             ? "StreakReward"
-            : result.task.done
+            : result.earned
               ? "TaskSuccess"
               : null,
       );
@@ -96,7 +102,25 @@ export function useToggleTaskDone(date: string) {
       if (result.dayComplete) next.push({ kind: "day", result });
       if (next.length) setFeedback((queue) => [...queue, ...next]);
     },
-    onError: (error, task) => {
+    onError: async (error, task) => {
+      if (
+        isAxiosError(error) &&
+        (!error.response || error.response.status >= 500)
+      ) {
+        const actual = await tasksService
+          .get(task.id, date)
+          .catch(() => undefined);
+        setDone(task, actual?.done ?? task.done);
+        getToast({
+          type: actual?.done === !task.done ? "success" : "info",
+          message: actual
+            ? actual.done
+              ? "Выполнение подтверждено."
+              : "Отметки нет."
+            : "Не удалось проверить отметку. Проверь её после восстановления связи.",
+        });
+        return;
+      }
       setDone(task, task.done);
       getToast({ type: "error", message: errorMessage(error) });
     },
@@ -114,6 +138,7 @@ export function useToggleTaskDone(date: string) {
     toggle: mutation.mutate,
     pending: pendingIds.length > 0,
     pendingIds,
+    latest: mutation.data,
     result: feedback[0]?.result,
     showModal: feedback[0]?.kind,
     dismiss: () => setFeedback((queue) => queue.slice(1)),

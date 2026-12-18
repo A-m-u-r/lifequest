@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "ui": "tui",
+  "globalEnv": ["AI_BASE_URL", "AI_MODEL"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

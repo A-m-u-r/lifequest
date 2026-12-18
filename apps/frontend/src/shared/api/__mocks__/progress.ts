@@ -144,8 +144,17 @@ export function hero(account: Account, state?: HeroState): Hero {
   const sumXp = (source: typeof entries) =>
     source.reduce((total, entry) => total + entry.xp, 0);
   const xp = sumXp(entries);
+  const last = entries
+    .map((e) => e.date)
+    .sort()
+    .at(-1);
   const reaction =
-    state ?? (streak(account, date).softReturn ? "support" : "idle");
+    state ??
+    (last && last <= shiftDate(date, -7)
+      ? "sleep"
+      : last && last < shiftDate(date, -1)
+        ? "support"
+        : "idle");
   return {
     ...current,
     level: Math.floor(xp / levelSize) + 1,
@@ -156,7 +165,7 @@ export function hero(account: Account, state?: HeroState): Hero {
     stats: [
       { label: "Здоровье", id: "health" },
       { label: "Интеллект", id: "study" },
-      { label: "Концентрация", id: "work" },
+      { label: "Дисциплина", id: "work" },
       { label: "Финансы", id: "finance" },
       { label: "Отдых", id: "rest" },
       { label: "Саморазвитие", id: "growth" },

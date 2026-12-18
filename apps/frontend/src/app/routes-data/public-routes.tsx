@@ -63,5 +63,6 @@ export const publicRoutes: readonly TRouterNode[] = [
       </>
     ),
   })),
+  { path: "/onboarding/first-quests", element: <SetupSpheresPage /> },
   { path: "/onbording/*", element: <LegacyOnboarding /> },
 ];

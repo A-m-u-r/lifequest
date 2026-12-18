@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { TodayPage } from "@/pages/today/today-page";
 import { TasksListPage } from "@/pages/tasks/tasks-list-page";
 import { NewTaskPage } from "@/pages/tasks/new-task-page";
@@ -14,6 +15,8 @@ import { ProPaywallPage } from "@/pages/sub/pro-paywall-page";
 import type { TRouterNode } from "@/shared/config/router";
 import { workspacePaths as paths } from "@/shared/lib/navigation";
 
+const RewardHistory = lazy(() => import("@/pages/rewards/RewardHistory"));
+const PartyPage = lazy(() => import("@/pages/party/PartyPage"));
 export const userFreeRoutesFullPaths = paths;
 
 export const userFreeRoutes: readonly TRouterNode[] = [
@@ -24,12 +27,14 @@ export const userFreeRoutes: readonly TRouterNode[] = [
   { path: paths.editTask, element: <TaskCardPage /> },
   { path: paths.habits, element: <HabitsPage /> },
   { path: paths.goals, element: <GoalsPage /> },
+  { path: paths.newGoal, element: <GoalsPage /> },
+  { path: paths.newReward, element: <RewardsShopPage /> },
   { path: paths.goal, element: <GoalDetailsPage /> },
   { path: paths.hero, element: <HeroPage /> },
   { path: paths.heroSelect, element: <SelectHeroPage /> },
   { path: paths.rewards, element: <RewardsShopPage /> },
-  { path: paths.rewardHistory, element: <SoonPage /> },
-  { path: paths.party, element: <SoonPage /> },
+  { path: paths.rewardHistory, element: <RewardHistory /> },
+  { path: paths.party, element: <PartyPage /> },
   { path: paths.achievements, element: <SoonPage /> },
   { path: paths.subscription, element: <ProPaywallPage /> },
   { path: paths.pro, element: <ProPaywallPage /> },

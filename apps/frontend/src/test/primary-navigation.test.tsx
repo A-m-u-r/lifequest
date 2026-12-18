@@ -7,7 +7,7 @@ import { AppLayout } from "@/app/layouts/app-layout/AppLayout";
 import { createAccount, saveStore } from "@/shared/api/__mocks__/store";
 import { renderWithProviders, Providers, createTestQueryClient } from "./utils";
 
-it("скрывает магазин из основной навигации и оставляет баланс монет", async () => {
+it("скрывает магазин из основной навигации и открывает его через баланс монет", async () => {
   const account = createAccount(
     {
       id: "user",
@@ -29,8 +29,9 @@ it("скрывает магазин из основной навигации и 
   expect(
     within(nav).queryByRole("link", { name: "Награды" }),
   ).not.toBeInTheDocument();
-  expect(await screen.findByTestId("app-coins-balance")).not.toHaveAttribute(
+  expect(await screen.findByTestId("app-coins-balance")).toHaveAttribute(
     "href",
+    "/rewards",
   );
 });
 

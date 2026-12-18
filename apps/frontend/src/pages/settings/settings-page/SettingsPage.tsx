@@ -106,7 +106,7 @@ export default function SettingsPage() {
                       </div>
                       {active && (
                         <Link to="/settings/subscription">
-                          {pro ? "Подписка" : "Улучшить до PRO"}
+                          {pro ? "Подписка" : "О тарифе PRO"}
                         </Link>
                       )}
                     </div>
@@ -147,6 +147,7 @@ export default function SettingsPage() {
               {active && (
                 <Block padding="lg" className={css.card}>
                   <h2>Дополнительно</h2>
+                  <Link to="/party">Друзья и челленджи</Link>
                   <div className={css.row}>
                     <div>
                       <p>Магазин наград</p>

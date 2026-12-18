@@ -106,8 +106,8 @@ export default function TaskCardPage() {
                   {item.done && (
                     <p className={css.muted}>
                       {item.kind === "habit"
-                        ? "Отметка засчитана за сегодня. Её отмена вернёт начисленные XP и монеты."
-                        : "Дело засчитано один раз: XP и монеты уже начислены, отмена отметки вернёт их обратно."}
+                        ? "Отметка засчитана за сегодня. Отмена спишет XP и монеты, если хватает остатка."
+                        : "Дело засчитано один раз. Отмена спишет XP и монеты, если хватает остатка."}
                     </p>
                   )}
                   <TaskActions
@@ -120,12 +120,15 @@ export default function TaskCardPage() {
           </>
         )}
       </QueryState>
-      {task.data?.done && completion.result && (
+      {task.data?.done && completion.latest?.earned && (
         <Panel tone="green" testId="task-card-result">
           <h2>Результат</h2>
+          <IconLink to="/rewards" icon="gift">
+            Магазин наград
+          </IconLink>
           <p className={css.positive}>
-            +{task.data.xpReward} XP · +{Math.floor(task.data.xpReward / 2)}{" "}
-            монет
+            +{completion.latest.earned.xp} XP · +
+            {completion.latest.earned.coins} монет
           </p>
           <QueryState
             query={wallet}

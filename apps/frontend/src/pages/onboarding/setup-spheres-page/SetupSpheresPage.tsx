@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
@@ -14,7 +14,7 @@ import {
   readOnboardingDraft,
   saveOnboardingDraft,
 } from "@/features/onboarding-draft";
-import { destinationLink } from "@/shared/lib/navigation";
+import { destinationLink, safeDestination } from "@/shared/lib/navigation";
 import type { THeroId } from "@/shared/api";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { SkeletonEntry, QueryState } from "@/shared/ui/query-state";
@@ -36,7 +36,11 @@ export default function SetupSpheresPage() {
   const [selected, setSelected] = useState(() =>
     readOnboardingDraft("spheres"),
   );
-  const [questIds, setQuestIds] = useState<string[]>([]);
+  const [questIds, setQuestIds] = useState(() => readOnboardingDraft("quests"));
+  useEffect(() => {
+    saveOnboardingDraft("spheres", selected);
+    saveOnboardingDraft("quests", questIds);
+  }, [selected, questIds]);
   if (!readOnboardingDraft("hero").length)
     return <Navigate replace to={heroLink} />;
 
@@ -106,6 +110,12 @@ export default function SetupSpheresPage() {
               {available.length > 0 && templates.isPending && (
                 <SkeletonEntry rows={2} label="Загружаем квесты…" />
               )}
+              {templates.isError && (
+                <QueryState query={templates}>{() => null}</QueryState>
+              )}
+              {available.length > 0 && suggestions?.length === 0 && (
+                <p>Для выбранных сфер пока нет шаблонов.</p>
+              )}
               {suggestions && suggestions.length > 0 && (
                 <Block radius="xl" className={css.list}>
                   <h2>Рекомендуемые первые квесты</h2>
@@ -141,7 +151,11 @@ export default function SetupSpheresPage() {
                       fullWidth
                       size="lg"
                       className={css.next}
-                      disabled={!available.length}
+                      disabled={
+                        !available.length ||
+                        templates.isPending ||
+                        templates.isError
+                      }
                       isPending={finish.isPending}
                       data-testid="onboarding-spheres-next"
                       onClick={() => {
@@ -155,11 +169,13 @@ export default function SetupSpheresPage() {
                           {
                             heroId: readOnboardingDraft("hero")[0] as THeroId,
                             spheres: sphereIds,
-                            templateIds: questIds,
+                            templateIds: questIds.filter((id) =>
+                              suggestions?.some((t) => t.id === id),
+                            ),
                           },
                           {
                             onSuccess: () => {
-                              navigate(destinationLink("/today", redirect), {
+                              navigate(safeDestination(redirect), {
                                 replace: true,
                               });
                             },

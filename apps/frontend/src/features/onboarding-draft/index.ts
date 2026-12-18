@@ -1,4 +1,4 @@
-type DraftField = "hero" | "spheres";
+type DraftField = "hero" | "spheres" | "quests" | "owner";
 const memory = new Map<DraftField, string[]>();
 
 /** Читает черновик текущего онбординга. */
@@ -36,6 +36,13 @@ export function onboardingStep() {
 
 /** Очищает черновик после сохранения в аккаунт. */
 export function clearOnboardingDraft() {
-  for (const field of ["hero", "spheres"] as const)
+  for (const field of ["hero", "spheres", "quests", "owner"] as const)
     saveOnboardingDraft(field, []);
+}
+/** Гостевой выбор получает только та учётная запись, для которой начата регистрация. */
+export function bindDraft(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const [owner] = readOnboardingDraft("owner");
+  if (owner && owner !== normalized) clearOnboardingDraft();
+  saveOnboardingDraft("owner", [normalized]);
 }

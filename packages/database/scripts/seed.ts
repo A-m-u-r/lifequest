@@ -1,4 +1,4 @@
-import { db } from "../src";
+import { db, closeDatabase } from "../src";
 import { heroes, legalDocuments, plans, spheres, templates } from "../src/db";
 
 const heroRows = [
@@ -103,18 +103,22 @@ const legalRows: { id: string; title: string; paragraphs: string[] }[] = [
   },
 ];
 
-await db.insert(heroes).values(heroRows).onConflictDoNothing();
-await db.insert(spheres).values(sphereRows).onConflictDoNothing();
-await db.insert(templates).values(templateRows).onConflictDoNothing();
-await db.insert(plans).values(planRows).onConflictDoNothing();
-for (const document of legalRows) {
-  await db
-    .insert(legalDocuments)
-    .values(document)
-    .onConflictDoUpdate({
-      target: legalDocuments.id,
-      set: { title: document.title, paragraphs: document.paragraphs },
-    });
-}
+try {
+  await db.insert(heroes).values(heroRows).onConflictDoNothing();
+  await db.insert(spheres).values(sphereRows).onConflictDoNothing();
+  await db.insert(templates).values(templateRows).onConflictDoNothing();
+  await db.insert(plans).values(planRows).onConflictDoNothing();
+  for (const document of legalRows) {
+    await db
+      .insert(legalDocuments)
+      .values(document)
+      .onConflictDoUpdate({
+        target: legalDocuments.id,
+        set: { title: document.title, paragraphs: document.paragraphs },
+      });
+  }
 
-console.log("Справочники загружены");
+  console.log("Справочники загружены");
+} finally {
+  await closeDatabase();
+}

@@ -1,4 +1,4 @@
-import { api } from "../api-instance";
+import { api, createRecord } from "../api-instance";
 import type { Completion, Task, TaskInput, Today } from "../contracts";
 
 /** Дела, привычки и выполнение на указанную дату. */
@@ -14,7 +14,7 @@ export const tasksService = {
       })
     ).data,
   create: async (payload: TaskInput) =>
-    (await api.post<Task>("/tasks", payload)).data,
+    (await createRecord<Task>("/tasks", payload)).data,
   edit: (id: string, payload: TaskInput) =>
     api.patch(`/tasks/${encodeURIComponent(id)}`, payload),
   remove: (id: string) => api.delete(`/tasks/${encodeURIComponent(id)}`),

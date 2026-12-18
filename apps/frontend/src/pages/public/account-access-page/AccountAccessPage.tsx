@@ -1,3 +1,4 @@
+import { bindDraft } from "@/features/onboarding-draft";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
@@ -74,6 +75,7 @@ export default function AccountAccessPage() {
     } else if (verify) {
       await authService.verify({ email: values.email, code: values.code });
       if (!(await refresh())) throw new Error("Сессия недоступна.");
+      bindDraft(values.email);
       navigate(safeDestination(redirect), { replace: true });
     } else {
       await authService.resetPassword(values);

@@ -22,7 +22,11 @@ export default async function rewardRoutes(fastify: FastifyInstance) {
   );
   fastify.post("/", { schema: { tags: ["Rewards"] } }, async (request) => {
     const body = rewardInputSchema.parse(request.body);
-    await service.create(request.currentUser!.id, body);
+    await service.create(
+      request.currentUser!.id,
+      body,
+      z.string().uuid().optional().parse(request.headers["idempotency-key"]),
+    );
     return {};
   });
   fastify.post(

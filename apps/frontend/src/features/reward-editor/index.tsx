@@ -1,3 +1,4 @@
+import { useMatch, useNavigate } from "react-router";
 import type { ReactNode } from "react";
 import { Modal } from "@repo/ui/organisms/modal";
 import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
@@ -20,7 +21,14 @@ export function AddRewardButton({
   className,
   initial,
 }: AddRewardButtonProps) {
-  const { isOpen, onOpen, onClose } = useDisclosure();
+  const dialog = useDisclosure();
+  const navigate = useNavigate();
+  const direct = Boolean(useMatch("/rewards/new")) && !initial;
+  const isOpen = direct || dialog.isOpen;
+  const onOpen = dialog.onOpen;
+  const onClose = direct
+    ? () => navigate("/rewards", { replace: true })
+    : dialog.onClose;
   return (
     <>
       <Button

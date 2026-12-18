@@ -1,3 +1,9 @@
+import { createOnce } from "../create-once";
+import {
+  withAccount,
+  checkBalance,
+  type Connection,
+} from "../account-transaction";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, goalSteps, goals, ledgerEntries, tasks } from "@repo/database";
 import { NotFoundError } from "@error";
@@ -21,34 +27,31 @@ export class GoalService {
   };
   async list(userId: string): Promise<GoalResponse[]> {
     const rows = await db.select().from(goals).where(eq(goals.userId, userId));
-    return Promise.all(rows.map((row) => this.present(row)));
+    if (!rows.length) return [];
+    const steps = await db
+      .select()
+      .from(goalSteps)
+      .where(eq(goalSteps.userId, userId));
+    const groups = new Map<string, StepRow[]>();
+    for (const step of steps) {
+      const group = groups.get(step.goalId) ?? [];
+      group.push(step);
+      groups.set(step.goalId, group);
+    }
+    return rows.map((row) => this.view(row, groups.get(row.id) ?? []));
   }
 
   async get(userId: string, id: string): Promise<GoalResponse> {
     return this.present(await this.owned(userId, id));
   }
 
-  async create(userId: string, payload: GoalInput): Promise<GoalResponse> {
-    const [row] = await db
-      .insert(goals)
-      .values({
-        userId,
-        title: payload.title,
-        deadline: payload.deadline ?? null,
-        sphereId: payload.sphereId,
-        grandReward: payload.grandReward ?? null,
-      })
-      .returning();
-    if (!row) throw new NotFoundError("Цель не создана");
-    return this.present(row);
-  }
-
-  async createWithPlan(
+  async create(
     userId: string,
-    payload: GoalInput & { plan: AiGoalPlan },
+    payload: GoalInput,
+    key?: string,
   ): Promise<GoalResponse> {
-    const goalId = await db.transaction(async (tx) => {
-      const [goal] = await tx
+    const id = await createOnce(userId, key, "goal", payload, async (db) => {
+      const [row] = await db
         .insert(goals)
         .values({
           userId,
@@ -58,31 +61,59 @@ export class GoalService {
           grandReward: payload.grandReward ?? null,
         })
         .returning();
-      if (!goal) throw new NotFoundError("Цель не создана");
-      if (payload.plan.steps.length)
-        await tx.insert(goalSteps).values(
-          payload.plan.steps.map((step) => ({
-            userId,
-            goalId: goal.id,
-            title: step.title,
-            xpReward: step.xpReward,
-          })),
-        );
-      if (payload.plan.habits.length)
-        await tx.insert(tasks).values(
-          payload.plan.habits.map((habit) => ({
-            userId,
-            goalId: goal.id,
-            sphereId: goal.sphereId,
-            title: habit.title,
-            kind: "habit" as const,
-            difficulty: habit.difficulty,
-            xpReward: habit.xpReward,
-            weekdays: this.schedule[habit.frequency],
-          })),
-        );
-      return goal.id;
+      if (!row) throw new NotFoundError("Цель не создана");
+      return row.id;
     });
+    return this.get(userId, id);
+  }
+
+  async createWithPlan(
+    userId: string,
+    payload: GoalInput & { plan: AiGoalPlan },
+    key?: string,
+  ): Promise<GoalResponse> {
+    const goalId = await createOnce(
+      userId,
+      key,
+      "goal-plan",
+      payload,
+      async (tx) => {
+        const [goal] = await tx
+          .insert(goals)
+          .values({
+            userId,
+            title: payload.title,
+            deadline: payload.deadline ?? null,
+            sphereId: payload.sphereId,
+            grandReward: payload.grandReward ?? null,
+          })
+          .returning();
+        if (!goal) throw new NotFoundError("Цель не создана");
+        if (payload.plan.steps.length)
+          await tx.insert(goalSteps).values(
+            payload.plan.steps.map((step) => ({
+              userId,
+              goalId: goal.id,
+              title: step.title,
+              xpReward: step.xpReward,
+            })),
+          );
+        if (payload.plan.habits.length)
+          await tx.insert(tasks).values(
+            payload.plan.habits.map((habit) => ({
+              userId,
+              goalId: goal.id,
+              sphereId: goal.sphereId,
+              title: habit.title,
+              kind: "habit" as const,
+              difficulty: habit.difficulty,
+              xpReward: habit.xpReward,
+              weekdays: this.schedule[habit.frequency],
+            })),
+          );
+        return goal.id;
+      },
+    );
     return this.get(userId, goalId);
   }
 
@@ -90,9 +121,10 @@ export class GoalService {
     userId: string,
     id: string,
     plan: AiGoalPlan,
+    key?: string,
   ): Promise<GoalResponse> {
-    const goal = await this.owned(userId, id);
-    await db.transaction(async (tx) => {
+    await createOnce(userId, key, "plan", { id, plan }, async (tx) => {
+      const goal = await this.owned(userId, id, tx);
       if (plan.steps.length) {
         await tx.insert(goalSteps).values(
           plan.steps.map((step) => ({
@@ -102,14 +134,7 @@ export class GoalService {
             xpReward: step.xpReward,
           })),
         );
-        await tx
-          .delete(ledgerEntries)
-          .where(
-            and(
-              eq(ledgerEntries.userId, userId),
-              eq(ledgerEntries.entryKey, `goal:${id}`),
-            ),
-          );
+        await this.dropGoalBonus(userId, id, tx);
       }
       if (plan.habits.length)
         await tx.insert(tasks).values(
@@ -124,6 +149,7 @@ export class GoalService {
             weekdays: this.schedule[habit.frequency],
           })),
         );
+      return id;
     });
     return this.get(userId, id);
   }
@@ -133,8 +159,8 @@ export class GoalService {
     id: string,
     payload: GoalInput,
   ): Promise<GoalResponse> {
-    const previous = await this.owned(userId, id);
-    await db.transaction(async (tx) => {
+    await withAccount(userId, async (tx) => {
+      const previous = await this.owned(userId, id, tx);
       const [updated] = await tx
         .update(goals)
         .set({
@@ -167,95 +193,87 @@ export class GoalService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    await this.owned(userId, id);
-    await db
-      .delete(goals)
-      .where(and(eq(goals.id, id), eq(goals.userId, userId)));
+    await withAccount(userId, async (tx) => {
+      await this.owned(userId, id, tx);
+      await tx
+        .delete(goals)
+        .where(and(eq(goals.id, id), eq(goals.userId, userId)));
+    });
   }
 
-  async addStep(userId: string, goalId: string, payload: StepInput) {
-    await this.owned(userId, goalId);
-    await db.insert(goalSteps).values({
-      goalId,
-      userId,
-      title: payload.title,
-      xpReward: payload.xpReward,
+  async addStep(
+    userId: string,
+    goalId: string,
+    payload: StepInput,
+    key?: string,
+  ) {
+    await createOnce(userId, key, "step", { goalId, payload }, async (tx) => {
+      await this.owned(userId, goalId, tx);
+      await tx.insert(goalSteps).values({
+        goalId,
+        userId,
+        title: payload.title,
+        xpReward: payload.xpReward,
+      });
+      await this.dropGoalBonus(userId, goalId, tx);
+      return goalId;
     });
-    await this.dropGoalBonus(userId, goalId);
-    return this.present(await this.owned(userId, goalId));
+    return this.get(userId, goalId);
   }
 
   async setStepDone(userId: string, stepId: string, done: boolean) {
-    const [step] = await db
-      .select()
-      .from(goalSteps)
-      .where(and(eq(goalSteps.id, stepId), eq(goalSteps.userId, userId)))
-      .limit(1);
-    if (!step) throw new NotFoundError("Шаг не найден");
-    const goal = await this.owned(userId, step.goalId);
-
-    await db.update(goalSteps).set({ done }).where(eq(goalSteps.id, stepId));
-
-    const key = `step:${stepId}`;
-    if (done) {
-      const [existing] = await db
-        .select()
-        .from(ledgerEntries)
-        .where(
-          and(
-            eq(ledgerEntries.userId, userId),
-            eq(ledgerEntries.entryKey, key),
-          ),
-        )
+    await withAccount(userId, async (tx) => {
+      const [step] = await tx
+        .update(goalSteps)
+        .set({ done })
+        .where(and(eq(goalSteps.id, stepId), eq(goalSteps.userId, userId)))
+        .returning();
+      if (!step) throw new NotFoundError("Шаг не найден");
+      const goal = await this.owned(userId, step.goalId, tx);
+      const key = `step:${stepId}`;
+      const base = { userId, sphereId: goal.sphereId, date: localDate() };
+      if (done)
+        await tx
+          .insert(ledgerEntries)
+          .values({
+            ...base,
+            entryKey: key,
+            source: "goal-step",
+            xp: step.xpReward,
+            coins: Math.floor(step.xpReward / 2),
+          })
+          .onConflictDoNothing();
+      else
+        await tx
+          .delete(ledgerEntries)
+          .where(
+            and(
+              eq(ledgerEntries.userId, userId),
+              eq(ledgerEntries.entryKey, key),
+            ),
+          );
+      const [open] = await tx
+        .select({ id: goalSteps.id })
+        .from(goalSteps)
+        .where(and(eq(goalSteps.goalId, goal.id), eq(goalSteps.done, false)))
         .limit(1);
-      if (!existing)
-        await db.insert(ledgerEntries).values({
-          userId,
-          entryKey: key,
-          source: "goal-step",
-          xp: step.xpReward,
-          coins: Math.floor(step.xpReward / 2),
-          sphereId: goal.sphereId,
-          date: localDate(),
-        });
-    } else
-      await db
-        .delete(ledgerEntries)
-        .where(
-          and(
-            eq(ledgerEntries.userId, userId),
-            eq(ledgerEntries.entryKey, key),
-          ),
-        );
-
-    const progress = await this.progress(goal.id);
-    if (progress === 100) await this.grantGoalBonus(userId, goal);
-    else await this.dropGoalBonus(userId, goal.id);
-  }
-
-  private async grantGoalBonus(userId: string, goal: GoalRow) {
-    const key = `goal:${goal.id}`;
-    const [existing] = await db
-      .select()
-      .from(ledgerEntries)
-      .where(
-        and(eq(ledgerEntries.userId, userId), eq(ledgerEntries.entryKey, key)),
-      )
-      .limit(1);
-    if (existing) return;
-    await db.insert(ledgerEntries).values({
-      userId,
-      entryKey: key,
-      source: "goal",
-      xp: GOAL_COMPLETE_XP,
-      coins: GOAL_COMPLETE_COINS,
-      sphereId: goal.sphereId,
-      date: localDate(),
+      if (!open)
+        await tx
+          .insert(ledgerEntries)
+          .values({
+            ...base,
+            entryKey: `goal:${goal.id}`,
+            source: "goal",
+            xp: GOAL_COMPLETE_XP,
+            coins: GOAL_COMPLETE_COINS,
+          })
+          .onConflictDoNothing();
+      else await this.dropGoalBonus(userId, goal.id, tx);
     });
   }
 
-  private async dropGoalBonus(userId: string, goalId: string) {
-    await db
+  private async dropGoalBonus(userId: string, goalId: string, tx: Connection) {
+    await tx
       .delete(ledgerEntries)
       .where(
         and(
@@ -263,21 +281,15 @@ export class GoalService {
           eq(ledgerEntries.entryKey, `goal:${goalId}`),
         ),
       );
+    await checkBalance(userId, tx);
   }
 
-  private async progress(goalId: string): Promise<number> {
-    const steps = await db
-      .select()
-      .from(goalSteps)
-      .where(eq(goalSteps.goalId, goalId));
-    if (!steps.length) return 0;
-    return Math.round(
-      (steps.filter((step) => step.done).length / steps.length) * 100,
-    );
-  }
-
-  private async owned(userId: string, id: string): Promise<GoalRow> {
-    const [row] = await db
+  private async owned(
+    userId: string,
+    id: string,
+    conn: Connection = db,
+  ): Promise<GoalRow> {
+    const [row] = await conn
       .select()
       .from(goals)
       .where(and(eq(goals.id, id), eq(goals.userId, userId)))
@@ -286,16 +298,23 @@ export class GoalService {
     return row;
   }
 
-  private async present(row: GoalRow): Promise<GoalResponse> {
-    const steps = await db
+  private async present(
+    row: GoalRow,
+    conn: Connection = db,
+  ): Promise<GoalResponse> {
+    const steps = await conn
       .select()
       .from(goalSteps)
       .where(eq(goalSteps.goalId, row.id));
-    const progress = steps.length
-      ? Math.round(
-          (steps.filter((step) => step.done).length / steps.length) * 100,
-        )
-      : 0;
+    return this.view(row, steps);
+  }
+  private view(row: GoalRow, steps: StepRow[]): GoalResponse {
+    const completed = steps.filter((step) => step.done).length;
+    const progress = !steps.length
+      ? 0
+      : completed === steps.length
+        ? 100
+        : Math.min(99, Math.round((100 * completed) / steps.length));
     return {
       id: row.id,
       title: row.title,

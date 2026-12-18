@@ -48,6 +48,7 @@ export function RewardForm({
   const errors = form.formState.errors;
   return (
     <form
+      data-dirty={form.formState.isDirty}
       className={css.form}
       data-testid="reward-create-form"
       noValidate

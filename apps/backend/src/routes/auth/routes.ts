@@ -18,14 +18,27 @@ export default async function authRoutes(fastify: FastifyInstance) {
   );
   fastify.post(
     "/register",
-    { schema: { tags: ["Auth"] } },
+    {
+      config: { rateLimit: { max: 5, timeWindow: "10 minutes" } },
+      schema: { tags: ["Auth"] },
+    },
     controller.register,
   );
   fastify.post("/login", { schema: { tags: ["Auth"] } }, controller.login);
-  fastify.post("/verify", { schema: { tags: ["Auth"] } }, controller.verify);
+  fastify.post(
+    "/verify",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "10 minutes" } },
+      schema: { tags: ["Auth"] },
+    },
+    controller.verify,
+  );
   fastify.post(
     "/forgot-password",
-    { schema: { tags: ["Auth"] } },
+    {
+      config: { rateLimit: { max: 5, timeWindow: "10 minutes" } },
+      schema: { tags: ["Auth"] },
+    },
     controller.forgotPassword,
   );
   fastify.post(

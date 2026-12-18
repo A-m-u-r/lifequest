@@ -1,4 +1,4 @@
-import { api } from "../api-instance";
+import { api, createRecord } from "../api-instance";
 import type { AiGoalPlan, Goal, GoalInput, StepInput } from "../contracts";
 
 /** Долгосрочные цели и шаги. */
@@ -7,11 +7,12 @@ export const goalsService = {
   get: async (id: string) =>
     (await api.get<Goal>(`/goals/${encodeURIComponent(id)}`)).data,
   create: async (payload: GoalInput) =>
-    (await api.post<Goal>("/goals", payload)).data,
+    (await createRecord<Goal>("/goals", payload)).data,
   createWithPlan: async (payload: GoalInput & { plan: AiGoalPlan }) =>
-    (await api.post<Goal>("/goals/with-plan", payload)).data,
+    (await createRecord<Goal>("/goals/with-plan", payload)).data,
   addPlan: async (id: string, plan: AiGoalPlan) =>
-    (await api.post<Goal>(`/goals/${encodeURIComponent(id)}/plan`, plan)).data,
+    (await createRecord<Goal>(`/goals/${encodeURIComponent(id)}/plan`, plan))
+      .data,
   edit: async (id: string, payload: GoalInput) =>
     (await api.patch<Goal>(`/goals/${encodeURIComponent(id)}`, payload)).data,
   remove: (id: string) => api.delete(`/goals/${encodeURIComponent(id)}`),

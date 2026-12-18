@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router";
+import { Link, useMatch, useNavigate } from "react-router";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
@@ -106,6 +106,7 @@ function GoalArt() {
 /** Цели по жизненным сферам и настройки ритма. */
 export default function GoalsPage() {
   const dialog = useDisclosure();
+  const direct = Boolean(useMatch("/goals/new"));
   const navigate = useNavigate();
   const goals = useQuery(goalsQuery);
   const spheres = useQuery(spheresQuery);
@@ -163,13 +164,20 @@ export default function GoalsPage() {
             Новая цель
           </span>
         }
-        isOpen={dialog.isOpen}
-        onClose={dialog.onClose}
+        isOpen={direct || dialog.isOpen}
+        onClose={
+          direct ? () => navigate("/goals", { replace: true }) : dialog.onClose
+        }
       >
         <Modal.Body className={css.body}>
-          {dialog.isOpen && (
+          {(direct || dialog.isOpen) && (
             <GoalForm
-              onSaved={(id) => navigate(`/goals/${encodeURIComponent(id)}`)}
+              onSaved={(id) =>
+                navigate(`/goals/${encodeURIComponent(id)}`, {
+                  replace: direct,
+                  state: { savedGoal: true },
+                })
+              }
             />
           )}
         </Modal.Body>

@@ -111,6 +111,7 @@ export function GoalForm({
     );
   return (
     <form
+      data-dirty={form.formState.isDirty}
       className={styles.form}
       data-testid="goal-form"
       noValidate
@@ -341,6 +342,7 @@ export function AddGoalStepButton({
       <Modal title="Новый этап" isOpen={dialog.isOpen} onClose={close}>
         <Modal.Body>
           <form
+            data-dirty={form.formState.isDirty}
             className={css.form}
             noValidate
             onSubmit={form.handleSubmit((values) => submit(values, true))}

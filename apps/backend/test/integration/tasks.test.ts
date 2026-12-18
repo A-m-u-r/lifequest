@@ -233,7 +233,7 @@ describe("hero + tasks (integration)", () => {
     ).toEqual({ label: "Отдых", value: 120, max: 200 });
   });
 
-  it("remove удаляет дело и его записи из книги", async () => {
+  it("remove удаляет расписание и сохраняет историю", async () => {
     const task = await createTask({ title: "Удалить" });
     await taskService.toggleDone(userId, task.id, true);
     await taskService.remove(userId, task.id);
@@ -246,7 +246,7 @@ describe("hero + tasks (integration)", () => {
       .from(ledgerEntries)
       .where(eq(ledgerEntries.userId, userId));
     expect(entries.some((entry) => entry.entryKey.includes(task.id))).toBe(
-      false,
+      true,
     );
   });
 

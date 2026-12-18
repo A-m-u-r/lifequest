@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
-import { Chip } from "@repo/ui/atoms/chip";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import { Link } from "react-router";
 import { ActiveHeroPortrait } from "@/entities/hero";
 import { rewardsQuery } from "@/entities/reward";
 import type { Reward } from "@/entities/reward";
@@ -27,9 +28,11 @@ const rewardIdeas = [
 function RewardCard({
   reward,
   coins,
+  unavailable,
 }: {
   reward: Reward;
   coins: number | undefined;
+  unavailable: boolean;
 }) {
   const missing = Math.max(0, reward.cost - (coins ?? 0));
   return (
@@ -49,12 +52,12 @@ function RewardCard({
           </span>
         </div>
         <div className={css.side}>
-          {coins !== undefined ? (
+          {unavailable ? (
+            <small>Баланс недоступен</small>
+          ) : coins !== undefined ? (
             <ClaimReward reward={reward} coins={coins} />
           ) : (
-            <Chip kind="status" status="locked">
-              …
-            </Chip>
+            <Skeleton width={95} height={34} />
           )}
           {missing > 0 && coins !== undefined && (
             <small className={css.hint}>не хватает {missing}</small>
@@ -77,7 +80,10 @@ export default function RewardsShopPage() {
           title="Награды"
           description="Монеты за дела — поощрения для себя."
         />
-        <AddRewardButton />
+        <AddRewardButton>
+          {rewards.data?.length === 0 ? "Создать первую награду" : undefined}
+        </AddRewardButton>
+        <Link to="/rewards/history">Мои купоны</Link>
       </div>
       {pinned && (
         <Panel tone="gold" testId="rewards-pinned-progress">
@@ -119,7 +125,8 @@ export default function RewardsShopPage() {
               <RewardCard
                 key={reward.id}
                 reward={reward}
-                coins={wallet.data?.coins}
+                unavailable={wallet.isError}
+                coins={wallet.isError ? undefined : wallet.data?.coins}
               />
             ))
           ) : (

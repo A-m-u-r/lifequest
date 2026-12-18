@@ -34,7 +34,7 @@ export function GoalPlanPreview({
     habits: plan.habits.filter((_, index) => habits[index]),
   };
   return (
-    <div className={css.preview}>
+    <div data-dirty="true" className={css.preview}>
       <p className={css.intro}>
         Проверь предложения ИИ и сними отметки с того, что не подходит.
         Расписание действий можно изменить позже.

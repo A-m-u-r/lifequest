@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Segment } from "@repo/ui/molecules/segment";
 import { subscriptionService } from "@/shared/api";
-import { useToast } from "@/shared/lib/contexts/toasts-context";
 import { safeDestination } from "@/shared/lib/navigation";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { QueryState } from "@/shared/ui/query-state";
@@ -31,7 +29,6 @@ export default function ProPaywallPage() {
     queryKey: ["plans"],
     queryFn: subscriptionService.plans,
   });
-  const { getToast } = useToast();
   const destination = safeDestination(params.get("returnTo"));
   return (
     <Screen>
@@ -87,18 +84,10 @@ export default function ProPaywallPage() {
             ) : (
               <p>Тарифы пока недоступны.</p>
             )}
-            <p>Пробный период · 7 дней</p>
-            <Button
-              data-testid="pro-trial-button"
-              onClick={() =>
-                getToast({
-                  type: "info",
-                  message: "Пробный период появится позже",
-                })
-              }
-            >
-              Попробовать 7 дней
-            </Button>
+            <p>
+              Предварительные тарифы. Подключение PRO, пробный период и оплата
+              пока недоступны.
+            </p>
           </Panel>
         )}
       </QueryState>

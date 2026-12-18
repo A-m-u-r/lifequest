@@ -37,6 +37,7 @@ export interface Account {
   notifications: Notifications;
 }
 export interface Store {
+  party?: import("./party").PartyData;
   accounts: Account[];
   session?: string;
 }

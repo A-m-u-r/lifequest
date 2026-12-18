@@ -5,7 +5,7 @@
 ## Что нужно
 
 - Docker с compose v2
-- Node.js ≥ 22 (для локальной разработки без Docker)
+- Node.js ≥ 22.12.0 (для локальной разработки без Docker)
 - Свободные порты: 5434 (Postgres), 3000 (backend), 3001 (frontend), 1026/8026 (mailpit), 11434 (локальный ИИ)
 - Для модели Qwen3:4b — около 2,5 ГБ свободного места и достаточный запас оперативной памяти
 
@@ -97,7 +97,7 @@ docker run -d --name lifequest-mailpit -p 1026:1025 -p 8026:8025 axllent/mailpit
 pnpm --filter @repo/database db:migrate   # миграции
 pnpm --filter @repo/database db:seed      # справочники
 pnpm --filter backend dev                 # API на :3000
-pnpm --filter frontend dev                # фронт на :5173 (проксирует /api → :3000)
+pnpm --filter frontend dev                # фронт на :3001 по умолчанию, порт задаёт VITE_PORT (проксирует /api → :3000)
 ```
 
 Коды подтверждения — в mailpit: `http://localhost:8026`.

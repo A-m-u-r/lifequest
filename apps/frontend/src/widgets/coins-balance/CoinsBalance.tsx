@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { Icon } from "@repo/ui/atoms/icon";
@@ -21,12 +22,13 @@ export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
       </Button>
     );
   return (
-    <div
+    <Link
+      to="/rewards"
       data-testid="app-coins-balance"
       className={css.balance}
       aria-label={
         wallet.data
-          ? `Баланс: ${wallet.data.coins} монет`
+          ? `Магазин наград. Баланс: ${wallet.data.coins} монет`
           : "Баланс загружается"
       }
     >
@@ -34,6 +36,6 @@ export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
       {wallet.data?.coins.toLocaleString("ru-RU") ?? (
         <Skeleton width="3ch" height="1em" />
       )}
-    </div>
+    </Link>
   );
 }
