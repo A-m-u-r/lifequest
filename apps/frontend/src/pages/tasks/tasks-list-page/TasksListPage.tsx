@@ -52,7 +52,7 @@ export default function TasksListPage() {
               items={items}
               showDates
               toggle={completion.toggle}
-              pending={completion.pending}
+              pendingIds={completion.pendingIds}
               cardReturnTo="/tasks"
             />
           )}

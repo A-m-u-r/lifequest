@@ -47,7 +47,10 @@ export default function HabitsPage() {
             </span>
           )}
         </header>
-        <QueryState query={habits} loading={<SkeletonEntry />}>
+        <QueryState
+          query={habits}
+          loading={<SkeletonEntry habits label="Загружаем привычки…" />}
+        >
           {(items) =>
             items.length ? (
               <ul className={css.list}>
@@ -87,7 +90,7 @@ export default function HabitsPage() {
                           <Checkbox
                             color="success"
                             checked={habit.done}
-                            disabled={completion.pending}
+                            isPending={completion.pendingIds.includes(habit.id)}
                             onChange={() => completion.toggle(habit)}
                           >
                             Выполнено сегодня

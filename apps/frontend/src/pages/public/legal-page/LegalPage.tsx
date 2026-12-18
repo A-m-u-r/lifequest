@@ -4,6 +4,7 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { isDemo } from "@/shared/api/api-instance";
 import { settingsService } from "@/shared/api";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import { Companion, PublicShell, publicCss } from "@/widgets/auth/public-shell";
 import css from "./LegalPage.module.css";
@@ -34,7 +35,21 @@ export default function LegalPage() {
     <PublicShell>
       <div className={css.layout} data-kind={kind}>
         <article className={publicCss.card}>
-          <QueryState query={legal}>
+          <QueryState
+            query={legal}
+            loading={
+              <div
+                role="status"
+                aria-label="Загружаем документ"
+                className={css.loading}
+              >
+                <Skeleton width="64%" height={38} />
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} height={68} />
+                ))}
+              </div>
+            }
+          >
             {(document) => (
               <>
                 <div className={css.heading}>

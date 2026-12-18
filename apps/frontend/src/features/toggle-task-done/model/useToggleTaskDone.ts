@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { heroQuery, rememberReaction } from "@/entities/hero";
 import { tasksQuery, taskQuery, todayQuery } from "@/entities/task";
 import { walletQuery } from "@/entities/wallet";
@@ -15,31 +19,47 @@ export function useToggleTaskDone(date: string) {
   const client = useQueryClient();
   const { getToast } = useToast();
   const [feedback, setFeedback] = useState<Feedback[]>([]);
+  const mutationKey = ["task-completion", date] as const;
+  const pendingIds = useMutationState({
+    filters: { mutationKey, status: "pending" },
+    select: (mutation) => (mutation.state.variables as Task).id,
+  });
+
+  // Для каждого изменения берём текущий список: пока запрос в очереди,
+  // пользователь может успеть отметить ещё несколько дел.
+  function setDone(task: Task, done: boolean) {
+    const update = (item: Task) =>
+      item.id === task.id && item.done !== done ? { ...item, done } : item;
+    client.setQueryData(todayQuery(date).queryKey, (today) => {
+      const current = today?.items.find((item) => item.id === task.id);
+      if (!today || !current || current.done === done) return today;
+      return {
+        ...today,
+        items: today.items.map(update),
+        doneCount: today.doneCount + (done ? 1 : -1),
+      };
+    });
+    client.setQueryData(tasksQuery(task.kind, date).queryKey, (list) =>
+      list?.map(update),
+    );
+    client.setQueryData(
+      taskQuery(task.id, date).queryKey,
+      (item) => item && update(item),
+    );
+  }
+
   const mutation = useMutation({
+    mutationKey,
     scope: { id: "task-completion" },
-    mutationFn: (task: Task) => tasksService.done(task.id, !task.done, date),
-    onMutate: async (task) => {
-      await Promise.all([
-        client.cancelQueries({ queryKey: ["tasks"] }),
-        client.cancelQueries({ queryKey: ["hero"] }),
-      ]);
-      const todayKey = todayQuery(date).queryKey;
-      const listKey = tasksQuery(task.kind, date).queryKey;
-      const detailKey = taskQuery(task.id, date).queryKey;
-      const today = client.getQueryData(todayKey);
-      const list = client.getQueryData(listKey);
-      const detail = client.getQueryData(detailKey);
+    onMutate: async (task: Task) => {
+      await client.cancelQueries({ queryKey: ["tasks"] });
+      setDone(task, !task.done);
+    },
+    // Опыт меняем в порядке отправки запросов, чтобы ответ предыдущего
+    // дела не затёр прибавку за следующее.
+    mutationFn: async (task: Task) => {
+      await client.cancelQueries({ queryKey: ["hero"] });
       const hero = client.getQueryData(heroQuery.queryKey);
-      const update = (item: Task) =>
-        item.id === task.id ? { ...item, done: !task.done } : item;
-      if (today?.items.some((item) => item.id === task.id))
-        client.setQueryData(todayKey, {
-          ...today,
-          items: today.items.map(update),
-          doneCount: today.doneCount + (task.done ? -1 : 1),
-        });
-      if (list) client.setQueryData(listKey, list.map(update));
-      if (detail) client.setQueryData(detailKey, update(detail));
       if (hero)
         client.setQueryData(heroQuery.queryKey, {
           ...hero,
@@ -51,12 +71,12 @@ export function useToggleTaskDone(date: string) {
             ),
           ),
         });
-      return () => {
-        if (today) client.setQueryData(todayKey, today);
-        if (list) client.setQueryData(listKey, list);
-        if (detail) client.setQueryData(detailKey, detail);
+      try {
+        return await tasksService.done(task.id, !task.done, date);
+      } catch (error) {
         if (hero) client.setQueryData(heroQuery.queryKey, hero);
-      };
+        throw error;
+      }
     },
     onSuccess: (result) => {
       rememberReaction(
@@ -76,11 +96,13 @@ export function useToggleTaskDone(date: string) {
       if (result.dayComplete) next.push({ kind: "day", result });
       if (next.length) setFeedback((queue) => [...queue, ...next]);
     },
-    onError: (error, _task, rollback) => {
-      rollback?.();
+    onError: (error, task) => {
+      setDone(task, task.done);
       getToast({ type: "error", message: errorMessage(error) });
     },
     onSettled: async () => {
+      // Промежуточный ответ сервера ещё не содержит отметок из очереди.
+      if (client.isMutating({ mutationKey: ["task-completion"] }) > 1) return;
       await Promise.all(
         [["tasks"], ["hero"], ["wallet"], ["streak"], ["rewards"]].map(
           (queryKey) => client.invalidateQueries({ queryKey }),
@@ -90,7 +112,8 @@ export function useToggleTaskDone(date: string) {
   });
   return {
     toggle: mutation.mutate,
-    pending: mutation.isPending,
+    pending: pendingIds.length > 0,
+    pendingIds,
     result: feedback[0]?.result,
     showModal: feedback[0]?.kind,
     dismiss: () => setFeedback((queue) => queue.slice(1)),

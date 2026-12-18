@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Spinner } from "@repo/ui/atoms/spinner";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { Scene } from "@repo/ui/organisms/scene";
 import { takeReaction, usePendingReaction } from "../../reaction";
 import { models, sceneFits } from "@/entities/mascot";
@@ -20,11 +20,13 @@ export default function HeroViewer({
   poster,
   blocked = false,
   tired = false,
+  focus,
 }: {
   id: THeroId;
   poster?: ReactNode;
   blocked?: boolean;
   tired?: boolean;
+  focus?: "reading" | "finished";
 }) {
   const fit = sceneFits[id];
   const rotation = useHeroRotation();
@@ -42,7 +44,7 @@ export default function HeroViewer({
   const viewer = useRef<HTMLElement>(null);
   const canPet = touch && !reduced;
 
-  // После загрузки GLB даём WebGL отрисовать первый кадр под портретом.
+  // После загрузки GLB даём WebGL отрисовать первый кадр под заглушкой.
   useEffect(() => {
     if (!clips.length) return;
     let frame = requestAnimationFrame(() => {
@@ -52,11 +54,11 @@ export default function HeroViewer({
   }, [clips]);
 
   useEffect(() => {
-    if (!pending || !clips.length || blocked || !visible) return;
+    if (focus || !pending || !clips.length || blocked || !visible) return;
     const next = clip(clips, pending);
     if (next && next === reaction) return;
     if (takeReaction(client) && !reduced) setReaction(next);
-  }, [blocked, client, clips, pending, reaction, reduced, visible]);
+  }, [blocked, client, clips, focus, pending, reaction, reduced, visible]);
 
   useEffect(() => {
     const media = window.matchMedia(motionQuery);
@@ -79,7 +81,7 @@ export default function HeroViewer({
   const fidget = clip(clips, "IdleFidget");
   const rest = tired ? (clip(clips, "SadTired") ?? idle) : idle;
   const paused = blocked || reduced || !visible;
-  const resting = !paused && rest === idle && !reaction;
+  const resting = !focus && !paused && rest === idle && !reaction;
 
   useEffect(() => {
     if (!resting || !blink) return;
@@ -91,7 +93,8 @@ export default function HeroViewer({
   }, [resting, blink]);
 
   // Моргание не считается активностью и не сбрасывает ожидание разминки.
-  const waiting = resting || (!paused && reaction === blink && rest === idle);
+  const waiting =
+    resting || (!focus && !paused && reaction === blink && rest === idle);
   useEffect(() => {
     if (!waiting || !fidget) return;
     let timer: number;
@@ -108,32 +111,62 @@ export default function HeroViewer({
     };
   }, [waiting, fidget]);
 
-  const animation = reduced ? idle : (reaction ?? rest);
+  const [celebrated, setCelebrated] = useState(false);
+  useEffect(() => {
+    if (focus !== "finished") setCelebrated(false);
+    if (focus) setReaction(undefined);
+  }, [focus]);
+  const complete =
+    focus === "finished" && !celebrated && clip(clips, "FocusComplete");
+  const animation = reduced
+    ? idle
+    : focus === "reading"
+      ? (clip(clips, "FocusMode") ?? idle)
+      : focus
+        ? complete || idle
+        : (reaction ?? rest);
   return (
     <section
       ref={viewer}
       className={css.viewer}
       data-compact={Boolean(poster)}
-      aria-label={fit.title(id)}
+      aria-label={
+        focus === "reading"
+          ? "Спутник читает книгу"
+          : focus
+            ? "Фокус завершён"
+            : fit.title(id)
+      }
     >
       <Scene
         className={css.scene}
+        style={!drawn ? { visibility: "hidden" } : undefined}
         src={models[id]}
         height="100%"
         cameraPosition={[0, 0.1, 3]}
         cameraFov={25}
         exposure={fit.exposure}
         modelScale={fit.scale}
-        modelRotation={[0, rotation.angle, 0]}
+        modelRotation={[0, focus ? 0 : rotation.angle, 0]}
         modelPosition={[0, fit.offsetY, 0]}
         defaultAnimationPrefix="1. Idle "
         animation={animation}
         blendSeconds={
-          reduced ? 0 : animation === blink ? 0.04 : reaction ? 0.12 : 0.3
+          reduced
+            ? 0
+            : focus
+              ? 0.22
+              : animation === blink
+                ? 0.04
+                : reaction
+                  ? 0.12
+                  : 0.3
         }
         poseOnly={reduced}
-        loop={!reaction || reduced}
-        onClipFinished={() => setReaction(undefined)}
+        loop={reduced || (focus ? !complete : !reaction)}
+        onClipFinished={() =>
+          complete ? setCelebrated(true) : setReaction(undefined)
+        }
         hideAnimationSelect
         paused={paused}
         onModelReady={setClips}
@@ -142,11 +175,15 @@ export default function HeroViewer({
       />
       {!drawn &&
         (poster ?? (
-          <div className={css.loader}>
-            <Spinner label="Загрузка 3D-модели" />
+          <div
+            className={css.loader}
+            role="status"
+            aria-label="Загрузка 3D-модели"
+          >
+            <Skeleton height="100%" width="100%" />
           </div>
         ))}
-      {clips.length > 0 && (
+      {!focus && clips.length > 0 && (
         <button
           type="button"
           className={css.touch}

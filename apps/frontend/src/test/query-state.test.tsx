@@ -49,9 +49,11 @@ describe("QueryState", () => {
       </Observer>,
     );
 
-    // Spinner внутри LoadingState тоже несёт role="status".
-    expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("status").querySelector("[data-skeleton]"),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("Дело")).toBeInTheDocument());
+    expect(screen.queryByTestId("query-loading")).toBeNull();
   });
 
   it("показывает ошибку с кнопкой повторить при отказе запроса", async () => {

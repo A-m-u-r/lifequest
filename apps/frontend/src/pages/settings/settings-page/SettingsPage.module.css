@@ -105,3 +105,7 @@
     padding: 16px;
   }
 }
+
+.page .card:has([data-skeleton]) {
+  box-shadow: none;
+}

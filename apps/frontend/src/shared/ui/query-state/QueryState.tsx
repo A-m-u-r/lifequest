@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Button } from "@repo/ui/atoms/button";
-import { Spinner } from "@repo/ui/atoms/spinner";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { EmptyState } from "@repo/ui/molecules/empty-state";
 import { errorMessage } from "@/shared/lib/mutations";
@@ -17,18 +16,26 @@ interface QuerySnapshot<Value> {
 /** Индикатор загрузки маршрута или отдельного блока. */
 export function LoadingState() {
   return (
-    <div className={css.loading} role="status" data-testid="query-loading">
-      <Spinner /> Загрузка…
+    <div
+      className={css.loading}
+      role="status"
+      aria-label="Загрузка"
+      data-testid="query-loading"
+    >
+      <Skeleton width="80%" height={18} />
+      <Skeleton width="55%" height={18} />
     </div>
   );
 }
 
-/** Строка-запись: заголовок, подпись и короткая метка — под `.entry` экрана. */
+/** У привычек под заголовком есть дополнительный ряд дней недели. */
 export function SkeletonEntry({
   rows = 3,
+  habits = false,
   label = "Загружаем…",
 }: {
   rows?: number;
+  habits?: boolean;
   label?: string;
 }) {
   return (
@@ -39,10 +46,7 @@ export function SkeletonEntry({
       data-testid="query-skeleton"
     >
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className={css.skeletonRow}>
-          <Skeleton width="55%" height={18} />
-          <Skeleton width="64px" height={14} />
-        </div>
+        <Skeleton key={index} height={habits ? 92 : 64} border="16px" />
       ))}
     </div>
   );
@@ -127,7 +131,6 @@ export function QueryState<Value>({
 }: {
   query: QuerySnapshot<Value>;
   children: (value: Value) => ReactNode;
-  /** Загрузка: спиннер по умолчанию или скелетоны списка. */
   loading?: ReactNode;
 }) {
   if (query.isPending) return loading;

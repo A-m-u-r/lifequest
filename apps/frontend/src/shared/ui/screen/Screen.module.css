@@ -54,9 +54,6 @@
   background: var(--surface-base);
   box-shadow: var(--shadow-md);
 }
-.panel:has([data-skeleton]) {
-  box-shadow: none;
-}
 .panel > button {
   justify-self: start;
 }
@@ -215,4 +212,8 @@
 .listIntro button {
   min-height: 34px;
   padding-inline: var(--sp-4);
+}
+
+.panel:has([data-skeleton]) {
+  box-shadow: none;
 }

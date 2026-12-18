@@ -95,3 +95,29 @@ it("сразу заменяет предыдущую страницу скеле
   expect(screen.getByText("Мой план")).toBeVisible();
   expect(screen.queryByTestId("hero-profile-loading")).toBeNull();
 });
+
+it.each([
+  "/tasks",
+  "/habits",
+  "/settings/notifications",
+  "/hero/select",
+  "/rewards",
+])("показывает скелетон внутри рабочего экрана при загрузке %s", (route) => {
+  const pending = new Promise<never>(() => {});
+  function SlowPage(): never {
+    throw pending;
+  }
+  render(
+    <Providers client={createTestQueryClient()} route={route}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path={route} element={<SlowPage />} />
+        </Route>
+      </Routes>
+    </Providers>,
+  );
+  expect(
+    screen.getByRole("main").querySelector("[data-skeleton]"),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("navigation")).toBeVisible();
+});

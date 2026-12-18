@@ -8,6 +8,7 @@ import {
   Routes,
   useLocation,
 } from "react-router";
+import { HeroStage } from "@/entities/hero";
 import { useSession } from "@/entities/auth";
 import { onboardingStep } from "@/features/onboarding-draft";
 import { ForbiddenPage, NotFoundPage } from "@/pages/errors";
@@ -87,13 +88,23 @@ export function AppRouter({
         <Routes>
           <Route path="/" element={<Entry />} />
           {renderRoutes(publicRoutes)}
-          <Route element={<GeneralSettings />}>
-            <Route path="/settings" element={<SettingsPage />} />
-          </Route>
-          <Route element={<WorkspaceGate />}>
-            <Route element={<AppLayout />}>
-              {renderRoutes(userFreeRoutes)}
-              <Route element={<ProGate />}>{renderRoutes(userProRoutes)}</Route>
+          <Route
+            element={
+              <HeroStage>
+                <Outlet />
+              </HeroStage>
+            }
+          >
+            <Route element={<GeneralSettings />}>
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+            <Route element={<WorkspaceGate />}>
+              <Route element={<AppLayout />}>
+                {renderRoutes(userFreeRoutes)}
+                <Route element={<ProGate />}>
+                  {renderRoutes(userProRoutes)}
+                </Route>
+              </Route>
             </Route>
           </Route>
           <Route path="/403" element={<ForbiddenPage />} />

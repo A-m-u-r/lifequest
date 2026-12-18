@@ -16,7 +16,8 @@ import {
   useToggleTaskDone,
 } from "@/features/toggle-task-done";
 import { displayDate, localDate } from "@/shared/lib/calendar";
-import { QueryState } from "@/shared/ui/query-state";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import { DetailSkeleton, QueryState } from "@/shared/ui/query-state";
 import {
   BackLink,
   IconLink,
@@ -49,7 +50,10 @@ export default function TaskCardPage() {
         to={editing ? details : backTo}
         label={editing ? "К карточке" : backLabel}
       />
-      <QueryState query={task}>
+      <QueryState
+        query={task}
+        loading={<DetailSkeleton kind={editing ? "edit" : "task"} />}
+      >
         {(item) => (
           <>
             <ScreenHeading title={editing ? "Изменить дело" : item.title} />
@@ -78,6 +82,9 @@ export default function TaskCardPage() {
                         ? displayDate(item.date)
                         : "Без даты"}
                   </p>
+                  {item.goalId && goal.isPending && (
+                    <Skeleton width="65%" height={34} />
+                  )}
                   {goal.data && (
                     <IconLink
                       to={`/goals/${encodeURIComponent(goal.data.id)}`}
@@ -120,7 +127,10 @@ export default function TaskCardPage() {
             +{task.data.xpReward} XP · +{Math.floor(task.data.xpReward / 2)}{" "}
             монет
           </p>
-          <QueryState query={wallet}>
+          <QueryState
+            query={wallet}
+            loading={<Skeleton width="55%" height={22} />}
+          >
             {({ coins }) => <p>Теперь {coins} монет на счету.</p>}
           </QueryState>
         </Panel>

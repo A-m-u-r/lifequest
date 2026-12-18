@@ -7,6 +7,7 @@ import { Segment } from "@repo/ui/molecules/segment";
 import { subscriptionService } from "@/shared/api";
 import { useToast } from "@/shared/lib/contexts/toasts-context";
 import { safeDestination } from "@/shared/lib/navigation";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import {
   IconLink,
@@ -57,7 +58,17 @@ export default function ProPaywallPage() {
           </div>
         ))}
       </Panel>
-      <QueryState query={plans}>
+      <QueryState
+        query={plans}
+        loading={
+          <Panel>
+            <Skeleton width={116} height={26} />
+            <Skeleton height={44} />
+            <Skeleton width="55%" height={20} />
+            <Skeleton width="55%" height={44} />
+          </Panel>
+        }
+      >
         {(items) => (
           <Panel>
             <h2>Тарифы</h2>

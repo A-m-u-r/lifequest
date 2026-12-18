@@ -16,7 +16,8 @@ import {
 } from "@/features/onboarding-draft";
 import { destinationLink } from "@/shared/lib/navigation";
 import type { THeroId } from "@/shared/api";
-import { QueryState } from "@/shared/ui/query-state";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import { SkeletonEntry, QueryState } from "@/shared/ui/query-state";
 import { ScreenHeading } from "@/shared/ui/screen";
 import { RewardExample } from "../QuestSuggestions";
 import { OnboardingBack } from "../OnboardingBack";
@@ -49,7 +50,26 @@ export default function SetupSpheresPage() {
         title="С чего начнём сегодня?"
         description="Отметь сферы и добавь готовые дела — или начни без них."
       />
-      <QueryState query={catalog}>
+      <QueryState
+        query={catalog}
+        loading={
+          <>
+            <div
+              className={css.chips}
+              role="status"
+              aria-label="Загружаем сферы"
+            >
+              {[96, 114, 86, 130, 100, 88].map((width) => (
+                <Skeleton key={width} width={width} height={38} border="99px" />
+              ))}
+            </div>
+            <RewardExample />
+            <footer className={css.footer}>
+              <Skeleton height={48} />
+            </footer>
+          </>
+        }
+      >
         {(spheres) => {
           const available = spheres
             .filter(({ id }) => selected.includes(id))
@@ -83,6 +103,9 @@ export default function SetupSpheresPage() {
                 ))}
               </div>
               {!spheres.length && <p role="status">Сферы пока недоступны.</p>}
+              {available.length > 0 && templates.isPending && (
+                <SkeletonEntry rows={2} label="Загружаем квесты…" />
+              )}
               {suggestions && suggestions.length > 0 && (
                 <Block radius="xl" className={css.list}>
                   <h2>Рекомендуемые первые квесты</h2>
@@ -111,7 +134,7 @@ export default function SetupSpheresPage() {
               )}
               <RewardExample />
               <footer className={css.footer}>
-                <QueryState query={session}>
+                <QueryState query={session} loading={<Skeleton height={48} />}>
                   {(user) => (
                     <Button
                       variant="success"
@@ -125,9 +148,7 @@ export default function SetupSpheresPage() {
                         const sphereIds = available;
                         saveOnboardingDraft("spheres", sphereIds);
                         if (!user) {
-                          navigate(
-                            destinationLink("/register", redirect),
-                          );
+                          navigate(destinationLink("/register", redirect));
                           return;
                         }
                         finish.mutate(
@@ -138,10 +159,9 @@ export default function SetupSpheresPage() {
                           },
                           {
                             onSuccess: () => {
-                              navigate(
-                                destinationLink("/today", redirect),
-                                { replace: true },
-                              );
+                              navigate(destinationLink("/today", redirect), {
+                                replace: true,
+                              });
                             },
                           },
                         );

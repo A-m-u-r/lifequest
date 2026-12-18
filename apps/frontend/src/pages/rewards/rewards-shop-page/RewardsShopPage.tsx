@@ -8,7 +8,11 @@ import type { Reward } from "@/entities/reward";
 import { walletQuery } from "@/entities/wallet";
 import { ClaimReward } from "@/features/claim-reward";
 import { AddRewardButton } from "@/features/reward-editor";
-import { QueryState, SkeletonRewardCard } from "@/shared/ui/query-state";
+import {
+  RewardProgressSkeleton,
+  QueryState,
+  SkeletonRewardCard,
+} from "@/shared/ui/query-state";
 import { Panel, Screen, ScreenHeading, screenCss } from "@/shared/ui/screen";
 import css from "./RewardsShopPage.module.css";
 
@@ -78,7 +82,7 @@ export default function RewardsShopPage() {
       {pinned && (
         <Panel tone="gold" testId="rewards-pinned-progress">
           <h2>Главная награда недели</h2>
-          <QueryState query={wallet}>
+          <QueryState query={wallet} loading={<RewardProgressSkeleton />}>
             {({ coins }) => {
               const percent = Math.min(100, (coins / pinned.cost) * 100);
               return (
@@ -147,8 +151,10 @@ export default function RewardsShopPage() {
           )
         }
       </QueryState>
-      {!pinned && (wallet.isError || wallet.isPending) && (
-        <QueryState query={wallet}>{() => null}</QueryState>
+      {!pinned && wallet.isError && (
+        <QueryState query={wallet} loading={null}>
+          {() => null}
+        </QueryState>
       )}
     </Screen>
   );

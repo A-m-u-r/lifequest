@@ -23,7 +23,7 @@ interface Props {
   items: Task[];
   /** Отметка выполнения; без неё строка целиком ведёт на карточку дела. */
   toggle?: (task: Task) => void;
-  pending?: boolean;
+  pendingIds?: readonly string[];
   /** Превью в ежедневном дашборде: компактные строки без даты и стрелки. */
   daily?: boolean;
   /** Полный список: показывать дату и вести на карточку в контексте списка. */
@@ -40,7 +40,7 @@ interface Props {
 export default function TaskList({
   items,
   toggle,
-  pending,
+  pendingIds,
   daily,
   showDates,
   cardReturnTo = "/today",
@@ -83,7 +83,7 @@ export default function TaskList({
                 data-testid={`today-task-toggle-${task.id}`}
                 checked={task.done}
                 onChange={() => toggle(task)}
-                disabled={pending}
+                isPending={pendingIds?.includes(task.id)}
                 aria-label={task.title}
               />
             ) : null}

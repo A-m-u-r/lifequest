@@ -1,17 +1,8 @@
 .loader {
-  position: fixed;
-  inset: 0;
+  width: min(100%, 540px);
+  margin-inline: auto;
+  padding: 22px var(--sp-4) var(--sp-4);
   display: grid;
-  grid-template-rows: 1fr auto 1fr;
-  justify-items: center;
-  color: var(--text-secondary);
-}
-
-.loader > :first-child {
-  grid-row: 2;
-}
-
-.loader > :last-child {
-  grid-row: 3;
-  margin-top: var(--sp-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
 }

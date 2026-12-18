@@ -17,7 +17,11 @@ import {
   useToggleTaskDone,
 } from "@/features/toggle-task-done";
 import { displayDate, localDate, weekday } from "@/shared/lib/calendar";
-import { QueryState } from "@/shared/ui/query-state";
+import {
+  DetailSkeleton,
+  SkeletonEntry,
+  QueryState,
+} from "@/shared/ui/query-state";
 import {
   IconLink,
   Panel,
@@ -41,7 +45,7 @@ export default function GoalDetailsPage() {
       <IconLink to="/goals" icon="arrow-left">
         Все цели
       </IconLink>
-      <QueryState query={goal}>
+      <QueryState query={goal} loading={<DetailSkeleton kind="goal" />}>
         {(current) => (
           <>
             <ScreenHeading
@@ -130,7 +134,10 @@ export default function GoalDetailsPage() {
                 заниматься по будням. В выбранные дни они появятся в разделе
                 «Сегодня».
               </p>
-              <QueryState query={habits}>
+              <QueryState
+                query={habits}
+                loading={<SkeletonEntry rows={2} label="Загружаем привычки…" />}
+              >
                 {(items) => {
                   const linked = items.filter(
                     (item) => item.goalId === current.id,
@@ -154,7 +161,9 @@ export default function GoalDetailsPage() {
                               {due ? (
                                 <Checkbox
                                   checked={habit.done}
-                                  disabled={completion.pending}
+                                  isPending={completion.pendingIds.includes(
+                                    habit.id,
+                                  )}
                                   onChange={() => completion.toggle(habit)}
                                 >
                                   {habit.title}

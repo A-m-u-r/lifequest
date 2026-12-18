@@ -15,7 +15,8 @@ import {
   ProfileName,
   NotificationsSettings,
 } from "@/features/account-settings";
-import { QueryState } from "@/shared/ui/query-state";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import { SettingsSkeleton, QueryState } from "@/shared/ui/query-state";
 import { IconLink, Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
 
 /** Публичные настройки и защищённые подразделы аккаунта. */
@@ -30,7 +31,7 @@ export default function SettingsPage() {
           Настройки
         </IconLink>
         <ScreenHeading title="Аккаунт" />
-        <QueryState query={session}>
+        <QueryState query={session} loading={<SettingsSkeleton />}>
           {(user) => user && <AccountSettings user={user} />}
         </QueryState>
       </Screen>
@@ -49,7 +50,7 @@ export default function SettingsPage() {
     );
   if (pathname === "/settings/subscription")
     return (
-      <QueryState query={session}>
+      <QueryState query={session} loading={<SettingsSkeleton />}>
         {(user) =>
           user && <SubscriptionSettings pro={user.role === "USER_PRO"} />
         }
@@ -58,7 +59,7 @@ export default function SettingsPage() {
   return (
     <div className={css.page}>
       <ScreenHeading title="Настройки" />
-      <QueryState query={session}>
+      <QueryState query={session} loading={<SettingsSkeleton />}>
         {(user) => {
           const pro = user?.role === "USER_PRO";
           const active = user?.onboardingCompleted;
@@ -176,7 +177,18 @@ export default function SettingsPage() {
 function ActiveHero() {
   const hero = useQuery(heroQuery);
   return (
-    <QueryState query={hero}>
+    <QueryState
+      query={hero}
+      loading={
+        <div className={css.row}>
+          <div>
+            <Skeleton width={140} height={18} />
+            <Skeleton width="100%" height={32} />
+          </div>
+          <Skeleton width="35%" height={22} />
+        </div>
+      }
+    >
       {({ id, name, level }) => (
         <div className={css.row}>
           <div>

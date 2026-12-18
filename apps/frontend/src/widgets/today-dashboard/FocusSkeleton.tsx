@@ -1,0 +1,35 @@
+import { ProgressCircle } from "@repo/ui/atoms/progress-circle";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import css from "./Focus.module.css";
+
+export const focusRing = { size: 196, strokeWidth: 11 };
+
+export function FocusCompanionSkeleton() {
+  return <Skeleton width="100%" height="100%" border="50%" />;
+}
+
+export function FocusSkeleton() {
+  return (
+    <section
+      className={css.focus}
+      role="status"
+      aria-label="Загружаем фокус-сессию"
+    >
+      <Skeleton
+        width="min(100%, 214px)"
+        height="calc(14px * var(--leading-body) + 12px)"
+        border="99px"
+      />
+      <Skeleton width="65%" height="calc(clamp(23px, 5.6vw, 30px) * 1.2)" />
+      <Skeleton width="min(100%, 280px)" height="22.5px" />
+      <ProgressCircle {...focusRing} value={0} aria-hidden="true">
+        <div className={css.mascot}>
+          <FocusCompanionSkeleton />
+        </div>
+      </ProgressCircle>
+      <Skeleton className={css.clock} width="5ch" height="1lh" />
+      <Skeleton width="100%" height={52} border="99px" />
+      <Skeleton width="152px" height="calc(var(--sp-5) + var(--sp-1))" />
+    </section>
+  );
+}

@@ -13,7 +13,7 @@ import { aiService } from "@/shared/api";
 import type { AiGoalPlan, Goal, GoalInput } from "@/shared/api";
 import { localDate } from "@/shared/lib/calendar";
 import { errorMessage } from "@/shared/lib/mutations";
-import { QueryState } from "@/shared/ui/query-state";
+import { FieldSkeleton, QueryState } from "@/shared/ui/query-state";
 import { screenCss as css } from "@/shared/ui/screen";
 import {
   useAddStep,
@@ -182,7 +182,7 @@ export function GoalForm({
         })}
       />
       {(initial || manual) && (
-        <QueryState query={spheres}>
+        <QueryState query={spheres} loading={<FieldSkeleton />}>
           {(items) => (
             <Select
               label="Сфера жизни"

@@ -1,20 +1,12 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { memo, useEffect, useState } from "react";
 import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressCircle } from "@repo/ui/atoms/progress-circle";
 import { portraits } from "@/entities/mascot";
-import type { Hero } from "@/entities/hero";
+import { HeroModel, type Hero } from "@/entities/hero";
 import type { Task } from "@/entities/task";
+import { FocusCompanionSkeleton, focusRing } from "./FocusSkeleton";
 import css from "./Focus.module.css";
-
-const FocusScene = lazy(() => import("./FocusScene"));
 
 export interface FocusSession {
   userId: string;
@@ -24,33 +16,26 @@ export interface FocusSession {
   duration: number;
 }
 
-// Таймер остаётся доступен при ошибке загрузки GLB или WebGL.
-class Companion extends Component<{ hero: Hero; finished: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render(): ReactNode {
-    const {
-      hero: { id, name },
-      finished,
-    } = this.props;
-    const poster = (
-      <img className={css.poster} src={portraits[id].src} alt={name} />
-    );
-    if (
-      this.state.failed ||
-      typeof WebGL2RenderingContext === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return poster;
-    return (
-      <Suspense fallback={poster}>
-        <FocusScene id={id} finished={finished} poster={poster} />
-      </Suspense>
-    );
-  }
-}
+const Companion = memo(function Companion({
+  hero,
+  finished,
+}: {
+  hero: Hero;
+  finished: boolean;
+}) {
+  const fallback = (
+    <img className={css.poster} src={portraits[hero.id].src} alt={hero.name} />
+  );
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return fallback;
+  return (
+    <HeroModel
+      id={hero.id}
+      focus={finished ? "finished" : "reading"}
+      compact={{ loading: <FocusCompanionSkeleton />, fallback }}
+    />
+  );
+});
 
 function useCountdown(endAt: number) {
   const [remaining, setRemaining] = useState(() =>
@@ -111,8 +96,7 @@ export function FocusTimer({
       </p>
       <ProgressCircle
         value={finished ? 100 : (100 * seconds) / session.duration}
-        size={196}
-        strokeWidth={11}
+        {...focusRing}
         aria-label="Осталось времени"
         aria-valuetext={clock}
       >

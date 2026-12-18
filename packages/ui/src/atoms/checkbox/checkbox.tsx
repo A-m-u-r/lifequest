@@ -12,6 +12,8 @@ export interface CheckboxProps extends Omit<
   children?: ReactNode;
   color?: CheckboxColor;
   indeterminate?: boolean;
+  /** Блокирует повторное нажатие при сохранении, сохраняя цвет отметки. */
+  isPending?: boolean;
   onChange?: (checked: boolean, event: ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -22,6 +24,7 @@ export function Checkbox({
   onChange,
   children,
   disabled = false,
+  isPending = false,
   className,
   ref,
   ...rest
@@ -45,7 +48,8 @@ export function Checkbox({
         type="checkbox"
         className={css.ui_check__input}
         checked={checked}
-        disabled={disabled}
+        disabled={disabled || isPending}
+        aria-busy={isPending || rest["aria-busy"]}
         aria-checked={indeterminate ? "mixed" : undefined}
         onChange={(event) => {
           onChange?.(event.currentTarget.checked, event);

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
-import { HeroStage } from "@/entities/hero";
+import { PageSkeleton } from "./PageSkeleton";
+import { FocusSkeleton } from "@/widgets/today-dashboard/FocusSkeleton";
 import { TabSkeleton } from "./TabSkeleton";
 import { Link, Outlet, useLocation, useMatch } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
@@ -35,15 +36,20 @@ export function AppLayout() {
         </div>
       </header>
       <main id="main-content" className={css.content} tabIndex={-1}>
-        {tab ? (
-          <HeroStage>
-            <Suspense key={pathname} fallback={<TabSkeleton path={pathname} />}>
-              <Outlet />
-            </Suspense>
-          </HeroStage>
-        ) : (
+        <Suspense
+          key={focus ? "focus" : pathname}
+          fallback={
+            tab ? (
+              <TabSkeleton path={pathname} />
+            ) : focus ? (
+              <FocusSkeleton />
+            ) : (
+              <PageSkeleton path={pathname} />
+            )
+          }
+        >
           <Outlet />
-        )}
+        </Suspense>
       </main>
       {!focus && (
         <footer className={css.footer}>

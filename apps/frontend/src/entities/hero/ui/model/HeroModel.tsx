@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { Spinner } from "@repo/ui/atoms/spinner";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { portraits } from "@/entities/mascot";
 import type { THeroId } from "@/shared/api";
 import css from "./HeroModel.module.css";
@@ -25,14 +25,16 @@ const names: Record<THeroId, string> = {
 
 type ModelProps = {
   id: THeroId;
-  poster?: ReactNode;
+  compact?: { loading: ReactNode; fallback: ReactNode };
   blocked?: boolean;
   tired?: boolean;
+  focus?: "reading" | "finished";
 };
 
 type Stage = {
   container: HTMLDivElement;
   update: (props: ModelProps) => void;
+  pause: () => void;
 };
 const StageContext = createContext<Stage | null>(null);
 
@@ -43,7 +45,12 @@ export function HeroStage({ children }: { children: ReactNode }) {
   const [stage] = useState<Stage>(() => {
     const container = document.createElement("div");
     container.style.display = "contents";
-    return { container, update };
+    return {
+      container,
+      update,
+      pause: () =>
+        update((current) => current && { ...current, blocked: true }),
+    };
   });
   return (
     <StageContext.Provider value={stage}>
@@ -57,7 +64,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
   );
 }
 
-export function HeroModel({ id, poster, blocked, tired }: ModelProps) {
+export function HeroModel({ id, compact, blocked, tired, focus }: ModelProps) {
   const stage = useContext(StageContext);
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -65,15 +72,21 @@ export function HeroModel({ id, poster, blocked, tired }: ModelProps) {
     slot.current.appendChild(stage.container);
     return () => {
       stage.container.remove();
-      stage.update({ id, blocked: true });
+      stage.pause();
     };
-  }, [stage, id]);
+  }, [stage]);
   useLayoutEffect(() => {
-    stage?.update({ id, poster, blocked, tired });
-  }, [stage, id, poster, blocked, tired]);
+    stage?.update({ id, compact, blocked, tired, focus });
+  }, [stage, id, compact, blocked, tired, focus]);
   if (!stage)
     return (
-      <ModelBoundary id={id} poster={poster} blocked={blocked} tired={tired} />
+      <ModelBoundary
+        id={id}
+        compact={compact}
+        blocked={blocked}
+        focus={focus}
+        tired={tired}
+      />
     );
   return <div ref={slot} style={{ display: "contents" }} />;
 }
@@ -84,10 +97,10 @@ class ModelBoundary extends Component<ModelProps> {
     return { failed: true };
   }
   render() {
-    const { id, poster, blocked, tired } = this.props;
+    const { id, compact, blocked, tired, focus } = this.props;
     if (this.state.failed)
       return (
-        poster ?? (
+        compact?.fallback ?? (
           <div className={css.preview}>
             <img src={portraits[id].src} alt={names[id]} />
             3D-просмотр недоступен
@@ -97,14 +110,20 @@ class ModelBoundary extends Component<ModelProps> {
     return (
       <Suspense
         fallback={
-          poster ?? (
-            <div className={css.preview}>
-              <Spinner label="Загрузка 3D-модели" />
+          compact?.loading ?? (
+            <div role="status" aria-label="Загрузка 3D-модели">
+              <Skeleton className={css.modelFrame} border="var(--radius-lg)" />
             </div>
           )
         }
       >
-        <Viewer tired={tired} id={id} poster={poster} blocked={blocked} />
+        <Viewer
+          focus={focus}
+          tired={tired}
+          id={id}
+          poster={compact?.loading}
+          blocked={blocked}
+        />
       </Suspense>
     );
   }

@@ -11,6 +11,7 @@ import type { Streak } from "@/entities/streak";
 import { weekdays } from "@/entities/task";
 import { displayDate, localDate, weekday } from "@/shared/lib/calendar";
 import { ActionDialog } from "@/shared/ui/action-dialog";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import { Panel, screenCss as css } from "@/shared/ui/screen";
 import {
@@ -82,7 +83,27 @@ export function StreakActions() {
           </span>
         )}
       </div>
-      <QueryState query={query}>
+      <QueryState
+        query={query}
+        loading={
+          <>
+            <Skeleton width="55%" height={21} />
+            <div
+              className={styles.days}
+              role="status"
+              aria-label="Загружаем ритм недели"
+            >
+              {Array.from({ length: 7 }, (_, i) => (
+                <Skeleton key={i} height={62} />
+              ))}
+            </div>
+            <div className={styles.actions}>
+              <Skeleton width="47%" height={36} />
+              <Skeleton width="47%" height={36} />
+            </div>
+          </>
+        }
+      >
         {(streak) => (
           <>
             <p className={styles.freezes}>

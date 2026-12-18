@@ -1,7 +1,9 @@
+import { memo } from "react";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { HeroModel, type Hero } from "@/entities/hero";
 import { portraits } from "@/entities/mascot";
+import { CompanionSkeleton } from "./TodaySkeleton";
 import css from "./TodayDashboard.module.css";
 
 const reactions = {
@@ -12,7 +14,13 @@ const reactions = {
   sleep: "moon",
 };
 
-export function DailyHero({ hero, blocked }: { hero: Hero; blocked: boolean }) {
+export const DailyHero = memo(function DailyHero({
+  hero,
+  blocked,
+}: {
+  hero: Hero;
+  blocked: boolean;
+}) {
   const percent =
     hero.xpToNext > 0
       ? Math.min(100, Math.round((hero.xp * 100) / hero.xpToNext))
@@ -30,13 +38,16 @@ export function DailyHero({ hero, blocked }: { hero: Hero; blocked: boolean }) {
           key={hero.id}
           id={hero.id}
           blocked={blocked}
-          poster={
-            <img
-              className={css.companionImage}
-              src={portraits[hero.id].src}
-              alt={`Спутник ${hero.name}`}
-            />
-          }
+          compact={{
+            loading: <CompanionSkeleton />,
+            fallback: (
+              <img
+                className={css.companionImage}
+                src={portraits[hero.id].src}
+                alt={`Спутник ${hero.name}`}
+              />
+            ),
+          }}
         />
         {reactions[hero.state] && (
           <span className={css.reaction}>
@@ -63,4 +74,4 @@ export function DailyHero({ hero, blocked }: { hero: Hero; blocked: boolean }) {
       </div>
     </div>
   );
-}
+});

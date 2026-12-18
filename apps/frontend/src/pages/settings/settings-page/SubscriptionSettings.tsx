@@ -8,6 +8,7 @@ import { Icon } from "@repo/ui/atoms/icon";
 import { RadioCards } from "@repo/ui/atoms/radio-card";
 import { subscriptionService, type Plan } from "@/shared/api";
 import { useToast } from "@/shared/lib/contexts/toasts-context";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import css from "./SubscriptionSettings.module.css";
 
@@ -55,7 +56,20 @@ export function SubscriptionSettings({ pro }: { pro: boolean }) {
           Управление подпиской появится позже.
         </Block>
       ) : (
-        <QueryState query={plans}>
+        <QueryState
+          query={plans}
+          loading={
+            <>
+              <div className={css.plans}>
+                {[0, 1].map((i) => (
+                  <Skeleton key={i} height={108} />
+                ))}
+              </div>
+              <Skeleton height={68} />
+              <Skeleton height={44} />
+            </>
+          }
+        >
           {(items) =>
             items.length ? (
               <Offer plans={items} />

@@ -86,3 +86,7 @@
     width: 128px;
   }
 }
+
+.card:has([data-skeleton]) {
+  box-shadow: none;
+}

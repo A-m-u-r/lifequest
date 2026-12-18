@@ -1,7 +1,7 @@
-import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TodayDashboard } from "@/widgets/today-dashboard";
-import type { User } from "@/shared/api";
+import { tasksService, type User } from "@/shared/api";
 import {
   createAccount,
   readStore,
@@ -147,4 +147,75 @@ describe("TodayDashboard (S01 по roadmap)", () => {
       await screen.findByRole("checkbox", { name: "Разминка" }),
     ).toBeChecked();
   });
+});
+
+it("сохраняет остальные галочки при отметке, отмене и ошибке в очереди", async () => {
+  const store = readStore();
+  const account = store.accounts[0];
+  for (const id of ["second", "third", "fourth"]) {
+    account.tasks.push({
+      id,
+      title: id,
+      kind: "quest",
+      date: localDate(),
+      difficulty: "easy",
+    });
+    account.ledger[`task:${id}`] = { date: localDate(), xp: 20, coins: 10 };
+  }
+  saveStore(store);
+  let rejectFirst!: (error: Error) => void;
+  let saveSecond!: () => void;
+  const done = tasksService.done;
+  const request = vi
+    .spyOn(tasksService, "done")
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectFirst = reject;
+        }),
+    )
+    .mockImplementationOnce(async (...args) => {
+      await new Promise<void>((resolve) => {
+        saveSecond = resolve;
+      });
+      return done(...args);
+    });
+  try {
+    renderWithProviders(<TodayDashboard />);
+    const first = await screen.findByRole("checkbox", { name: "Разминка" });
+    const second = screen.getByRole("checkbox", { name: "second" });
+    const untouched = ["third", "fourth"].map((name) =>
+      screen.getByRole("checkbox", { name }),
+    );
+    const checkOthers = () => {
+      for (const box of untouched) {
+        expect(box).toBeInTheDocument();
+        expect(box).toBeEnabled();
+        expect(box).toBeChecked();
+      }
+    };
+    fireEvent.click(first);
+    await waitFor(() => expect(first).toBeChecked());
+    expect(first).toBeDisabled();
+    expect(second).toBeEnabled();
+    checkOthers();
+    fireEvent.click(second);
+    await waitFor(() => expect(second).not.toBeChecked());
+    expect(screen.getByText("3 из 4")).toBeVisible();
+    expect(request).toHaveBeenCalledTimes(1);
+    checkOthers();
+    rejectFirst(new Error("offline"));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(first).not.toBeChecked());
+    expect(second).not.toBeChecked();
+    expect(second).toBeDisabled();
+    expect(screen.getByText("2 из 4")).toBeVisible();
+    checkOthers();
+    saveSecond();
+    await waitFor(() => expect(second).toBeEnabled());
+    expect(second).not.toBeChecked();
+    checkOthers();
+  } finally {
+    request.mockRestore();
+  }
 });

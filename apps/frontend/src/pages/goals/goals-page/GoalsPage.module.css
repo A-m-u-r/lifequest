@@ -172,3 +172,7 @@
     padding: var(--sp-3);
   }
 }
+
+.goal:has([data-skeleton]) {
+  box-shadow: none;
+}

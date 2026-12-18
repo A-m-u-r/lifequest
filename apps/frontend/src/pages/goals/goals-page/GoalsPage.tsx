@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { Chip } from "@repo/ui/atoms/chip";
@@ -33,10 +34,12 @@ function daysLeft(deadline: string) {
 
 function GoalCard({
   goal,
+  sphereLoading,
   sphereName,
   sphereIcon,
 }: {
   goal: Goal;
+  sphereLoading: boolean;
   sphereName?: string;
   sphereIcon?: string;
 }) {
@@ -45,10 +48,14 @@ function GoalCard({
   return (
     <Link to={`/goals/${encodeURIComponent(goal.id)}`} className={css.goal}>
       <div className={css.head}>
-        <span className={css.sphere}>
-          {sphereIcon && <Icon name={sphereIcon} size={16} />}
-          {sphereName ?? "Без сферы"}
-        </span>
+        {sphereLoading ? (
+          <Skeleton width="32%" height={16} />
+        ) : (
+          <span className={css.sphere}>
+            {sphereIcon && <Icon name={sphereIcon} size={16} />}
+            {sphereName ?? "Без сферы"}
+          </span>
+        )}
         {goal.progress >= 100 ? (
           <Chip kind="status" status="completed">
             Цель взята
@@ -129,6 +136,7 @@ export default function GoalsPage() {
                   <GoalCard
                     key={goal.id}
                     goal={goal}
+                    sphereLoading={Boolean(goal.sphereId) && spheres.isPending}
                     sphereName={sphere?.name}
                     sphereIcon={sphere?.icon}
                   />

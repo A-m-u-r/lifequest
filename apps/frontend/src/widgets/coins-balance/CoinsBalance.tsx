@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Button } from "@repo/ui/atoms/button";
 import { walletQuery } from "@/entities/wallet";
@@ -20,7 +21,7 @@ export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
       </Button>
     );
   return (
-    <span
+    <div
       data-testid="app-coins-balance"
       className={css.balance}
       aria-label={
@@ -30,7 +31,9 @@ export default function CoinsBalance({ golden = false }: { golden?: boolean }) {
       }
     >
       <Icon name={golden ? "lq-coin" : "coins"} size={golden ? 22 : 18} />
-      {wallet.data?.coins.toLocaleString("ru-RU") ?? "…"}
-    </span>
+      {wallet.data?.coins.toLocaleString("ru-RU") ?? (
+        <Skeleton width="3ch" height="1em" />
+      )}
+    </div>
   );
 }

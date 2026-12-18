@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useState } from "react";
 import { useSession } from "@/entities/auth";
 import { useToast } from "@/shared/lib/contexts/toasts-context";
+import { FocusSkeleton } from "./FocusSkeleton";
 import { FocusSetup } from "./FocusSetup";
 import { FocusTimer, type FocusSession } from "./FocusTimer";
 import { Button } from "@repo/ui/atoms/button";
@@ -19,7 +20,7 @@ import {
 } from "@/features/toggle-task-done";
 import { SoftReturn } from "@/features/streak-actions";
 import { localDate } from "@/shared/lib/calendar";
-import { QueryState, SkeletonEntry } from "@/shared/ui/query-state";
+import { RewardProgressSkeleton, QueryState } from "@/shared/ui/query-state";
 import { DailyHero } from "./DailyHero";
 import { DailyHeroSkeleton, DailyTasksSkeleton } from "./TodaySkeleton";
 import css from "./TodayDashboard.module.css";
@@ -50,13 +51,13 @@ export default function TodayDashboard() {
     const exit = () => navigate("/today", { replace: true });
     return (
       <>
-        <QueryState query={today} loading={<SkeletonEntry />}>
+        <QueryState query={today} loading={<FocusSkeleton />}>
           {({ items }) => {
             const task = items.find((item) => item.id === active.taskId);
             if (!task || (task.done && !completion.pending))
               return <Navigate replace to="/today" />;
             return (
-              <QueryState query={hero} loading={<DailyHeroSkeleton />}>
+              <QueryState query={hero} loading={<FocusSkeleton />}>
                 {(current) => (
                   <FocusTimer
                     session={active}
@@ -126,7 +127,7 @@ export default function TodayDashboard() {
                 daily
                 items={items}
                 toggle={completion.toggle}
-                pending={completion.pending}
+                pendingIds={completion.pendingIds}
                 emptyTitle="Пока нет дел на сегодня"
                 emptyText="Запланируй дело на сегодня. Привычки появятся здесь в выбранные дни."
                 emptyAction={
@@ -167,14 +168,21 @@ export default function TodayDashboard() {
             <TaskList
               items={earlier}
               toggle={completion.toggle}
-              pending={completion.pending}
+              pendingIds={completion.pendingIds}
               showDates
               cardReturnTo="/today"
             />
           </section>
         )}
         {reward && (
-          <QueryState query={wallet}>
+          <QueryState
+            query={wallet}
+            loading={
+              <div className={css.reward}>
+                <RewardProgressSkeleton />
+              </div>
+            }
+          >
             {({ coins }) => {
               const percent =
                 reward.cost > 0

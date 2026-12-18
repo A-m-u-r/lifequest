@@ -13,6 +13,7 @@ import {
 } from "@/features/onboarding-draft";
 import { useSelectHero } from "@/features/select-hero";
 import { destinationLink, returnDestination } from "@/shared/lib/navigation";
+import { HeroCatalogSkeleton } from "./HeroCatalogSkeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import { OnboardingBack } from "../OnboardingBack";
 import css from "./SelectHeroPage.module.css";
@@ -47,7 +48,7 @@ export default function SelectHeroPage() {
               : "У каждого спутника свой характер. Прогресс общий."}
           </p>
         </div>
-        <QueryState query={catalog}>
+        <QueryState query={catalog} loading={<HeroCatalogSkeleton />}>
           {(catalog) => {
             const heroes = catalog.filter(({ id }) =>
               Object.hasOwn(portraits, id),

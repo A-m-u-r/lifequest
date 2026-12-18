@@ -1,3 +1,5 @@
+import { AppRouter } from "@/app/app-router";
+import { createAccount, saveStore } from "@/shared/api/__mocks__/store";
 import { useEffect } from "react";
 import {
   act,
@@ -5,15 +7,17 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import type { SceneProps } from "@repo/ui/organisms/scene";
 import { expect, it, vi } from "vitest";
 import { rememberReaction, takeReaction } from "@/entities/hero";
 import HeroViewer from "@/entities/hero/ui/model/HeroViewer";
-import { createTestQueryClient, Providers } from "./utils";
+import { createTestQueryClient, Providers, renderWithoutRouter } from "./utils";
 
 vi.mock("@repo/ui/organisms/scene", () => ({
   Scene: ({
+    style,
     onModelReady,
     animation,
     blendSeconds,
@@ -35,11 +39,14 @@ vi.mock("@repo/ui/organisms/scene", () => ({
         "2. IdleBlink (Моргание)",
         "5. TaskSuccess (Дело)",
         "11. BuySuccess (Обмен)",
+        "8. FocusMode (Чтение)",
+        "9. FocusComplete (Готово)",
       ]);
     }, [onModelReady]);
     return (
       <button
         data-testid="clip"
+        style={style}
         data-angle={modelRotation?.[1]}
         data-blend={blendSeconds}
         data-still={poseOnly}
@@ -226,4 +233,87 @@ it("в состоянии усталости зацикливает вздохи
   expect(clip).toHaveAttribute("data-loop", "true");
   rerender(view(false));
   expect(clip).toHaveTextContent("Idle (");
+});
+
+it("на Сегодня открывает всю модель одновременно с удалением заглушки", async () => {
+  render(
+    <Providers client={createTestQueryClient()}>
+      <HeroViewer id="NOIR" poster={<span>Заглушка</span>} />
+    </Providers>,
+  );
+  const scene = screen.getByTestId("clip");
+  expect(screen.getByText("Заглушка")).toBeVisible();
+  expect(scene).not.toBeVisible();
+  await waitFor(() => expect(scene).toBeVisible());
+  expect(screen.queryByText("Заглушка")).toBeNull();
+});
+
+it("сохраняет сцену и поворот при переходах в дела, привычки и настройки", async () => {
+  const account = createAccount(
+    {
+      id: "a",
+      email: "a@example.test",
+      name: "Анна",
+      role: "USER_FREE",
+      heroId: "NOIR",
+      onboardingCompleted: true,
+    },
+    "",
+    "",
+  );
+  saveStore({ session: account.user.id, accounts: [account] });
+  window.history.replaceState({}, "", "/today");
+  vi.stubGlobal("WebGL2RenderingContext", class {});
+  try {
+    renderWithoutRouter(<AppRouter />);
+    const scene = await screen.findByTestId("clip", {}, { timeout: 4000 });
+    fireEvent.keyDown(
+      await screen.findByRole("button", { name: "Погладить спутника" }),
+      { key: "ArrowRight" },
+    );
+    const angle = scene.dataset.angle;
+    expect(Number(angle)).toBeGreaterThan(0);
+    for (const name of ["Все дела", "Привычки", "Настройки"]) {
+      fireEvent.click(screen.getByRole("link", { name }));
+      await waitFor(() => expect(scene).not.toBeInTheDocument());
+      expect(scene).toBeDisabled();
+      if (name === "Привычки") {
+        expect(window.location.pathname + window.location.search).toBe(
+          "/habits?returnTo=%2Ftoday",
+        );
+        expect(await screen.findByTestId("habits-empty-state")).toBeVisible();
+      }
+      fireEvent.click(
+        within(screen.getByRole("navigation")).getByRole("link", {
+          name: "Сегодня",
+        }),
+      );
+      expect(await screen.findByTestId("clip")).toBe(scene);
+      expect(scene).toBeEnabled();
+      expect(scene.dataset.angle).toBe(angle);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("переключает ту же сцену в режим чтения и один раз завершает фокус", () => {
+  const client = createTestQueryClient();
+  const view = (focus?: "reading" | "finished") => (
+    <Providers client={client}>
+      <HeroViewer id="NOIR" focus={focus} />
+    </Providers>
+  );
+  const { rerender } = render(view());
+  const scene = screen.getByTestId("clip");
+  rerender(view("reading"));
+  expect(scene).toHaveTextContent("FocusMode");
+  expect(screen.queryByText("360°")).toBeNull();
+  rerender(view("finished"));
+  expect(scene).toHaveTextContent("FocusComplete");
+  expect(scene).toHaveAttribute("data-loop", "false");
+  fireEvent.click(scene);
+  expect(scene).toHaveTextContent("Idle (");
+  rerender(view());
+  expect(screen.getByTestId("clip")).toBe(scene);
 });

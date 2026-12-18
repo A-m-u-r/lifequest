@@ -1,11 +1,15 @@
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import css from "./TodayDashboard.module.css";
 
+export function CompanionSkeleton() {
+  return <Skeleton className={css.companionImage} border="50%" />;
+}
+
 export function DailyHeroSkeleton() {
   return (
     <div className={css.stats} role="status" aria-label="Загружаем спутника">
       <div className={css.portrait}>
-        <Skeleton className={css.companionImage} border="50%" />
+        <CompanionSkeleton />
       </div>
       <h2>
         <Skeleton width="min(100%, 112px)" height="1lh" />

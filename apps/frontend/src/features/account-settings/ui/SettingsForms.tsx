@@ -9,7 +9,7 @@ import { useLogout } from "@/features/logout";
 import { settingsService } from "@/shared/api";
 import type { Notifications, User } from "@/shared/api";
 import { ActionDialog } from "@/shared/ui/action-dialog";
-import { QueryState } from "@/shared/ui/query-state";
+import { FormSkeleton, QueryState } from "@/shared/ui/query-state";
 import { Panel, screenCss as css } from "@/shared/ui/screen";
 import {
   useAccountSettings,
@@ -70,7 +70,7 @@ export function NotificationsSettings() {
     queryFn: settingsService.notifications,
   });
   return (
-    <QueryState query={reminders}>
+    <QueryState query={reminders} loading={<FormSkeleton />}>
       {(settings) => <RemindersForm initial={settings} />}
     </QueryState>
   );

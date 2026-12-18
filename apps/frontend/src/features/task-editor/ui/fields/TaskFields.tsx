@@ -10,7 +10,8 @@ import { weekdays } from "@/entities/task";
 import { spheresQuery, templatesQuery } from "@/entities/catalog";
 import { goalsQuery } from "@/entities/goal";
 import type { TaskInput, TaskKind } from "@/shared/api";
-import { QueryState } from "@/shared/ui/query-state";
+import { Skeleton } from "@repo/ui/atoms/skeleton";
+import { FieldSkeleton, QueryState } from "@/shared/ui/query-state";
 import css from "../TaskForm.module.css";
 
 function ScheduleFields({ kind }: { kind: TaskKind }) {
@@ -134,7 +135,10 @@ export function TaskFields({
         })}
       />
       {includeTemplates && kind === "quest" && (
-        <QueryState query={templates}>
+        <QueryState
+          query={templates}
+          loading={<Skeleton width="min(100%, 218px)" height={34} />}
+        >
           {(items) =>
             items.length > 0 && (
               <div className={css.templatesArea}>
@@ -181,6 +185,7 @@ export function TaskFields({
         </QueryState>
       )}
       <ScheduleFields kind={kind} />
+      {kind === "habit" && goals.isPending && <FieldSkeleton />}
       {kind === "habit" && Boolean(goals.data?.length) && (
         <Select
           label="Связать с целью (необязательно)"
@@ -209,7 +214,7 @@ export function TaskFields({
       </p>
       <details className={css.advanced}>
         <summary>Указать сферу вручную</summary>
-        <QueryState query={spheres}>
+        <QueryState query={spheres} loading={<FieldSkeleton />}>
           {(items) => (
             <Select
               label="Сфера жизни"
