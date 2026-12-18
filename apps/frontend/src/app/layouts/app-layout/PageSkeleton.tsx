@@ -1,3 +1,4 @@
+import { PartySkeleton } from "@/pages/party/PartySkeleton";
 import { matchPath } from "react-router";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { workspacePaths as paths } from "@/shared/lib/navigation";
@@ -78,6 +79,15 @@ export function PageSkeleton({ path }: { path: string }) {
           <Skeleton width={160} height={34} />
         </div>
         <SkeletonRewardCard label="Загружаем награды…" />
+      </Screen>
+    );
+  if (path === paths.party)
+    return (
+      <Screen>
+        <Skeleton width={44} height={44} border="50%" />
+        <ScreenHeading title="Друзья и челленджи" underline />
+        <Skeleton height={46} border="99px" />
+        <PartySkeleton />
       </Screen>
     );
   if (path === paths.settings)

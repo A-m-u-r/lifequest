@@ -1,7 +1,9 @@
+import { AsyncForm, SubmitButton, submitValue } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
 import { useEffect, useRef, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider } from "react-hook-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@repo/ui/atoms/button";
+
 import { classNames } from "@repo/ui/libs/class-names";
 import { aiService } from "@/shared/api";
 import type { Goal, Task, TaskInput, TaskKind } from "@/shared/api";
@@ -28,7 +30,7 @@ export function TaskForm({
   initialGoalId?: string;
   initialSphereId?: string;
 }) {
-  const form = useForm<TaskInput>({
+  const form = useLiveForm<TaskInput>({
     defaultValues: {
       title: initial?.title ?? "",
       difficulty: initial?.difficulty ?? "easy",
@@ -75,65 +77,56 @@ export function TaskForm({
       } catch (error) {
         if (request.current?.signal.aborted) return;
         setAiFailed(true);
-        form.setError("root", { message: errorMessage(error) });
+        form.setSubmitError(errorMessage(error));
         return;
       }
     }
-    try {
-      const savedId = await save.mutateAsync({
-        ...values,
-        title,
-        difficulty: estimate?.difficulty ?? values.difficulty,
-        xpReward: estimate?.xpReward ?? values.xpReward,
-        sphereId: values.sphereId || estimate?.sphereId || undefined,
-        goalId: values.kind === "habit" ? values.goalId || null : null,
-        date: values.kind === "quest" ? values.date : undefined,
-        weekdays: values.kind === "habit" ? values.weekdays : undefined,
-      });
-      onSaved(savedId);
-    } catch (error) {
-      form.setError("root", { message: errorMessage(error) });
-    }
+    const savedId = await save.mutateAsync({
+      ...values,
+      title,
+      difficulty: estimate?.difficulty ?? values.difficulty,
+      xpReward: estimate?.xpReward ?? values.xpReward,
+      sphereId: values.sphereId || estimate?.sphereId || undefined,
+      goalId: values.kind === "habit" ? values.goalId || null : null,
+      date: values.kind === "quest" ? values.date : undefined,
+      weekdays: values.kind === "habit" ? values.weekdays : undefined,
+    });
+    onSaved(savedId);
   };
   return (
     <FormProvider {...form}>
-      <form
+      <AsyncForm
+        ready={form.formState.isValid}
+        pending={form.formState.isSubmitting}
         data-dirty={form.formState.isDirty}
         className={classNames(css.form, { [css.compact]: compact })}
         noValidate
-        onSubmit={form.handleSubmit((values) => submit(values, true))}
+        onSubmit={form.submit((values, event) =>
+          submit(values, submitValue(event) !== "basic"),
+        )}
       >
         <TaskFields includeTemplates={!initial} />
-        {form.formState.isSubmitting && needsEstimate && (
+        {form.formState.isSubmitting && !aiFailed && needsEstimate && (
           <p role="status" className={css.hint}>
             ИИ оценивает дело. Это может занять немного времени.
           </p>
         )}
-        {form.formState.errors.root && (
+        {form.submitError && (
           <p role="alert" className={css.error}>
-            {form.formState.errors.root.message}
+            {form.submitError}
           </p>
         )}
-        <Button
-          type="submit"
-          fullWidth
-          isPending={form.formState.isSubmitting}
-          data-testid="task-submit"
-        >
+        <SubmitButton fullWidth data-testid="task-submit">
           {initial ? "Сохранить" : "Добавить"}
-        </Button>
+        </SubmitButton>
         {aiFailed && (
-          <Button
-            variant="secondary"
-            disabled={form.formState.isSubmitting}
-            onClick={form.handleSubmit((values) => submit(values, false))}
-          >
+          <SubmitButton variant="secondary" value="basic">
             {initial
               ? "Сохранить с прежней оценкой"
               : "Добавить с базовой наградой 20 XP"}
-          </Button>
+          </SubmitButton>
         )}
-      </form>
+      </AsyncForm>
     </FormProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { emailPattern } from "@/shared/lib/email";
 import { Controller, useFormContext } from "react-hook-form";
 import { Input } from "@repo/ui/atoms/input";
 import type { LoginPayload } from "../../model/useLogin";
@@ -15,7 +16,7 @@ export function Email() {
       rules={{
         required: "Электронная почта обязательна",
         pattern: {
-          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+          value: emailPattern,
           message: "Некорректная электронная почта",
         },
       }}

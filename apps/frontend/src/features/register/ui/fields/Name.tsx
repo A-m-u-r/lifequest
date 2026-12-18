@@ -12,12 +12,16 @@ export function Name() {
     <Controller
       name="name"
       control={control}
-      rules={{ required: "Укажите имя героя" }}
+      rules={{
+        validate: (value) =>
+          value.trim().length >= 2 || "Введите минимум 2 символа.",
+      }}
       render={({ field }) => (
         <Input
           data-testid="auth-name-input"
           label="Имя героя (профиль)"
           required
+          maxLength={60}
           placeholder="Лена Прокачка"
           fullWidth
           state={errors.name ? "error" : "default"}

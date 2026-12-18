@@ -38,7 +38,14 @@ describe("TaskForm (react-hook-form валидация)", () => {
     const onSaved = vi.fn();
     renderWithProviders(<TaskForm onSaved={onSaved} />);
 
-    await userEvent.click(screen.getByRole("button", { name: "Добавить" }));
+    const submit = screen.getByRole("button", { name: "Добавить" });
+    expect(submit).toBeDisabled();
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /Название/ }),
+      "   ",
+    );
+    expect(submit).toBeDisabled();
+    await userEvent.click(submit);
 
     await waitFor(() =>
       expect(screen.getByText("Введите название.")).toBeInTheDocument(),

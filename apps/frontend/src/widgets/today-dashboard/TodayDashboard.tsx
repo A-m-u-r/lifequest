@@ -10,6 +10,7 @@ import { FocusTimer, type FocusSession } from "./FocusTimer";
 import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
+import { invitations, partyQuery } from "@/entities/party";
 import { heroQuery } from "@/entities/hero";
 import { tasksQuery, todayQuery } from "@/entities/task";
 import { walletQuery } from "@/entities/wallet";
@@ -24,6 +25,34 @@ import { RewardProgressSkeleton, QueryState } from "@/shared/ui/query-state";
 import { DailyHero } from "./DailyHero";
 import { DailyHeroSkeleton, DailyTasksSkeleton } from "./TodaySkeleton";
 import css from "./TodayDashboard.module.css";
+
+function PartyLink() {
+  const { data } = useQuery(partyQuery);
+  const pending = data && invitations(data);
+  const count = pending?.count ?? 0;
+  const to = "/party";
+  return (
+    <Link
+      className={css.navTab}
+      to={
+        pending?.challenges.length && !pending.friends.length
+          ? to + "?tab=challenges"
+          : to
+      }
+      aria-label={
+        count
+          ? `Друзья и челленджи, новых приглашений: ${count}`
+          : "Друзья и челленджи"
+      }
+    >
+      <Icon name="users-round" size={15} />
+      <span>
+        Друзья<span className={css.longLabel}> и челленджи</span>
+      </span>
+      {count > 0 && <b aria-hidden="true">{count > 99 ? "99+" : count}</b>}
+    </Link>
+  );
+}
 
 /** Герой, ближайшие дела и закреплённая награда. */
 export default function TodayDashboard() {
@@ -222,7 +251,7 @@ export default function TodayDashboard() {
             }}
           </QueryState>
         )}
-        <nav className={css.dayBar} aria-label="Дела и привычки">
+        <nav className={css.dayBar} aria-label="Быстрые ссылки">
           <div className={css.dayNav}>
             <Link
               to="/tasks"
@@ -237,6 +266,9 @@ export default function TodayDashboard() {
               <Icon name="repeat" size={15} />
               Привычки
             </Link>
+          </div>
+          <div className={css.dayNav}>
+            <PartyLink />
           </div>
         </nav>
       </div>

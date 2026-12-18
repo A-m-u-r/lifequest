@@ -11,7 +11,7 @@
 .form input::placeholder {
   font-size: var(--text-sm);
 }
-.form > button {
+.form > fieldset > button {
   border-radius: var(--radius-md);
 }
 

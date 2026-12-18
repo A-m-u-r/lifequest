@@ -18,6 +18,7 @@ export function GoalPlanPreview({
   pending,
   submitLabel,
   allowEmpty = false,
+  error,
 }: {
   plan: AiGoalPlan;
   onConfirm: (selected: AiGoalPlan) => void;
@@ -25,6 +26,7 @@ export function GoalPlanPreview({
   pending: boolean;
   submitLabel: string;
   allowEmpty?: boolean;
+  error?: string;
 }) {
   const [steps, setSteps] = useState(() => plan.steps.map(() => true));
   const [habits, setHabits] = useState(() => plan.habits.map(() => true));
@@ -39,7 +41,7 @@ export function GoalPlanPreview({
         Проверь предложения ИИ и сними отметки с того, что не подходит.
         Расписание действий можно изменить позже.
       </p>
-      <fieldset className={css.group}>
+      <fieldset disabled={pending} className={css.group}>
         <legend>Этапы цели</legend>
         <p>Разовые результаты. По ним считается прогресс цели.</p>
         {plan.steps.map((item, index) => (
@@ -59,7 +61,7 @@ export function GoalPlanPreview({
         ))}
       </fieldset>
       {plan.habits.length > 0 && (
-        <fieldset className={css.group}>
+        <fieldset disabled={pending} className={css.group}>
           <legend>Повторяющиеся действия</legend>
           <p>Помогают двигаться к цели и появляются в плане по расписанию.</p>
           {plan.habits.map((item, index) => (
@@ -81,6 +83,7 @@ export function GoalPlanPreview({
           ))}
         </fieldset>
       )}
+      {error && <p role="alert">{error}</p>}
       <div className={css.actions}>
         <Button
           onClick={() => onConfirm(selected)}

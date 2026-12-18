@@ -1,17 +1,20 @@
+import { emailPattern } from "@/shared/lib/email";
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
 import { useFinishOnboarding } from "@/features/first-quests";
 import {
   bindDraft,
   onboardingStep,
   submittedOnboarding,
 } from "@/features/onboarding-draft";
-import { useForm } from "react-hook-form";
+
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { Button } from "@repo/ui/atoms/button";
+
 import { Input } from "@repo/ui/atoms/input";
 import { useRefreshSession } from "@/entities/auth";
 import { authService } from "@/shared/api";
 import { isDemo } from "@/shared/api/api-instance";
-import { errorMessage, useApiMutation } from "@/shared/lib/mutations";
+import { useApiMutation } from "@/shared/lib/mutations";
 import {
   destinationLink,
   returnDestination,
@@ -59,7 +62,7 @@ export default function AccountAccessPage() {
     !verify && returnDestination(params, "/login", "/settings") === "/settings";
   const scene = verify ? "verify" : forgot ? "forgot" : "reset";
   const screen = screens[scene];
-  const form = useForm<Fields>({
+  const form = useLiveForm<Fields>({
     defaultValues: {
       email: params.get("email") ?? "",
       code: params.get("token") ?? "",
@@ -136,16 +139,14 @@ export default function AccountAccessPage() {
                 Демокод: <strong>{demoCode}</strong>
               </p>
             )}
-            <form
+            <AsyncForm
+              ready={form.formState.isValid}
+              pending={form.formState.isSubmitting}
               className={css.form}
               data-testid="account-access-form"
               noValidate
-              onSubmit={form.handleSubmit(async (values) => {
-                try {
-                  await save.mutateAsync(values);
-                } catch (error) {
-                  form.setError("root", { message: errorMessage(error) });
-                }
+              onSubmit={form.submit(async (values) => {
+                await save.mutateAsync(values);
               })}
             >
               <Input
@@ -162,7 +163,7 @@ export default function AccountAccessPage() {
                 {...form.register("email", {
                   required: "Введите email.",
                   pattern: {
-                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                    value: emailPattern,
                     message: "Проверьте email.",
                   },
                 })}
@@ -173,10 +174,18 @@ export default function AccountAccessPage() {
                   label="Код из письма"
                   required
                   autoComplete="one-time-code"
+                  inputMode="numeric"
+                  maxLength={6}
                   fullWidth
                   state={errors.code ? "error" : "default"}
                   errorMessage={errors.code?.message}
-                  {...form.register("code", { required: "Введите код." })}
+                  {...form.register("code", {
+                    required: "Введите код.",
+                    pattern: {
+                      value: /^\d{6}$/,
+                      message: "Введите 6 цифр из письма.",
+                    },
+                  })}
                 />
               )}
               {scene === "reset" && (
@@ -197,20 +206,18 @@ export default function AccountAccessPage() {
                   })}
                 />
               )}
-              {errors.root && (
+              {form.submitError && (
                 <p role="alert" className={css.error}>
-                  {errors.root.message}
+                  {form.submitError}
                 </p>
               )}
-              <Button
-                type="submit"
+              <SubmitButton
                 className={publicCss.primary}
-                isPending={save.isPending}
                 data-testid="auth-submit"
               >
                 {screen.action}
-              </Button>
-            </form>
+              </SubmitButton>
+            </AsyncForm>
             <Link
               className={css.back}
               to={

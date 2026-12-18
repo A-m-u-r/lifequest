@@ -12,7 +12,10 @@ export function Password() {
     <Controller
       name="password"
       control={control}
-      rules={{ required: "Пароль обязателен" }}
+      rules={{
+        required: "Пароль обязателен",
+        minLength: { value: 8, message: "Минимум 8 символов." },
+      }}
       render={({ field }) => (
         <Input
           data-testid="auth-password-input"

@@ -1,29 +1,27 @@
-import { FormProvider, useForm } from "react-hook-form";
-import { Button } from "@repo/ui/atoms/button";
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
+import { FormProvider } from "react-hook-form";
+
 import { VStack } from "@repo/ui/layouts/v-stack";
-import { errorMessage } from "@/shared/lib/mutations";
+
 import { useRegister } from "../model/useRegister";
 import type { RegisterFormData } from "../model/types";
 import { Name, Email, Password, Consent } from "./fields";
 
 export function RegisterForm() {
-  const form = useForm<RegisterFormData>({
-    mode: "onBlur",
+  const form = useLiveForm<RegisterFormData>({
     defaultValues: { name: "", email: "", password: "", consent: false },
   });
   const { registerAsync } = useRegister();
-  const onSubmit = async (values: RegisterFormData) => {
-    try {
-      await registerAsync(values);
-    } catch (error) {
-      form.setError("root", { message: errorMessage(error) });
-    }
-  };
 
   return (
     <FormProvider {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
+      <AsyncForm
+        ready={form.formState.isValid}
+        pending={form.formState.isSubmitting}
+        onSubmit={form.submit((values) =>
+          registerAsync({ ...values, name: values.name.trim() }),
+        )}
         noValidate
         data-testid="register-form"
       >
@@ -32,20 +30,12 @@ export function RegisterForm() {
           <Email />
           <Password />
           <Consent />
-          {form.formState.errors.root && (
-            <p role="alert">{form.formState.errors.root.message}</p>
-          )}
-          <Button
-            type="submit"
-            size="lg"
-            isPending={form.formState.isSubmitting}
-            fullWidth
-            data-testid="auth-submit"
-          >
+          {form.submitError && <p role="alert">{form.submitError}</p>}
+          <SubmitButton size="lg" fullWidth data-testid="auth-submit">
             Создать аккаунт
-          </Button>
+          </SubmitButton>
         </VStack>
-      </form>
+      </AsyncForm>
     </FormProvider>
   );
 }

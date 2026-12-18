@@ -91,6 +91,7 @@ export default function SetupSpheresPage() {
               <div className={css.chips} aria-label="Жизненные сферы">
                 {spheres.map(({ id, name, icon }) => (
                   <Chip
+                    disabled={finish.isPending}
                     size="md"
                     variant="outline"
                     tone={selected.includes(id) ? "primary" : "neutral"}
@@ -127,6 +128,7 @@ export default function SetupSpheresPage() {
                   {suggestions.map(({ id, title, difficulty }) => (
                     <div key={id} className={css.row}>
                       <Checkbox
+                        disabled={finish.isPending}
                         color="success"
                         data-testid={`onboarding-quest-toggle-${id}`}
                         checked={questIds.includes(id)}

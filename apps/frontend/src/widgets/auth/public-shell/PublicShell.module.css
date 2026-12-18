@@ -50,14 +50,16 @@
   gap: var(--sp-2);
   width: 100%;
   min-height: 50px;
-  color: var(--text-inverse);
   font-weight: var(--weight-semibold);
   text-decoration: none;
-  background: var(--gradient-primary);
-  box-shadow: var(--shadow-primary);
   border-radius: var(--radius-md);
 }
-.primary:hover {
+.page .primary:not(:disabled) {
+  color: var(--text-inverse);
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
+}
+.primary:hover:not(:disabled) {
   filter: brightness(0.96);
 }
 

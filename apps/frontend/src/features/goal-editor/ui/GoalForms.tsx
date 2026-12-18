@@ -1,8 +1,10 @@
+import { AsyncForm, SubmitButton, submitValue } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Select } from "@repo/ui/atoms/select";
 import { HelpTip } from "@repo/ui/molecules/help-tip";
-import { useForm } from "react-hook-form";
+
 import { Button } from "@repo/ui/atoms/button";
 import { Input } from "@repo/ui/atoms/input";
 import { Icon } from "@repo/ui/atoms/icon";
@@ -62,7 +64,7 @@ export function GoalForm({
   onSaved: (id: string) => void;
   initial?: Goal;
 }) {
-  const form = useForm<GoalInput>({
+  const form = useLiveForm<GoalInput>({
     defaultValues: {
       title: initial?.title ?? "",
       deadline: initial?.deadline ?? "",
@@ -85,15 +87,18 @@ export function GoalForm({
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const errors = form.formState.errors;
+  const sphereId = form.watch("sphereId");
   if (draft)
     return (
       <GoalPlanPreview
         plan={draft.plan}
+        error={form.submitError}
         pending={createWithPlan.isPending}
         submitLabel="Создать цель"
         allowEmpty
         onBack={() => setDraft(undefined)}
         onConfirm={async (plan) => {
+          form.setSubmitError("");
           try {
             const goal = await createWithPlan.mutateAsync({
               title: draft.title,
@@ -104,18 +109,23 @@ export function GoalForm({
             });
             onSaved(goal.id);
           } catch (error) {
-            form.setError("root", { message: errorMessage(error) });
+            form.setSubmitError(errorMessage(error));
           }
         }}
       />
     );
   return (
-    <form
+    <AsyncForm
+      ready={
+        form.formState.isValid &&
+        (!(initial || manual) || !!spheres.data?.some((s) => s.id === sphereId))
+      }
+      pending={form.formState.isSubmitting}
       data-dirty={form.formState.isDirty}
       className={styles.form}
       data-testid="goal-form"
       noValidate
-      onSubmit={form.handleSubmit(async (values) => {
+      onSubmit={form.submit(async (values) => {
         try {
           const payload = {
             ...values,
@@ -147,7 +157,7 @@ export function GoalForm({
         } catch (error) {
           if (request.current?.signal.aborted) return;
           if (!initial && !manual) setAiFailed(true);
-          form.setError("root", { message: errorMessage(error) });
+          form.setSubmitError(errorMessage(error));
         }
       })}
     >
@@ -242,34 +252,30 @@ export function GoalForm({
           ИИ составляет план. Это может занять около минуты.
         </p>
       )}
-      {errors.root && (
+      {form.submitError && (
         <p role="alert" className={css.error}>
-          {errors.root.message}
+          {form.submitError}
         </p>
       )}
-      <Button
-        type="submit"
-        isPending={form.formState.isSubmitting}
-        disabled={Boolean((initial || manual) && !spheres.data?.length)}
-      >
+      <SubmitButton>
         {initial
           ? "Сохранить изменения"
           : manual
             ? "Создать без плана"
             : "Составить план"}
-      </Button>
+      </SubmitButton>
       {!initial && !manual && aiFailed && (
         <Button
           variant="secondary"
           onClick={() => {
             setManual(true);
-            form.clearErrors("root");
+            form.setSubmitError("");
           }}
         >
           Создать без ИИ
         </Button>
       )}
-    </form>
+    </AsyncForm>
   );
 }
 
@@ -282,7 +288,7 @@ export function AddGoalStepButton({
   goalTitle: string;
 }) {
   const dialog = useDisclosure();
-  const form = useForm<{ title: string }>({
+  const form = useLiveForm<{ title: string }>({
     defaultValues: { title: "" },
   });
   const add = useAddStep(id);
@@ -313,16 +319,12 @@ export function AddGoalStepButton({
       } catch (error) {
         if (request.current?.signal.aborted) return;
         setAiFailed(true);
-        form.setError("root", { message: errorMessage(error) });
+        form.setSubmitError(errorMessage(error));
         return;
       }
     }
-    try {
-      await add.mutateAsync({ title, xpReward });
-      dialog.onClose();
-    } catch (error) {
-      form.setError("root", { message: errorMessage(error) });
-    }
+    await add.mutateAsync({ title, xpReward });
+    dialog.onClose();
   };
   return (
     <>
@@ -331,6 +333,7 @@ export function AddGoalStepButton({
         size="sm"
         onClick={() => {
           form.reset();
+          form.setSubmitError("");
           setAiFailed(false);
           dialog.onOpen();
         }}
@@ -341,11 +344,15 @@ export function AddGoalStepButton({
       </Button>
       <Modal title="Новый этап" isOpen={dialog.isOpen} onClose={close}>
         <Modal.Body>
-          <form
+          <AsyncForm
+            ready={form.formState.isValid}
+            pending={form.formState.isSubmitting}
             data-dirty={form.formState.isDirty}
             className={css.form}
             noValidate
-            onSubmit={form.handleSubmit((values) => submit(values, true))}
+            onSubmit={form.submit((values, event) =>
+              submit(values, submitValue(event) !== "basic"),
+            )}
           >
             <Input
               label="Что должно быть сделано?"
@@ -360,29 +367,23 @@ export function AddGoalStepButton({
               })}
             />
             <p className={css.muted}>ИИ оценит опыт за этот этап.</p>
-            {form.formState.isSubmitting && (
+            {form.formState.isSubmitting && !aiFailed && (
               <p role="status" className={css.muted}>
                 ИИ оценивает этап…
               </p>
             )}
-            {errors.root && (
+            {form.submitError && (
               <p role="alert" className={css.error}>
-                {errors.root.message}
+                {form.submitError}
               </p>
             )}
-            <Button type="submit" isPending={form.formState.isSubmitting}>
-              Добавить
-            </Button>
+            <SubmitButton>Добавить</SubmitButton>
             {aiFailed && (
-              <Button
-                variant="secondary"
-                disabled={form.formState.isSubmitting}
-                onClick={form.handleSubmit((values) => submit(values, false))}
-              >
+              <SubmitButton variant="secondary" value="basic">
                 Добавить с базовой наградой 30 XP
-              </Button>
+              </SubmitButton>
             )}
-          </form>
+          </AsyncForm>
         </Modal.Body>
       </Modal>
     </>

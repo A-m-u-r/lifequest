@@ -1,3 +1,4 @@
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
 import { useState } from "react";
 import { Button } from "@repo/ui/atoms/button";
 import { Input } from "@repo/ui/atoms/input";
@@ -16,11 +17,12 @@ export function ProfileName({ name }: { name: string }) {
   const editing = draft !== null;
   const invalid = editing && draft.trim().length < 2;
   return (
-    <form
+    <AsyncForm
+      ready={editing && !invalid && draft.trim() !== name}
+      pending={save.isPending}
       className={css.name}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (editing && !invalid && !save.isPending)
+      onSubmit={() => {
+        if (editing)
           save.mutate(draft.trim(), { onSuccess: () => setDraft(null) });
       }}
     >
@@ -46,14 +48,7 @@ export function ProfileName({ name }: { name: string }) {
           >
             Отмена
           </Button>
-          <Button
-            size="sm"
-            type="submit"
-            disabled={invalid || draft.trim() === name}
-            isPending={save.isPending}
-          >
-            Сохранить
-          </Button>
+          <SubmitButton size="sm">Сохранить</SubmitButton>
         </div>
       ) : (
         <Button
@@ -70,6 +65,6 @@ export function ProfileName({ name }: { name: string }) {
           <Icon name="pencil" size={17} />
         </Button>
       )}
-    </form>
+    </AsyncForm>
   );
 }

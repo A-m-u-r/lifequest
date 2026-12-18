@@ -128,7 +128,7 @@
   flex-shrink: 0;
 }
 
-.button:disabled:not(.pending) {
+.button:disabled {
   --button-background: var(--surface-disabled);
   --button-color: var(--text-disabled);
   --button-shadow: none;
@@ -136,6 +136,7 @@
 }
 
 .button.pending {
+  --button-color: var(--text-secondary);
   cursor: progress;
 }
 

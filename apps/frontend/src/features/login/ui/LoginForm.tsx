@@ -1,49 +1,36 @@
-import { FormProvider, useForm } from "react-hook-form";
-import { Button } from "@repo/ui/atoms/button";
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
+import { FormProvider } from "react-hook-form";
+
 import { VStack } from "@repo/ui/layouts/v-stack";
-import { errorMessage } from "@/shared/lib/mutations";
+
 import { useLogin, type LoginPayload } from "../model/useLogin";
 import { Email, Password } from "./fields";
 
 export function LoginForm() {
-  const form = useForm<LoginPayload>({
-    mode: "onBlur",
+  const form = useLiveForm<LoginPayload>({
     defaultValues: { email: "", password: "" },
   });
   const { loginAsync } = useLogin();
 
-  const onSubmit = async (values: LoginPayload) => {
-    try {
-      await loginAsync(values);
-    } catch (error) {
-      form.setError("root", { message: errorMessage(error) });
-    }
-  };
-
   return (
     <FormProvider {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
+      <AsyncForm
+        ready={form.formState.isValid}
+        pending={form.formState.isSubmitting}
+        onSubmit={form.submit((values) => loginAsync(values))}
         noValidate
         data-testid="login-form"
       >
         <VStack gap="4" max>
           <Email />
           <Password />
-          {form.formState.errors.root && (
-            <p role="alert">{form.formState.errors.root.message}</p>
-          )}
-          <Button
-            type="submit"
-            size="lg"
-            isPending={form.formState.isSubmitting}
-            fullWidth
-            data-testid="auth-submit"
-          >
+          {form.submitError && <p role="alert">{form.submitError}</p>}
+          <SubmitButton size="lg" fullWidth data-testid="auth-submit">
             Войти
-          </Button>
+          </SubmitButton>
         </VStack>
-      </form>
+      </AsyncForm>
     </FormProvider>
   );
 }

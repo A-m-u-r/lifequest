@@ -1,0 +1,76 @@
+.tab[data-size="lg"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  justify-content: center;
+  padding-inline: var(--sp-1);
+  font-weight: var(--weight-semibold);
+}
+.form,
+.picker {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+.row,
+.person,
+.buttons,
+.caption,
+.picker summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.row + .row {
+  border-top: 1px solid var(--surface-border);
+  padding-top: var(--sp-3);
+}
+.person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.person > div {
+  flex-shrink: 0;
+}
+.buttons {
+  flex-wrap: wrap;
+}
+.title {
+  white-space: pre-wrap;
+  font-family: var(--font-headline);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+.caption,
+.picker summary {
+  color: var(--color-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.picker summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 40px;
+}
+.picker summary::-webkit-details-marker {
+  display: none;
+}
+.picker summary svg:last-child {
+  margin-left: auto;
+}
+.picker[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.picker .row {
+  margin-top: var(--sp-2);
+}
+@media (max-width: 380px) {
+  .tab[data-size="lg"] svg {
+    display: none;
+  }
+}

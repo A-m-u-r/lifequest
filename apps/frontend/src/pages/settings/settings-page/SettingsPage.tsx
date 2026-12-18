@@ -146,8 +146,6 @@ export default function SettingsPage() {
               )}
               {active && (
                 <Block padding="lg" className={css.card}>
-                  <h2>Дополнительно</h2>
-                  <Link to="/party">Друзья и челленджи</Link>
                   <div className={css.row}>
                     <div>
                       <p>Магазин наград</p>

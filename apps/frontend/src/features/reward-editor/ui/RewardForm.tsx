@@ -1,6 +1,8 @@
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
 import type { ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Button } from "@repo/ui/atoms/button";
+import { Controller } from "react-hook-form";
+
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { Input } from "@repo/ui/atoms/input";
 import { TextArea } from "@repo/ui/atoms/textarea";
@@ -8,7 +10,7 @@ import { Select } from "@repo/ui/atoms/select";
 import { HelpTip } from "@repo/ui/molecules/help-tip";
 import type { RewardInput } from "@/entities/reward";
 import { useCreateReward } from "@/entities/reward";
-import { errorMessage } from "@/shared/lib/mutations";
+
 import css from "./RewardForm.module.css";
 
 const symbolOptions = [
@@ -35,7 +37,7 @@ export function RewardForm({
   onSaved: () => void;
   initial?: Pick<RewardInput, "title" | "icon" | "cost">;
 }) {
-  const form = useForm<RewardInput>({
+  const form = useLiveForm<RewardInput>({
     defaultValues: {
       title: initial?.title ?? "",
       icon: initial?.icon ?? "🎁",
@@ -47,23 +49,20 @@ export function RewardForm({
   const create = useCreateReward();
   const errors = form.formState.errors;
   return (
-    <form
+    <AsyncForm
+      ready={form.formState.isValid}
+      pending={form.formState.isSubmitting}
       data-dirty={form.formState.isDirty}
       className={css.form}
       data-testid="reward-create-form"
       noValidate
-      onSubmit={form.handleSubmit(async (values) => {
-        try {
-          await create.mutateAsync({
-            ...values,
-            title: values.title.trim(),
-            description: values.description?.trim(),
-            cost: Math.trunc(values.cost),
-          });
-          onSaved();
-        } catch (error) {
-          form.setError("root", { message: errorMessage(error) });
-        }
+      onSubmit={form.submit(async (values) => {
+        await create.mutateAsync({
+          ...values,
+          title: values.title.trim(),
+          description: values.description?.trim(),
+        });
+        onSaved();
       })}
     >
       <Input
@@ -92,6 +91,11 @@ export function RewardForm({
       />
       <Controller
         name="cost"
+        rules={{
+          validate: (value) =>
+            (Number.isInteger(value) && value >= 1 && value <= 100000) ||
+            "Введите целое число от 1 до 100 000.",
+        }}
         control={form.control}
         render={({ field }) => (
           <Input
@@ -110,8 +114,8 @@ export function RewardForm({
             state={errors.cost ? "error" : "default"}
             errorMessage={errors.cost?.message}
             {...field}
-            value={field.value ?? ""}
-            onChange={(event) => field.onChange(Number(event.target.value))}
+            value={Number.isNaN(field.value) ? "" : field.value}
+            onChange={(event) => field.onChange(event.target.valueAsNumber)}
           />
         )}
       />
@@ -124,18 +128,12 @@ export function RewardForm({
           </Checkbox>
         )}
       />
-      {errors.root && (
+      {form.submitError && (
         <p role="alert" className={css.error}>
-          {errors.root.message}
+          {form.submitError}
         </p>
       )}
-      <Button
-        type="submit"
-        isPending={create.isPending}
-        data-testid="reward-save-button"
-      >
-        Сохранить
-      </Button>
-    </form>
+      <SubmitButton data-testid="reward-save-button">Сохранить</SubmitButton>
+    </AsyncForm>
   );
 }

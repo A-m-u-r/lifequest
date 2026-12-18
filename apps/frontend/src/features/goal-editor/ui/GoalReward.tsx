@@ -1,10 +1,12 @@
-import { useForm } from "react-hook-form";
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
+
 import { Button } from "@repo/ui/atoms/button";
 import { Input } from "@repo/ui/atoms/input";
 import { Modal } from "@repo/ui/organisms/modal";
 import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
 import type { Goal } from "@/shared/api";
-import { errorMessage } from "@/shared/lib/mutations";
+
 import { Panel, screenCss } from "@/shared/ui/screen";
 import { useEditGoal } from "../model/useGoals";
 import css from "./GoalReward.module.css";
@@ -13,10 +15,11 @@ import css from "./GoalReward.module.css";
 export function GoalReward({ goal }: { goal: Goal }) {
   const dialog = useDisclosure();
   const edit = useEditGoal();
-  const form = useForm<{ reward: string }>({
+  const form = useLiveForm<{ reward: string }>({
     defaultValues: { reward: goal.grandReward ?? "" },
   });
   const open = () => {
+    form.setSubmitError("");
     form.reset({ reward: goal.grandReward ?? "" });
     dialog.onOpen();
   };
@@ -49,24 +52,22 @@ export function GoalReward({ goal }: { goal: Goal }) {
       </Panel>
       <Modal title="Личная награда" isOpen={dialog.isOpen} onClose={close}>
         <Modal.Body>
-          <form
+          <AsyncForm
+            ready={form.watch("reward").trim() !== (goal.grandReward ?? "")}
+            pending={form.formState.isSubmitting}
             data-dirty={form.formState.isDirty}
             className={css.form}
-            onSubmit={form.handleSubmit(async ({ reward }) => {
-              try {
-                await edit.mutateAsync({
-                  id: goal.id,
-                  payload: {
-                    title: goal.title,
-                    deadline: goal.deadline,
-                    sphereId: goal.sphereId,
-                    grandReward: reward.trim() || undefined,
-                  },
-                });
-                dialog.onClose();
-              } catch (error) {
-                form.setError("root", { message: errorMessage(error) });
-              }
+            onSubmit={form.submit(async ({ reward }) => {
+              await edit.mutateAsync({
+                id: goal.id,
+                payload: {
+                  title: goal.title,
+                  deadline: goal.deadline,
+                  sphereId: goal.sphereId,
+                  grandReward: reward.trim() || undefined,
+                },
+              });
+              dialog.onClose();
             })}
           >
             <Input
@@ -80,15 +81,13 @@ export function GoalReward({ goal }: { goal: Goal }) {
               Награда не связана с монетами.
               {goal.grandReward && " Оставь поле пустым, чтобы её убрать."}
             </p>
-            {form.formState.errors.root && (
+            {form.submitError && (
               <p role="alert" className={screenCss.error}>
-                {form.formState.errors.root.message}
+                {form.submitError}
               </p>
             )}
-            <Button type="submit" isPending={edit.isPending}>
-              Сохранить
-            </Button>
-          </form>
+            <SubmitButton>Сохранить</SubmitButton>
+          </AsyncForm>
         </Modal.Body>
       </Modal>
     </>

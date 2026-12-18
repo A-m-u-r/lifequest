@@ -1,6 +1,8 @@
+import { AsyncForm, SubmitButton } from "@/shared/ui/async-form";
+import { useLiveForm } from "@/shared/lib/use-live-form";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+
 import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Input } from "@repo/ui/atoms/input";
@@ -72,7 +74,7 @@ export function StreakActions() {
   const vacation = useVacation();
   const endVacation = useEndVacation();
   const reduce = useReduceLoad();
-  const form = useForm<{ days: number }>({ defaultValues: { days: 7 } });
+  const form = useLiveForm<{ days: number }>({ defaultValues: { days: 7 } });
   return (
     <Panel testId="goals-rhythm-panel">
       <div className={styles.head}>
@@ -194,10 +196,12 @@ export function StreakActions() {
               }}
             >
               <Modal.Body>
-                <form
+                <AsyncForm
+                  ready={form.formState.isValid}
+                  pending={form.formState.isSubmitting || vacation.isPending}
                   className={css.form}
                   noValidate
-                  onSubmit={form.handleSubmit(({ days }) => {
+                  onSubmit={form.submit(({ days }) => {
                     vacation.mutate(days, {
                       onSuccess: vacationDialog.onClose,
                     });
@@ -222,10 +226,8 @@ export function StreakActions() {
                         "Выберите от 1 до 14 дней.",
                     })}
                   />
-                  <Button type="submit" isPending={vacation.isPending}>
-                    Включить каникулы
-                  </Button>
-                </form>
+                  <SubmitButton>Включить каникулы</SubmitButton>
+                </AsyncForm>
               </Modal.Body>
             </Modal>
           </>

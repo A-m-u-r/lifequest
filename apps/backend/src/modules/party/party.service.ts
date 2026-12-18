@@ -1,6 +1,6 @@
 import { and, eq, or, inArray } from "drizzle-orm";
 import { db, users, friendships, challenges, members } from "@repo/database";
-import { ConflictError, NotFoundError } from "@error";
+import { BadRequestError, ConflictError, NotFoundError } from "@error";
 import { z } from "zod";
 
 const id = z.string().uuid();
@@ -96,8 +96,14 @@ export async function partyAction(
           .select({ id: users.id })
           .from(users)
           .where(eq(users.email, command.email));
-        if (!other || other.id === userId)
-          throw new NotFoundError("Укажи почту другого пользователя LifeQuest");
+        if (!other)
+          throw new NotFoundError(
+            "В LifeQuest нет аккаунта с такой почтой. Проверь адрес друга.",
+          );
+        if (other.id === userId)
+          throw new BadRequestError(
+            "Это почта твоего аккаунта. Введи адрес друга.",
+          );
         await tx
           .insert(friendships)
           .values({

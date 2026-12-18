@@ -252,8 +252,9 @@
 .reward .progress [role="progressbar"] > div {
   background: linear-gradient(90deg, #2d68ff, #5382ff);
 }
-/* Нижняя панель дня: сегментированный переключатель и акцентное действие. */
+/* Быстрые ссылки под планом дня. */
 .dayBar {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -263,6 +264,7 @@
   border-top: 1px solid var(--surface-border);
 }
 .dayNav {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -272,6 +274,7 @@
   border: 1px solid var(--surface-border);
 }
 .navTab {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -298,32 +301,34 @@
   height: 14px;
   background: var(--surface-border);
 }
-.createPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #2d68ff, #5382ff);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 2px 8px rgba(45, 104, 255, 0.35);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+.dayNav b {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  padding: 1px 5px;
+  min-width: 18px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  text-align: center;
+  background: var(--color-primary);
+  color: white;
 }
-.createPill:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(45, 104, 255, 0.45);
+@container (max-width: 465px) {
+  .longLabel {
+    display: none;
+  }
 }
-.createPill:active {
-  transform: translateY(0);
+@container (max-width: 365px) {
+  .navTab {
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 12px;
+  }
 }
-.createPill:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+@container (max-width: 310px) {
+  .navTab svg {
+    display: none;
+  }
 }
 @media (max-width: 365px) {
   .heading {
@@ -339,16 +344,6 @@
     font-size: 12px;
   }
   .dayBar {
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-  }
-  .navTab {
-    padding: 5px 9px;
-    font-size: 12px;
-  }
-  .createPill {
-    order: -1;
-    width: 100%;
-    justify-content: center;
+    gap: 6px;
   }
 }
