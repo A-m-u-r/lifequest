@@ -105,19 +105,6 @@ export default function PartyPage() {
     ) ?? [];
   return (
     <Screen>
-      <div className={screenCss.row}>
-        {params.has("create") && <BackLink to="/challenges" label="К списку" />}
-        <IconLink
-          to={
-            challenges
-              ? returnLink("/challenges", "/party?tab=challenges")
-              : "/challenges"
-          }
-          icon="trophy"
-        >
-          Все челленджи
-        </IconLink>
-      </div>
       <ScreenHeading
         title="Друзья и челленджи"
         underline
@@ -162,7 +149,18 @@ export default function PartyPage() {
         {(data) =>
           challenges ? (
             <>
-              <NewChallengeButton />
+              <div className={screenCss.actions}>
+                <NewChallengeButton />
+                {params.has("create") && (
+                  <BackLink to="/challenges" label="К списку" />
+                )}
+                <IconLink
+                  to={returnLink("/challenges", "/party?tab=challenges")}
+                  icon="trophy"
+                >
+                  Все челленджи
+                </IconLink>
+              </div>
               {!data.challenges.some((c) => !c.finished) && (
                 <p className={screenCss.muted}>
                   Здесь появятся приглашения и активные челленджи. Завершённые

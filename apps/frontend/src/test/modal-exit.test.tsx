@@ -62,3 +62,33 @@ it("отменяет отложенное закрытие при повторн
     vi.useRealTimers();
   }
 });
+
+it("подстраивает окно под экранную клавиатуру и не мешает масштабированию", () => {
+  const viewport = Object.assign(new EventTarget(), {
+    height: 740,
+    offsetTop: 0,
+    scale: 1,
+  });
+  vi.stubGlobal("visualViewport", viewport);
+  try {
+    const { dialog, close } = setup();
+    const layer = dialog.parentElement!;
+    expect(layer.style.getPropertyValue("--viewport-height")).toBe("740px");
+    viewport.height = 350;
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.offsetTop = 50;
+    viewport.dispatchEvent(new Event("scroll"));
+    expect(layer.style.getPropertyValue("--viewport-height")).toBe("350px");
+    expect(layer.style.getPropertyValue("--viewport-top")).toBe("50px");
+    viewport.scale = 2;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(layer.style.getPropertyValue("--viewport-height")).toBe("");
+    close();
+    fireEvent.animationEnd(dialog);
+    viewport.scale = 1;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(layer.style.getPropertyValue("--viewport-height")).toBe("");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

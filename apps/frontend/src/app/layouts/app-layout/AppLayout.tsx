@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { invitations, partyQuery } from "@/entities/party";
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { PageSkeleton } from "./PageSkeleton";
 import { FocusSkeleton } from "@/widgets/today-dashboard/FocusSkeleton";
 import { TabSkeleton } from "./TabSkeleton";
@@ -13,8 +13,12 @@ import css from "./AppLayout.module.css";
 /** Верхняя панель, содержимое маршрута и постоянная нижняя навигация. */
 export function AppLayout() {
   const today = Boolean(useMatch("/today"));
-  const { pathname, search } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const focus = today && search === "?focus=1";
+  useLayoutEffect(() => {
+    // Длинный список не должен передавать прокрутку следующей вкладке.
+    if (window.scrollY && !hash) window.scrollTo(0, 0);
+  }, [pathname, focus, hash]);
   const pending = useQuery({
     ...partyQuery,
     enabled: !focus,

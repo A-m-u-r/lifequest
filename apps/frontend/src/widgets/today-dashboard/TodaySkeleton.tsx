@@ -14,11 +14,11 @@ export function DailyHeroSkeleton() {
         <CompanionSkeleton />
       </div>
       <h2>
-        <Skeleton width="min(100%, 112px)" height="1lh" />
+        <Skeleton width="min(100%, 112px)" height="1.2em" />
       </h2>
       <Skeleton className={css.loadingLevel} border="var(--radius-pill)" />
       <strong>
-        <Skeleton width="88px" height="1lh" />
+        <Skeleton width="88px" height="calc(1em * var(--leading-body))" />
       </strong>
       <div className={css.progress}>
         <Skeleton className={css.loadingTrack} height={12} />

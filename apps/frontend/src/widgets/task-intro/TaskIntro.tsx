@@ -16,10 +16,7 @@ export function TaskIntro({
   const navigate = useNavigate();
   return (
     <>
-      <ScreenHeading
-        title="Дела"
-        description="Все задачи и привычки в одном месте."
-      />
+      <ScreenHeading title="Дела" />
       <Segment
         aria-label="Тип дела"
         size="lg"

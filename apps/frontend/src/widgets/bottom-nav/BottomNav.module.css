@@ -104,6 +104,15 @@
     color: var(--color-primary-hover);
   }
 }
+@media (max-height: 480px) and (orientation: landscape) {
+  .nav {
+    padding-block: 4px;
+  }
+  .item {
+    min-height: 44px;
+    gap: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .nav::before,
   .item,

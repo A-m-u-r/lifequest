@@ -2,8 +2,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--page-height);
+  padding-block: var(--safe-top) var(--safe-bottom);
   overflow-x: clip;
   background: var(--surface-subtle);
 }

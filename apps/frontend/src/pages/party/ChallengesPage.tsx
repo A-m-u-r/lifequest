@@ -40,7 +40,7 @@ export default function ChallengesPage() {
         ? "Друзья и челленджи"
         : "Все челленджи";
   return (
-    <Screen>
+    <Screen className={screenCss.staticPress}>
       <div className={screenCss.row}>
         <BackLink to={back} label={backLabel} />
         {id && !back.startsWith("/challenges") && (

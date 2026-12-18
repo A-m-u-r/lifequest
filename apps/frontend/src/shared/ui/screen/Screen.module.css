@@ -231,3 +231,13 @@
     display: none;
   }
 }
+
+.cardArrow {
+  flex-shrink: 0;
+  color: var(--color-primary);
+  transform: rotate(180deg);
+}
+
+.staticPress :is(button, a):active:not(:disabled) {
+  transform: none;
+}

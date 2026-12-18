@@ -30,7 +30,11 @@ export function FocusSkeleton() {
             <FocusCompanionSkeleton />
           </div>
         </ProgressCircle>
-        <Skeleton className={css.clock} width="5ch" height="1lh" />
+        <Skeleton
+          className={css.clock}
+          width="5ch"
+          height="var(--clock-height)"
+        />
       </div>
       <Skeleton width="100%" height="var(--finish-height)" border="99px" />
       <Skeleton width="152px" height="calc(var(--sp-5) + var(--sp-1))" />

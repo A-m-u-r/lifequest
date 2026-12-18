@@ -1,3 +1,4 @@
+import { RhythmSettings } from "@/features/streak-actions";
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Block } from "@repo/ui/atoms/block";
@@ -134,6 +135,12 @@ export default function SettingsPage() {
                   <Link to={destinationLink("/login", "/settings")}>
                     Войти в аккаунт
                   </Link>
+                </Block>
+              )}
+              {active && (
+                <Block padding="lg" className={css.card}>
+                  <h2>Нагрузка и отдых</h2>
+                  <RhythmSettings />
                 </Block>
               )}
               {active && (

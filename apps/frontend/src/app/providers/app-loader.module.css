@@ -1,7 +1,7 @@
 .loader {
   width: min(100%, 540px);
   margin-inline: auto;
-  padding: 22px var(--sp-4) var(--sp-4);
+  padding: calc(22px + var(--safe-top)) var(--sp-4) var(--sp-4);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 26px;

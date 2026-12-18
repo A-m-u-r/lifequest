@@ -73,9 +73,9 @@
 | ID                    | Где          | Элемент              |
 | --------------------- | ------------ | -------------------- |
 | goals-freeze-button   | /goals       | «Включить» заморозку |
-| goals-vacation-button | /goals       | «Режим каникул»      |
-| goals-vacation-modal  | /goals       | модалка каникул      |
-| goals-reduce-button   | /goals       | «Снизить нагрузку»   |
+| settings-vacation-button | /settings       | «Режим каникул»      |
+| settings-vacation-modal  | /settings       | модалка каникул      |
+| settings-reduce-button   | /settings       | «Снизить нагрузку»   |
 | streak-calendar       | /goals       | календарь ритма      |
 | goal-create-button    | список целей | «Новая цель»         |
 | goal-form             | модалка цели | форма цели           |

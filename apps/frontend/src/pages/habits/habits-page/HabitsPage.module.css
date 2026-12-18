@@ -73,8 +73,11 @@
   gap: var(--sp-2);
   font-size: var(--text-sm);
 }
+.status,
+.muted {
+  font-size: 13px;
+}
 .muted {
   color: var(--text-secondary);
-  font-size: 13px;
   font-weight: 600;
 }

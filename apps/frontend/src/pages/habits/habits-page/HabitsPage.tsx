@@ -72,7 +72,9 @@ export default function HabitsPage() {
                             isPending={completion.pendingIds.includes(habit.id)}
                             onChange={() => completion.toggle(habit)}
                           >
-                            Выполнено сегодня
+                            <span className={css.status}>
+                              Выполнено сегодня
+                            </span>
                           </Checkbox>
                         ) : (
                           <span className={css.muted}>Сегодня без повтора</span>

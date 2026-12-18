@@ -66,12 +66,12 @@
 }
 .footer {
   position: fixed;
-  inset: auto 0 0;
+  inset: auto var(--safe-right) 0 var(--safe-left);
   z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(100%, 480px);
+  width: min(calc(100% - var(--safe-left) - var(--safe-right)), 480px);
   margin-inline: auto;
   padding: 12px 20px var(--bottom-inset);
   background: var(--surface-subtle);

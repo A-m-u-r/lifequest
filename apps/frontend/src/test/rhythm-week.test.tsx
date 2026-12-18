@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it, expect } from "vitest";
-import { StreakActions } from "@/features/streak-actions";
+import { RhythmSettings, StreakActions } from "@/features/streak-actions";
 import {
   createAccount,
   readStore,
@@ -9,7 +9,7 @@ import {
 } from "@/shared/api/__mocks__/store";
 import { localDate, shiftDate } from "@/shared/lib/calendar";
 import { renderWithProviders } from "./utils";
-function setup(done = false, previous = false) {
+function setup(done = false, previous = false, view = <StreakActions />) {
   const account = createAccount(
     {
       id: "a",
@@ -36,17 +36,39 @@ function setup(done = false, previous = false) {
     };
   saveStore({ session: "a", accounts: [account] });
   render(<div id="portals" />);
-  renderWithProviders(<StreakActions />);
+  renderWithProviders(view);
   return userEvent.setup();
 }
-it("выделяет сегодня независимо от выполнения и позволяет вернуть нагрузку", async () => {
-  const user = setup();
+it("выделяет сегодня независимо от выполнения и скрывает настройки нагрузки и отдыха", async () => {
+  setup();
   expect(await screen.findByLabelText(/сегодня · без отметки/)).toHaveAttribute(
     "aria-current",
     "date",
   );
   expect(screen.queryByTestId("goals-freeze-button")).not.toBeInTheDocument();
-  await user.click(screen.getByTestId("goals-reduce-button"));
+  expect(
+    screen.queryByRole("button", { name: /Режим каникул|Снизить нагрузку/ }),
+  ).not.toBeInTheDocument();
+});
+it("включает каникулы из настроек", async () => {
+  const user = setup(false, false, <RhythmSettings />);
+  await user.click(
+    await screen.findByRole("button", { name: "Режим каникул" }),
+  );
+  const submit = await screen.findByRole("button", {
+    name: "Включить каникулы",
+  });
+  await waitFor(() => expect(submit).toBeEnabled());
+  await user.click(submit);
+  expect(
+    await screen.findByRole("button", { name: "Завершить каникулы" }),
+  ).toBeVisible();
+});
+it("позволяет снизить и вернуть нагрузку в настройках", async () => {
+  const user = setup(false, false, <RhythmSettings />);
+  await user.click(
+    await screen.findByRole("button", { name: "Снизить нагрузку" }),
+  );
   const restore = await screen.findByRole("button", {
     name: "Вернуть обычную нагрузку",
   });

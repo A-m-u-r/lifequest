@@ -15,7 +15,7 @@ import type { Goal } from "@/entities/goal";
 import { GoalForm } from "@/features/goal-editor";
 import { StreakActions } from "@/features/streak-actions";
 import { QueryState, SkeletonCard } from "@/shared/ui/query-state";
-import { Panel, Screen, screenCss } from "@/shared/ui/screen";
+import { CardArrow, Panel, Screen, screenCss } from "@/shared/ui/screen";
 import { GoalsIntro } from "./GoalsIntro";
 import css from "./GoalsPage.module.css";
 
@@ -56,19 +56,22 @@ function GoalCard({
             {sphereName ?? "Без сферы"}
           </span>
         )}
-        {goal.progress >= 100 ? (
-          <Chip kind="status" status="completed">
-            Цель взята
-          </Chip>
-        ) : (
-          <Chip kind="status" tone={urgent ? "error" : "info"}>
-            {left === undefined
-              ? "Без срока"
-              : left >= 0
-                ? `осталось ${left} дн.`
-                : "срок вышел"}
-          </Chip>
-        )}
+        <div className={css.status}>
+          {goal.progress >= 100 ? (
+            <Chip kind="status" status="completed">
+              Цель взята
+            </Chip>
+          ) : (
+            <Chip kind="status" tone={urgent ? "error" : "info"}>
+              {left === undefined
+                ? "Без срока"
+                : left >= 0
+                  ? `осталось ${left} дн.`
+                  : "срок вышел"}
+            </Chip>
+          )}
+          <CardArrow />
+        </div>
       </div>
       <h2 className={css.title}>{goal.title}</h2>
       {goal.steps.length ? (

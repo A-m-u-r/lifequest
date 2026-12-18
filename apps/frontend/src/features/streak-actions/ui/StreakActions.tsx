@@ -116,17 +116,11 @@ function RhythmOption({
   );
 }
 
-/** Серия, заморозки и каникулы в карточке «Ритм недели». */
+/** Серия и заморозка в карточке «Ритм недели». */
 export function StreakActions() {
   const query = useQuery(streakQuery);
   const freezeDialog = useDisclosure();
-  const vacationDialog = useDisclosure();
   const freeze = useFreeze();
-  const restore = useRestoreLoad();
-  const vacation = useVacation();
-  const endVacation = useEndVacation();
-  const reduce = useReduceLoad();
-  const form = useLiveForm<{ days: number }>({ defaultValues: { days: 7 } });
   return (
     <Panel testId="goals-rhythm-panel">
       <div className={styles.head}>
@@ -177,17 +171,6 @@ export function StreakActions() {
                 <Skeleton key={i} height={62} />
               ))}
             </div>
-            <div className={styles.actions}>
-              {[1, 2].map((n) => (
-                <div key={n} className={styles.placeholder}>
-                  <Skeleton width={36} height={36} border="50%" />
-                  <div className={styles.copy}>
-                    <Skeleton width="60%" height={16} />
-                    <Skeleton width="82%" height={14} />
-                  </div>
-                </div>
-              ))}
-            </div>
           </>
         }
       >
@@ -195,12 +178,6 @@ export function StreakActions() {
           const today = streak.days.find((d) => d.date === localDate());
           const missed = streak.yesterday;
           const away = streak.vacationUntil;
-          const busy =
-            freeze.isPending ||
-            vacation.isPending ||
-            endVacation.isPending ||
-            reduce.isPending ||
-            restore.isPending;
           return (
             <>
               <p
@@ -216,52 +193,18 @@ export function StreakActions() {
                       : "Начни серию с одного дела сегодня."}
               </p>
               <RhythmCalendar days={streak.days} />
-              <div className={styles.actions}>
-                {streak.canFreeze && missed && (
+              {streak.canFreeze && missed && (
+                <div className={styles.actions}>
                   <RhythmOption
                     icon="snowflake"
                     label="Заморозить вчерашний день"
                     hint={`${displayDate(missed.date)} · Доступно ${missed.freezesLeft} из ${FREEZES_TOTAL}`}
-                    disabled={busy}
+                    disabled={freeze.isPending}
                     testId="goals-freeze-button"
                     onClick={freezeDialog.onOpen}
                   />
-                )}
-                <RhythmOption
-                  icon="coffee"
-                  label={away ? "Завершить каникулы" : "Режим каникул"}
-                  hint={
-                    away
-                      ? "Прошедшие дни останутся защищёнными"
-                      : "Пауза на 1–14 дней без потери серии"
-                  }
-                  testId="goals-vacation-button"
-                  disabled={busy}
-                  pending={endVacation.isPending}
-                  onClick={() =>
-                    away ? endVacation.mutate() : vacationDialog.onOpen()
-                  }
-                />
-                <RhythmOption
-                  icon="wind"
-                  label={
-                    streak.reducedLoad
-                      ? "Вернуть обычную нагрузку"
-                      : "Снизить нагрузку"
-                  }
-                  hint={
-                    streak.reducedLoad
-                      ? "Сейчас цель — одно дело в день"
-                      : "Одно дело в день. Список дел сохранится"
-                  }
-                  testId="goals-reduce-button"
-                  disabled={busy}
-                  pending={reduce.isPending || restore.isPending}
-                  onClick={() =>
-                    streak.reducedLoad ? restore.mutate() : reduce.mutate()
-                  }
-                />
-              </div>
+                </div>
+              )}
               <ActionDialog
                 title={`Заморозить ${streak.yesterday ? displayDate(streak.yesterday.date) : "вчерашний день"}?`}
                 isOpen={freezeDialog.isOpen}
@@ -277,54 +220,133 @@ export function StreakActions() {
                   заморозку нельзя.
                 </p>
               </ActionDialog>
-              <Modal
-                title="Режим каникул"
-                data-testid="goals-vacation-modal"
-                isOpen={vacationDialog.isOpen}
-                onClose={() => {
-                  if (!vacation.isPending) vacationDialog.onClose();
-                }}
-              >
-                <Modal.Body>
-                  <AsyncForm
-                    ready={form.formState.isValid}
-                    pending={form.formState.isSubmitting || vacation.isPending}
-                    className={css.form}
-                    noValidate
-                    onSubmit={form.submit(({ days }) => {
-                      vacation.mutate(days, {
-                        onSuccess: vacationDialog.onClose,
-                      });
-                    })}
-                  >
-                    <p>Поставь серию на паузу на срок от 1 до 14 дней.</p>
-                    <Input
-                      label="Дни паузы"
-                      type="number"
-                      min={1}
-                      max={14}
-                      required
-                      fullWidth
-                      state={form.formState.errors.days ? "error" : "default"}
-                      errorMessage={form.formState.errors.days?.message}
-                      {...form.register("days", {
-                        valueAsNumber: true,
-                        validate: (value) =>
-                          (Number.isInteger(value) &&
-                            value >= 1 &&
-                            value <= 14) ||
-                          "Выберите от 1 до 14 дней.",
-                      })}
-                    />
-                    <SubmitButton>Включить каникулы</SubmitButton>
-                  </AsyncForm>
-                </Modal.Body>
-              </Modal>
             </>
           );
         }}
       </QueryState>
     </Panel>
+  );
+}
+
+export function RhythmSettings() {
+  const query = useQuery(streakQuery);
+  const vacationDialog = useDisclosure();
+
+  const restore = useRestoreLoad();
+  const vacation = useVacation();
+  const endVacation = useEndVacation();
+  const reduce = useReduceLoad();
+  const form = useLiveForm<{ days: number }>({ defaultValues: { days: 7 } });
+  const busy =
+    vacation.isPending ||
+    endVacation.isPending ||
+    reduce.isPending ||
+    restore.isPending;
+  return (
+    <QueryState
+      query={query}
+      loading={
+        <div className={styles.actions}>
+          {[1, 2].map((n) => (
+            <div key={n} className={styles.placeholder}>
+              <Skeleton width={36} height={36} border="50%" />
+              <div className={styles.copy}>
+                <Skeleton width="60%" height={16} />
+                <Skeleton width="82%" height={14} />
+              </div>
+            </div>
+          ))}
+        </div>
+      }
+    >
+      {(streak) => {
+        const away = streak.vacationUntil;
+        return (
+          <>
+            <div className={styles.actions}>
+              {" "}
+              <RhythmOption
+                icon="coffee"
+                label={away ? "Завершить каникулы" : "Режим каникул"}
+                hint={
+                  away
+                    ? `До ${displayDate(away)} включительно. Прошедшие дни останутся защищёнными`
+                    : "Пауза на 1–14 дней без потери серии"
+                }
+                testId="settings-vacation-button"
+                disabled={busy}
+                pending={endVacation.isPending}
+                onClick={() =>
+                  away ? endVacation.mutate() : vacationDialog.onOpen()
+                }
+              />
+              <RhythmOption
+                icon="wind"
+                label={
+                  streak.reducedLoad
+                    ? "Вернуть обычную нагрузку"
+                    : "Снизить нагрузку"
+                }
+                hint={
+                  streak.reducedLoad
+                    ? "Сейчас цель — одно дело в день"
+                    : "Одно дело в день. Список дел сохранится"
+                }
+                testId="settings-reduce-button"
+                disabled={busy}
+                pending={reduce.isPending || restore.isPending}
+                onClick={() =>
+                  streak.reducedLoad ? restore.mutate() : reduce.mutate()
+                }
+              />
+            </div>{" "}
+            <Modal
+              title="Режим каникул"
+              data-testid="settings-vacation-modal"
+              isOpen={vacationDialog.isOpen}
+              onClose={() => {
+                if (!vacation.isPending) vacationDialog.onClose();
+              }}
+            >
+              <Modal.Body>
+                <AsyncForm
+                  ready={form.formState.isValid}
+                  pending={form.formState.isSubmitting || vacation.isPending}
+                  className={css.form}
+                  noValidate
+                  onSubmit={form.submit(({ days }) => {
+                    vacation.mutate(days, {
+                      onSuccess: vacationDialog.onClose,
+                    });
+                  })}
+                >
+                  <p>Поставь серию на паузу на срок от 1 до 14 дней.</p>
+                  <Input
+                    label="Дни паузы"
+                    type="number"
+                    min={1}
+                    max={14}
+                    required
+                    fullWidth
+                    state={form.formState.errors.days ? "error" : "default"}
+                    errorMessage={form.formState.errors.days?.message}
+                    {...form.register("days", {
+                      valueAsNumber: true,
+                      validate: (value) =>
+                        (Number.isInteger(value) &&
+                          value >= 1 &&
+                          value <= 14) ||
+                        "Выберите от 1 до 14 дней.",
+                    })}
+                  />
+                  <SubmitButton>Включить каникулы</SubmitButton>
+                </AsyncForm>
+              </Modal.Body>
+            </Modal>
+          </>
+        );
+      }}
+    </QueryState>
   );
 }
 

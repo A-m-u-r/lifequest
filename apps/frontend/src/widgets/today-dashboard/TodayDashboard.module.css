@@ -83,7 +83,7 @@
 
 .loadingLevel,
 .loadingPercent {
-  height: calc(1lh + 6px);
+  height: calc(1em * var(--leading-body) + 6px);
   font-weight: 700;
 }
 .loadingLevel {

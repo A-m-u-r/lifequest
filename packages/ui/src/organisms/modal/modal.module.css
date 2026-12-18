@@ -1,11 +1,16 @@
 .ui_overlay {
   position: fixed;
-  inset: 0;
+  inset: var(--viewport-top, 0px) 0 auto;
+  height: var(--viewport-height, var(--page-height, 100vh));
+  --edge: clamp(12px, 4vw, var(--sp-5));
   z-index: var(--layer-modal);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-5);
+  padding: max(var(--edge), env(safe-area-inset-top, 0px))
+    max(var(--edge), env(safe-area-inset-right, 0px))
+    max(var(--edge), env(safe-area-inset-bottom, 0px))
+    max(var(--edge), env(safe-area-inset-left, 0px));
   background: var(--surface-overlay);
   backdrop-filter: blur(2px);
   animation: ui-overlay-fade var(--transition-base);
@@ -50,6 +55,7 @@
   flex-direction: column;
   width: 100%;
   max-width: var(--size-modal-md);
+  min-width: 0;
   max-height: 100%;
   overflow: hidden;
   background: var(--surface-base);
@@ -88,6 +94,7 @@
   flex: 0 0 auto;
   max-height: 40%;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .ui_modal__title {
@@ -128,6 +135,7 @@
   min-height: 0;
   padding: var(--sp-5);
   overflow-y: auto;
+  overscroll-behavior: contain;
   font-family: var(--font-body);
   color: var(--text-primary);
 }
@@ -140,6 +148,7 @@
   min-height: 0;
   padding: var(--sp-5);
   overflow-y: auto;
+  overscroll-behavior: contain;
   font-family: var(--font-body);
   color: var(--text-primary);
 }
@@ -147,6 +156,9 @@
 .ui_modal__foot {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-height: 40%;
+  overflow-y: auto;
   justify-content: flex-end;
   gap: var(--sp-3);
   flex: 0 0 auto;

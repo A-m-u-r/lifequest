@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { returnLink } from "@/shared/lib/navigation";
-import { screenCss } from "@/shared/ui/screen";
+import { CardArrow, screenCss } from "@/shared/ui/screen";
 import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
@@ -217,10 +217,12 @@ export function ChallengeBanner({
             ? "Мой челлендж"
             : "Участвую";
   return (
-    <article className={screenCss.panel + " " + css.banner}>
+    <article
+      className={[screenCss.panel, screenCss.staticPress, css.banner].join(" ")}
+    >
       <div className={css.caption}>
         <span>{caption}</span>
-        <Icon name="chevron-left" size={18} />
+        <CardArrow />
       </div>
       <h3 className={css.name}>
         <Link

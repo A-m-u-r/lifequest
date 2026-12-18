@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { StreakActions } from "@/features/streak-actions";
+import { RhythmSettings } from "@/features/streak-actions";
 import {
   createAccount,
   readStore,
@@ -27,7 +27,7 @@ it("позволяет завершить каникулы, сохранив п�
   account.vacationFrom = shiftDate(today, -2);
   account.vacationUntil = shiftDate(today, 5);
   saveStore({ accounts: [account], session: account.user.id });
-  renderWithProviders(<StreakActions />);
+  renderWithProviders(<RhythmSettings />);
   await userEvent.click(
     await screen.findByRole("button", { name: /Завершить каникулы/ }),
   );

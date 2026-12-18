@@ -7,14 +7,33 @@
 }
 
 html {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --page-height: 100vh;
+  --bar-top: 60px;
+  --bar-bottom: 82px;
+  text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
+@supports (height: 100dvh) {
+  html {
+    --page-height: 100dvh;
+  }
+}
+
+html:has(#main-content) {
+  scroll-padding-block: calc(var(--bar-top) + var(--safe-top) + var(--sp-2))
+    calc(var(--bar-bottom) + var(--safe-bottom) + var(--sp-2));
+}
+
 body {
-  min-height: 100vh;
+  min-height: var(--page-height);
   font-family: var(--font-body);
   font-size: var(--text-base);
   font-weight: var(--weight-regular);
@@ -94,7 +113,28 @@ samp {
 }
 
 #root {
-  min-height: 100vh;
+  min-height: var(--page-height);
+  padding-inline: var(--safe-left) var(--safe-right);
+}
+
+input:is([type="date"], [type="time"]) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (pointer: coarse) {
+  /* Не вызываем автоматическое увеличение страницы при фокусе iOS. */
+  :is(#root, #portals)
+    :is(select, textarea, input[type="date"], input[type="time"]) {
+    font-size: max(16px, var(--text-base));
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  html {
+    --bar-top: 48px;
+    --bar-bottom: 62px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,7 +1,8 @@
 .shell {
   /* Эталонная ширина контента приложения — одна для всех экранов. */
   width: min(100%, 540px);
-  min-height: 100dvh;
+  min-height: var(--page-height);
+  --shell-bg: var(--surface-subtle);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -9,14 +10,14 @@
 .skip {
   position: fixed;
   z-index: 1000;
-  top: 8px;
-  left: 8px;
+  top: calc(var(--safe-top) + 8px);
+  left: calc(8px + var(--safe-left));
   padding: 10px 16px;
   background: white;
   color: #1744b9;
   border: 2px solid currentColor;
   border-radius: 8px;
-  transform: translateY(-200%);
+  transform: translateY(calc(-100% - var(--safe-top) - 16px));
 }
 .skip:focus {
   transform: translateY(0);
@@ -30,13 +31,18 @@
 .top {
   width: min(100%, 540px);
   margin-inline: auto;
-  padding: 12px 10px 0 20px;
-  min-height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex: none;
+  background: var(--shell-bg);
+  padding: calc(var(--safe-top) + 6px) 10px 6px 20px;
+  min-height: calc(var(--bar-top) + var(--safe-top));
   gap: 6px;
 }
 .brand {
   color: var(--text-primary);
-  min-height: var(--sp-7);
+  min-height: 44px;
   font: 800 23px var(--font-headline);
   letter-spacing: -0.04em;
   gap: 5px;
@@ -68,20 +74,22 @@
   background: var(--surface-hover);
 }
 .content {
-  flex: 1;
+  flex: 1 0 auto;
   min-width: 0;
   padding: var(--sp-4);
 }
 .footer {
   position: sticky;
   bottom: 0;
-  z-index: 2;
-  padding: var(--sp-2) var(--sp-3) max(var(--sp-2), env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, #f7f9fc 30%);
+  flex: none;
+  z-index: 10;
+  padding: var(--sp-2) var(--sp-3) max(var(--sp-2), var(--safe-bottom));
+  background: linear-gradient(transparent, var(--shell-bg) var(--sp-3));
 }
 
 .shell[data-today="true"] {
-  background: #f7f9fc;
+  --shell-bg: #f7f9fc;
+  background: var(--shell-bg);
   .content {
     padding: 12px 20px 4px;
   }
@@ -95,5 +103,14 @@
 .shell[data-focus="true"] .content {
   display: flex;
   flex-direction: column;
-  padding-bottom: max(var(--sp-2), env(safe-area-inset-bottom));
+  padding-bottom: max(var(--sp-2), var(--safe-bottom));
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .top {
+    padding-block: calc(var(--safe-top) + 2px) 2px;
+  }
+  .footer {
+    padding-block: 4px max(4px, var(--safe-bottom));
+  }
 }

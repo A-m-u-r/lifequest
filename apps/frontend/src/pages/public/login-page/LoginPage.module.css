@@ -14,7 +14,13 @@
 @media (min-height: 640px) {
   .layout {
     align-content: center;
-    min-height: min(860px, calc(100dvh - 2 * var(--sp-6)));
+    min-height: min(
+      860px,
+      calc(
+        var(--page-height) - 2 * var(--sp-6) - var(--safe-top) -
+          var(--safe-bottom)
+      )
+    );
   }
 }
 
@@ -67,7 +73,7 @@
 .owl {
   position: relative;
   z-index: 1;
-  width: clamp(146px, 24dvh, 208px);
+  width: clamp(146px, var(--page-height) * 0.24, 208px);
   aspect-ratio: 1536 / 847;
   margin-inline: auto;
   pointer-events: none;

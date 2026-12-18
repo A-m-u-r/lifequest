@@ -5,8 +5,22 @@ import { EmptyState } from "@repo/ui/molecules/empty-state";
 import css from "./Screen.module.css";
 
 /** Колонка основного содержимого экрана. */
-export function Screen({ children }: { children: ReactNode }) {
-  return <div className={css.stack}>{children}</div>;
+export function Screen({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={className ? css.stack + " " + className : css.stack}>
+      {children}
+    </div>
+  );
+}
+
+export function CardArrow() {
+  return <Icon name="chevron-left" size={18} className={css.cardArrow} />;
 }
 
 /** Заголовок экрана и основное действие. */

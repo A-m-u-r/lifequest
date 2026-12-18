@@ -1,1 +1,1 @@
-export { StreakActions, SoftReturn } from "./ui/StreakActions";
+export { StreakActions, RhythmSettings, SoftReturn } from "./ui/StreakActions";

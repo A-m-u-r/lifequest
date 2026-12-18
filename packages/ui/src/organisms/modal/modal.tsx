@@ -54,6 +54,29 @@ function BaseModal({
     { closeOnOutside: false, closeOnEscape: false },
   );
   const id = useId();
+  const overlay = useRef<HTMLDivElement>(null);
+  // На iOS клавиатура меняет высоту и смещение видимой области.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const layer = overlay.current;
+    if (!isMounted || !viewport || !layer) return;
+    const sync = () => {
+      if (viewport.scale !== 1) {
+        layer.style.removeProperty("--viewport-height");
+        layer.style.removeProperty("--viewport-top");
+        return;
+      }
+      layer.style.setProperty("--viewport-height", viewport.height + "px");
+      layer.style.setProperty("--viewport-top", viewport.offsetTop + "px");
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, [isMounted]);
   const requestClose = () => {
     if (
       !ref.current?.querySelector('[data-dirty="true"]') ||
@@ -152,6 +175,7 @@ function BaseModal({
   if (!isMounted) return null;
   return (
     <div
+      ref={overlay}
       className={classNames(css.ui_overlay, {
         [css.ui_overlay__closing]: isClosing,
       })}

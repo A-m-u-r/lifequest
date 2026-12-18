@@ -22,8 +22,6 @@
 }
 @media (max-width: 480px) {
   .dialog[data-habit="true"] {
-    width: 100vw;
-    flex-shrink: 0;
     --sp-5: 20px;
   }
 }

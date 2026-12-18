@@ -85,6 +85,11 @@ it("открывает приглашение с главной, позволя�
     within(screen.getByRole("main")).getByRole("link", { name: "Сегодня" }),
   );
   await user.click(await screen.findByRole("link", { name: "Друзья" }));
+  const challengesTab = await screen.findByRole("radio", { name: "Челленджи" });
+  expect(
+    screen.queryByRole("link", { name: "Все челленджи" }),
+  ).not.toBeInTheDocument();
+  await user.click(challengesTab);
   await user.click(await screen.findByRole("link", { name: "Все челленджи" }));
   expect(
     await screen.findByRole("heading", { name: "Активные · 1" }),
