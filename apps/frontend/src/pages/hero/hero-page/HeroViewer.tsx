@@ -83,6 +83,7 @@ export default function HeroViewer({ id }: { id: THeroId }) {
         modelPosition={[0, fit.offsetY, 0]}
         defaultAnimationPrefix="1. Idle "
         animation={reduced ? idle[0] : (reaction ?? idle[index])}
+        blendSeconds={reduced ? 0 : 0.3}
         loop={!reaction && idle.length <= 1}
         onClipFinished={onClipFinished}
         hideAnimationSelect

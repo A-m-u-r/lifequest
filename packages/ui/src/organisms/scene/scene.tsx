@@ -4,7 +4,7 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { AnimationMixer, LoopOnce, LoopRepeat } from "three";
+import { ClipPlayer } from "./clip-player";
 import type { BufferGeometry, Material, Mesh, Object3D, Texture } from "three";
 import { classNames } from "../../libs/class-names";
 import css from "./scene.module.css";
@@ -46,6 +46,9 @@ export interface SceneProps extends Omit<
   /** Скрыть встроенный селектор клипов (своя альтернатива снаружи). */
   hideAnimationSelect?: boolean;
   loop?: boolean;
+  /** Секунды перекрытия клипов. onClipFinished запрашивает следующий
+   * клип за это время до конца текущего. По умолчанию переход мгновенный. */
+  blendSeconds?: number;
   onClipFinished?: () => void;
   onModelClick?: () => void;
   paused?: boolean;
@@ -64,6 +67,7 @@ function LoadedModel({
   animation,
   paused,
   loop,
+  blendSeconds,
   onClipFinished,
   onModelClick,
   onAnimationsAvailable,
@@ -76,6 +80,7 @@ function LoadedModel({
   animation: string;
   paused: boolean;
   loop: boolean;
+  blendSeconds: number;
   onClipFinished?: () => void;
   onModelClick?: () => void;
   onAnimationsAvailable: (animations: string[]) => void;
@@ -99,7 +104,7 @@ function LoadedModel({
   const modelRef = useRef<Object3D | null>(null);
   if (!modelRef.current) modelRef.current = clone(gltf.scene);
   const model = modelRef.current;
-  const [mixer] = useState(() => new AnimationMixer(model));
+  const [player] = useState(() => new ClipPlayer(model));
 
   useEffect(() => {
     onAnimationsAvailable(gltf.animations.map((clip) => clip.name));
@@ -110,7 +115,7 @@ function LoadedModel({
   // и память растёт с каждым открытым 3D-блоком.
   useEffect(
     () => () => {
-      mixer.stopAllAction();
+      player.stop();
       const geometries = new Set<BufferGeometry>();
       const materials = new Set<Material>();
       const textures = new Set<Texture>();
@@ -138,41 +143,20 @@ function LoadedModel({
       // от disposal material-текстур — чистим его на случай клона.
       gl.renderLists.dispose();
     },
-    [model, mixer, gl],
+    [model, player, gl],
   );
 
   useEffect(() => {
     const clip = gltf.animations.find((item) => item.name === animation);
     if (!clip) return;
 
-    const action = mixer.clipAction(clip, model);
-    const finished = () => onClipFinished?.();
-    mixer.addEventListener("finished", finished);
-    // Удерживаем последнюю позу, пока React переключает клип после finished.
-    action.clampWhenFinished = !loop && Boolean(onClipFinished);
-    action.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
-    mixer.time = 0;
-    action.reset().play();
-    mixer.update(0);
+    player.play(clip, loop, blendSeconds);
     invalidate();
-
-    return () => {
-      mixer.removeEventListener("finished", finished);
-      action.stop();
-    };
-  }, [
-    animation,
-    gltf.animations,
-    mixer,
-    model,
-    invalidate,
-    loop,
-    onClipFinished,
-  ]);
+  }, [animation, gltf.animations, player, invalidate, loop, blendSeconds]);
 
   useFrame((_, delta) => {
-    if (!paused) mixer.update(Math.min(delta, 0.1));
-    model.rotation.set(...(rotationAtTime?.(mixer.time) ?? rotation));
+    if (!paused && player.advance(Math.min(delta, 0.1))) onClipFinished?.();
+    model.rotation.set(...(rotationAtTime?.(player.time) ?? rotation));
   });
 
   return (
@@ -202,6 +186,7 @@ export function Scene({
   defaultAnimationPrefix,
   onAnimationChange,
   loop = true,
+  blendSeconds = 0,
   onClipFinished,
   onModelClick,
   paused = false,
@@ -261,6 +246,7 @@ export function Scene({
               rotationAtTime={rotationAtTime}
               paused={paused}
               loop={loop}
+              blendSeconds={blendSeconds}
               onClipFinished={onClipFinished}
               onModelClick={onModelClick}
               animation={selectedAnimation}

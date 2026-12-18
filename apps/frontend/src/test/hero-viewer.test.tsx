@@ -10,6 +10,7 @@ vi.mock("@repo/ui/organisms/scene", () => ({
   Scene: ({
     onModelReady,
     animation,
+    blendSeconds,
     onClipFinished,
     paused,
     modelRotation,
@@ -29,6 +30,7 @@ vi.mock("@repo/ui/organisms/scene", () => ({
       <button
         data-testid="clip"
         data-angle={modelRotation?.[1]}
+        data-blend={blendSeconds}
         disabled={paused}
         onClick={onClipFinished}
       >
@@ -45,6 +47,7 @@ it("чередует клипы в простое и возвращается в
     </Providers>,
   );
   const clip = screen.getByTestId("clip");
+  expect(clip).toHaveAttribute("data-blend", "0.3");
   expect(screen.queryByText("Пауза")).not.toBeInTheDocument();
   expect(screen.queryByText("Нуар в 3D")).not.toBeInTheDocument();
   for (const name of ["Idle (", "IdleBlink", "Idle (", "IdleFidget"]) {
@@ -86,6 +89,7 @@ it("оставляет модель в покое при системном ог
     </Providers>,
   );
   expect(screen.getByTestId("clip")).toBeDisabled();
+  expect(screen.getByTestId("clip")).toHaveAttribute("data-blend", "0");
   expect(
     screen.queryByRole("button", { name: "Погладить спутника" }),
   ).not.toBeInTheDocument();
