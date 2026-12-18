@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { SceneProps } from "@repo/ui/organisms/scene";
 import { expect, it, vi } from "vitest";
 import { rememberReaction, takeReaction } from "@/entities/hero";
-import HeroViewer from "@/pages/hero/hero-page/HeroViewer";
+import HeroViewer from "@/entities/hero/ui/model/HeroViewer";
 import { createTestQueryClient, Providers } from "./utils";
 
 vi.mock("@repo/ui/organisms/scene", () => ({
@@ -14,9 +14,11 @@ vi.mock("@repo/ui/organisms/scene", () => ({
     onClipFinished,
     paused,
     modelRotation,
+    poseOnly,
   }: SceneProps) => {
     useEffect(() => {
       onModelReady?.([
+        "6. StreakReward (Серия)",
         "7. LevelUp (Уровень)",
         "3. IdleFidget (Разминка)",
         "1. Idle (Покой)",
@@ -31,6 +33,7 @@ vi.mock("@repo/ui/organisms/scene", () => ({
         data-testid="clip"
         data-angle={modelRotation?.[1]}
         data-blend={blendSeconds}
+        data-still={poseOnly}
         disabled={paused}
         onClick={onClipFinished}
       >
@@ -40,7 +43,7 @@ vi.mock("@repo/ui/organisms/scene", () => ({
   },
 }));
 
-it("чередует клипы в простое и возвращается в покой после касания", () => {
+it("сохраняет спокойную позу и возвращается к ней после касания", () => {
   render(
     <Providers client={createTestQueryClient()}>
       <HeroViewer id="NOIR" />
@@ -48,15 +51,16 @@ it("чередует клипы в простое и возвращается в
   );
   const clip = screen.getByTestId("clip");
   expect(clip).toHaveAttribute("data-blend", "0.3");
+  expect(screen.getByText("360°")).toBeVisible();
   expect(screen.queryByText("Пауза")).not.toBeInTheDocument();
   expect(screen.queryByText("Нуар в 3D")).not.toBeInTheDocument();
-  for (const name of ["Idle (", "IdleBlink", "Idle (", "IdleFidget"]) {
-    expect(clip).toHaveTextContent(name);
-    fireEvent.click(clip);
-  }
+  expect(clip).toHaveTextContent("Idle (");
+  expect(clip).toHaveAttribute("data-still", "true");
   fireEvent.click(screen.getByRole("button", { name: "Погладить спутника" }));
   expect(clip).toHaveTextContent("TouchReaction");
+  expect(clip).toHaveAttribute("data-still", "false");
   fireEvent.click(clip);
+  expect(clip).toHaveAttribute("data-still", "true");
   expect(clip).toHaveTextContent("Idle (");
 });
 
@@ -138,4 +142,34 @@ it("вращает героя пальцем и мышью, отличает с�
   expect(clip).toHaveTextContent("TouchReaction");
   fireEvent.keyDown(zone, { key: "ArrowLeft" });
   expect(Number(clip.dataset.angle)).toBeCloseTo(-Math.PI / 6);
+});
+
+it("на Сегодня проигрывает новые события без перезагрузки и ждёт закрытия поздравления", async () => {
+  const client = createTestQueryClient();
+  const view = (blocked: boolean) => (
+    <Providers client={client}>
+      <HeroViewer id="ZEFIR" poster={<span>Портрет</span>} blocked={blocked} />
+    </Providers>
+  );
+  const { rerender } = render(view(false));
+  const clip = screen.getByTestId("clip");
+  expect(screen.queryByText("360°")).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Погладить спутника" }),
+  ).toBeEnabled();
+  rememberReaction(client, "TaskSuccess");
+  await waitFor(() => expect(clip).toHaveTextContent("TaskSuccess"));
+  fireEvent.click(clip);
+  for (const name of ["LevelUp", "StreakReward"] as const) {
+    rerender(view(true));
+    rememberReaction(client, name);
+    rerender(view(true));
+    expect(clip).toBeDisabled();
+    expect(clip).toHaveTextContent("Idle (");
+    rerender(view(false));
+    await waitFor(() => expect(clip).toHaveTextContent(name));
+    fireEvent.click(clip);
+    expect(clip).toHaveTextContent("Idle (");
+  }
+  expect(takeReaction(client)).toBeUndefined();
 });

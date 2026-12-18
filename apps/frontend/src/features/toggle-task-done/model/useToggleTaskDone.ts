@@ -61,7 +61,13 @@ export function useToggleTaskDone(date: string) {
     onSuccess: (result) => {
       rememberReaction(
         client,
-        result.levelUp ? "LevelUp" : result.task.done ? "TaskSuccess" : null,
+        result.levelUp
+          ? "LevelUp"
+          : result.dayComplete
+            ? "StreakReward"
+            : result.task.done
+              ? "TaskSuccess"
+              : null,
       );
       client.setQueryData(heroQuery.queryKey, result.hero);
       client.setQueryData(walletQuery.queryKey, result.wallet);

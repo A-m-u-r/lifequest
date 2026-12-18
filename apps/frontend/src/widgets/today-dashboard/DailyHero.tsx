@@ -1,7 +1,7 @@
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
-import type { Hero } from "@/entities/hero";
+import { HeroModel, type Hero } from "@/entities/hero";
 import { portraits } from "@/entities/mascot";
 import css from "./TodayDashboard.module.css";
 
@@ -45,7 +45,7 @@ export function DailyHeroSkeleton() {
   );
 }
 
-export function DailyHero({ hero }: { hero: Hero }) {
+export function DailyHero({ hero, blocked }: { hero: Hero; blocked: boolean }) {
   const percent =
     hero.xpToNext > 0
       ? Math.min(100, Math.round((hero.xp * 100) / hero.xpToNext))
@@ -58,13 +58,20 @@ export function DailyHero({ hero }: { hero: Hero }) {
       data-state={hero.state}
     >
       <div className={css.portrait}>
-        <img
-          className={css.companionImage}
-          src={portraits[hero.id].src}
-          alt={`Спутник ${hero.name}`}
+        <HeroModel
+          key={hero.id}
+          id={hero.id}
+          blocked={blocked}
+          poster={
+            <img
+              className={css.companionImage}
+              src={portraits[hero.id].src}
+              alt={`Спутник ${hero.name}`}
+            />
+          }
         />
         {reactions[hero.state] && (
-          <span>
+          <span className={css.reaction}>
             <Icon name={reactions[hero.state]} />
           </span>
         )}

@@ -1,6 +1,5 @@
 import { Link, Outlet, useLocation, useMatch } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
-import { isDemo } from "@/shared/api/api-instance";
 import { BottomNav } from "@/widgets/bottom-nav";
 import { CoinsBalance } from "@/widgets/coins-balance";
 import css from "./AppLayout.module.css";
@@ -19,11 +18,6 @@ export function AppLayout() {
         <Link to="/today" className={css.brand}>
           LifeQuest <Icon name="lq-sparkle" size={18} />
         </Link>
-        {isDemo && (
-          <span className={css.demo} data-testid="app-demo-badge">
-            Демо
-          </span>
-        )}
         <div className={css.actions}>
           <CoinsBalance golden />
           <Link

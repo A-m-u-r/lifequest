@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Spinner } from "@repo/ui/atoms/spinner";
 import { Scene } from "@repo/ui/organisms/scene";
-import { takeReaction } from "@/entities/hero";
+import { takeReaction, usePendingReaction } from "../../reaction";
 import { models, sceneFits } from "@/entities/mascot";
 import type { THeroId } from "@/shared/api";
 import { useHeroRotation } from "./useHeroRotation";
@@ -15,13 +15,23 @@ function clip(names: string[], action: string) {
   return names.find((name) => name.includes(`. ${action} `));
 }
 
-export default function HeroViewer({ id }: { id: THeroId }) {
+export default function HeroViewer({
+  id,
+  poster,
+  blocked = false,
+}: {
+  id: THeroId;
+  poster?: ReactNode;
+  blocked?: boolean;
+}) {
   const fit = sceneFits[id];
   const rotation = useHeroRotation();
   const client = useQueryClient();
-  const [idle, setIdle] = useState<string[]>([]);
-  const [index, setIndex] = useState(0);
-  const [touch, setTouch] = useState<string>();
+  const pending = usePendingReaction();
+  const [drawn, setDrawn] = useState(false);
+  const [clips, setClips] = useState<string[]>([]);
+  const idle = clip(clips, "Idle") ?? clips[0];
+  const touch = clip(clips, "TouchReaction");
   const [reaction, setReaction] = useState<string>();
   const [reduced, setReduced] = useState(
     () => window.matchMedia(motionQuery).matches,
@@ -30,27 +40,21 @@ export default function HeroViewer({ id }: { id: THeroId }) {
   const viewer = useRef<HTMLElement>(null);
   const canPet = touch && !reduced;
 
-  const onModelReady = useCallback(
-    (names: string[]) => {
-      const rest = clip(names, "Idle") ?? names[0];
-      const blink = clip(names, "IdleBlink");
-      const fidget = clip(names, "IdleFidget");
-      setIdle(blink && fidget ? [rest, blink, rest, fidget] : [rest]);
-      setTouch(clip(names, "TouchReaction"));
-      const event = takeReaction(client);
-      if (event) setReaction(clip(names, event));
-    },
-    [client],
-  );
+  // После загрузки GLB даём WebGL отрисовать первый кадр под портретом.
+  useEffect(() => {
+    if (!clips.length) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setDrawn(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [clips]);
 
-  const onClipFinished = useCallback(() => {
-    if (reaction) {
-      setReaction(undefined);
-      setIndex(0);
-    } else {
-      setIndex((previous) => (previous + 1) % idle.length);
-    }
-  }, [idle.length, reaction]);
+  useEffect(() => {
+    if (!pending || !clips.length || blocked || !visible) return;
+    const next = clip(clips, pending);
+    if (next && next === reaction) return;
+    if (takeReaction(client) && !reduced) setReaction(next);
+  }, [blocked, client, clips, pending, reaction, reduced, visible]);
 
   useEffect(() => {
     const media = window.matchMedia(motionQuery);
@@ -69,12 +73,18 @@ export default function HeroViewer({ id }: { id: THeroId }) {
     return () => observer.disconnect();
   }, []);
 
+  const animation = reduced ? idle : (reaction ?? idle);
   return (
-    <section ref={viewer} className={css.viewer} aria-label={fit.title(id)}>
+    <section
+      ref={viewer}
+      className={css.viewer}
+      data-compact={Boolean(poster)}
+      aria-label={fit.title(id)}
+    >
       <Scene
         className={css.scene}
         src={models[id]}
-        height="clamp(240px,76vw,320px)"
+        height={poster ? "100%" : "clamp(240px,76vw,320px)"}
         cameraPosition={[0, 0.1, 3]}
         cameraFov={25}
         exposure={fit.exposure}
@@ -82,21 +92,24 @@ export default function HeroViewer({ id }: { id: THeroId }) {
         modelRotation={[0, rotation.angle, 0]}
         modelPosition={[0, fit.offsetY, 0]}
         defaultAnimationPrefix="1. Idle "
-        animation={reduced ? idle[0] : (reaction ?? idle[index])}
+        animation={animation}
         blendSeconds={reduced ? 0 : 0.3}
-        loop={!reaction && idle.length <= 1}
-        onClipFinished={onClipFinished}
+        poseOnly={animation === idle}
+        loop={false}
+        onClipFinished={() => setReaction(undefined)}
         hideAnimationSelect
-        paused={reduced || !visible}
-        onModelReady={onModelReady}
+        paused={blocked || reduced || !visible}
+        onModelReady={setClips}
         data-testid="hero-model-scene"
+        data-animation={animation?.split(" ")[1]}
       />
-      {!idle.length && (
-        <div className={css.loader}>
-          <Spinner label="Загрузка 3D-модели" />
-        </div>
-      )}
-      {idle.length > 0 && (
+      {!drawn &&
+        (poster ?? (
+          <div className={css.loader}>
+            <Spinner label="Загрузка 3D-модели" />
+          </div>
+        ))}
+      {clips.length > 0 && (
         <button
           type="button"
           className={css.touch}
@@ -108,7 +121,26 @@ export default function HeroViewer({ id }: { id: THeroId }) {
             if (canPet) setReaction(touch);
             else rotation.turnRight();
           }}
-        />
+        >
+          {!poster && (
+            <span className={css.rotationHint} aria-hidden="true">
+              360°
+              <svg
+                width="42"
+                height="16"
+                viewBox="0 0 42 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 2C-5 7 8 11 21 11S47 7 37 2" />
+                <path d="m17 7 5 4-5 4" />
+              </svg>
+            </span>
+          )}
+        </button>
       )}
     </section>
   );

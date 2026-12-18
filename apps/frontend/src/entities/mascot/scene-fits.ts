@@ -12,24 +12,24 @@ export interface SceneFit {
   title: (id: THeroId) => string;
 }
 
-/** Нуар и Сова — похожие пропорции, Зефир ниже и уже. */
+/** При FOV 25° все трое в покое занимают около 75% высоты кадра. */
 export const sceneFits: Record<THeroId, SceneFit> = {
   NOIR: {
     exposure: 2.25,
-    scale: 1.06,
-    offsetY: -0.48,
+    scale: 0.97,
+    offsetY: -0.42,
     title: () => "Нуар в 3D",
   },
   ZEFIR: {
     exposure: 1,
-    scale: 0.54,
-    offsetY: -0.5,
+    scale: 0.98,
+    offsetY: -0.37,
     title: () => "Зефир в 3D",
   },
   OWL: {
     exposure: 2.25,
-    scale: 0.86,
-    offsetY: -0.5,
+    scale: 0.96,
+    offsetY: -0.42,
     title: () => "Сова в 3D",
   },
 };

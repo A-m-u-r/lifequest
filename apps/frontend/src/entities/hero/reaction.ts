@@ -1,20 +1,22 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, type QueryClient } from "@tanstack/react-query";
 
-type Reaction = "TaskSuccess" | "LevelUp" | "BuySuccess";
+type Reaction = "TaskSuccess" | "LevelUp" | "StreakReward" | "BuySuccess";
 const key = ["hero-reaction"] as const;
 
-// Действия происходят вне профиля. До загрузки модели помним только
-// последнее подтверждённое событие в кэше текущей сессии.
+// Событие дожидается ближайшей видимой сцены, даже если модель ещё грузится.
+export function usePendingReaction() {
+  return useQuery<Reaction | null>({ queryKey: key, queryFn: skipToken }).data;
+}
+
 export function rememberReaction(
   client: QueryClient,
   reaction: Reaction | null,
 ) {
-  if (reaction) client.setQueryData(key, reaction);
-  else client.removeQueries({ queryKey: key });
+  client.setQueryData(key, reaction);
 }
 
 export function takeReaction(client: QueryClient) {
   const reaction = client.getQueryData<Reaction>(key);
-  client.removeQueries({ queryKey: key });
-  return reaction;
+  if (reaction) rememberReaction(client, null);
+  return reaction ?? undefined;
 }

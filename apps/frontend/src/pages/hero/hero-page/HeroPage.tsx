@@ -3,11 +3,10 @@ import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import type { ProgressBarColor } from "@repo/ui/atoms/progress-bar";
 import { Tooltip } from "@repo/ui/molecules/tooltip";
-import { heroQuery, HeroProgress } from "@/entities/hero";
+import { heroQuery, HeroModel, HeroProgress } from "@/entities/hero";
 import type { Hero } from "@/entities/hero";
 import { QueryState, SkeletonHero } from "@/shared/ui/query-state";
 import { Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
-import { HeroModel } from "./HeroModel";
 import css from "./HeroPage.module.css";
 
 /** Эмодзи-метки характеристик в том же порядке, что и статы героя. */

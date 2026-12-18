@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import { Chip } from "@repo/ui/atoms/chip";
-import { noir } from "@/entities/mascot";
+import { ActiveHeroPortrait } from "@/entities/hero";
 import { rewardsQuery } from "@/entities/reward";
 import type { Reward } from "@/entities/reward";
 import { walletQuery } from "@/entities/wallet";
@@ -123,7 +123,7 @@ export default function RewardsShopPage() {
               <Panel>
                 <div className={css.empty} data-testid="rewards-empty-state">
                   <span className={css.emptyArt} aria-hidden="true">
-                    <img src={noir} alt="" />
+                    <ActiveHeroPortrait />
                   </span>
                   <h2>Пока нет наград</h2>
                   <p>Выбери, чем хочешь себя порадовать.</p>

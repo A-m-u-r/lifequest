@@ -51,6 +51,8 @@ export interface SceneProps extends Omit<
   blendSeconds?: number;
   onClipFinished?: () => void;
   onModelClick?: () => void;
+  /** Удерживать первую позу клипа, сохраняя переход и ручной поворот. */
+  poseOnly?: boolean;
   paused?: boolean;
   exposure?: number;
   onModelReady?: (animations: string[]) => void;
@@ -66,6 +68,7 @@ function LoadedModel({
   rotationAtTime,
   animation,
   paused,
+  poseOnly,
   loop,
   blendSeconds,
   onClipFinished,
@@ -79,6 +82,7 @@ function LoadedModel({
   rotationAtTime?: SceneProps["rotationAtTime"];
   animation: string;
   paused: boolean;
+  poseOnly: boolean;
   loop: boolean;
   blendSeconds: number;
   onClipFinished?: () => void;
@@ -150,12 +154,23 @@ function LoadedModel({
     const clip = gltf.animations.find((item) => item.name === animation);
     if (!clip) return;
 
-    player.play(clip, loop, blendSeconds);
+    player.play(clip, loop, blendSeconds, poseOnly);
     invalidate();
-  }, [animation, gltf.animations, player, invalidate, loop, blendSeconds]);
+  }, [
+    animation,
+    gltf.animations,
+    player,
+    invalidate,
+    loop,
+    blendSeconds,
+    poseOnly,
+  ]);
 
   useFrame((_, delta) => {
-    if (!paused && player.advance(Math.min(delta, 0.1))) onClipFinished?.();
+    if (!paused) {
+      if (player.advance(Math.min(delta, 0.1))) onClipFinished?.();
+      if (poseOnly && player.blending) invalidate();
+    }
     model.rotation.set(...(rotationAtTime?.(player.time) ?? rotation));
   });
 
@@ -190,6 +205,7 @@ export function Scene({
   onClipFinished,
   onModelClick,
   paused = false,
+  poseOnly = false,
   exposure = 1,
   onModelReady,
   animationLabel = "Model animation",
@@ -230,7 +246,7 @@ export function Scene({
         className={css.canvas}
         camera={{ position: cameraPosition, fov: cameraFov }}
         fallback={fallback}
-        frameloop={paused ? "demand" : "always"}
+        frameloop={paused || poseOnly ? "demand" : "always"}
         dpr={[1, 2]}
         gl={{ alpha: true, antialias: true, toneMappingExposure: exposure }}
       >
@@ -245,6 +261,7 @@ export function Scene({
               rotation={modelRotation}
               rotationAtTime={rotationAtTime}
               paused={paused}
+              poseOnly={poseOnly}
               loop={loop}
               blendSeconds={blendSeconds}
               onClipFinished={onClipFinished}

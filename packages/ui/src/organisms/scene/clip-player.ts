@@ -14,11 +14,16 @@ export class ClipPlayer {
     this.mixer = new AnimationMixer(model);
   }
 
-  play(clip: AnimationClip, loop: boolean, blendSeconds: number) {
+  play(
+    clip: AnimationClip,
+    loop: boolean,
+    blendSeconds: number,
+    poseOnly = false,
+  ) {
     const next = this.mixer.clipAction(clip);
     this.duration = Math.min(Math.max(0, blendSeconds), clip.duration / 2);
     this.elapsed = 0;
-    this.nextAt = loop ? Infinity : clip.duration - this.duration;
+    this.nextAt = loop || poseOnly ? Infinity : clip.duration - this.duration;
 
     // Касание может прервать уже начавшийся переход. Берём текущие веса
     // всех видимых клипов, чтобы не возвращаться к одной из исходных поз.
@@ -35,6 +40,8 @@ export class ClipPlayer {
     }
 
     if (!resuming) next.reset();
+    // Фиксируем только входящую позу. Микшер заканчивает плавный переход.
+    next.paused = poseOnly;
     next.clampWhenFinished = !loop;
     next.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
     if (!this.outgoing.size) next.weight = 1;
@@ -64,6 +71,10 @@ export class ClipPlayer {
     if (current.time < this.nextAt) return false;
     this.nextAt = Infinity;
     return true;
+  }
+
+  get blending() {
+    return this.outgoing.size > 0;
   }
 
   get time() {

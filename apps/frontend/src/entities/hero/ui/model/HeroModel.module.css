@@ -27,6 +27,8 @@
 }
 .preview img {
   width: 150px;
+  height: 150px;
+  object-fit: contain;
 }
 .loader {
   position: absolute;
@@ -49,4 +51,26 @@
 .touch:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -4px;
+}
+.rotationHint {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  justify-items: center;
+  color: var(--color-primary-hover);
+  font: var(--weight-bold) 13px/1 var(--font-body);
+  pointer-events: none;
+}
+.rotationHint svg {
+  margin-top: -4px;
+}
+.viewer[data-compact="true"] {
+  height: 100%;
+  border: 0;
+  background: radial-gradient(
+    ellipse 30% 4% at 50% 89%,
+    #29335226,
+    transparent
+  );
 }

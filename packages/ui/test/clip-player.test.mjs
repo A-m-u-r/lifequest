@@ -58,3 +58,24 @@ test("без смешивания клип меняется сразу, цикл
   assert.equal(player.advance(1.99), false);
   assert.equal(player.advance(0.02), true);
 });
+
+test("в покое остаётся первый кадр, а после реакции плавно возвращается та же поза", () => {
+  const model = new Object3D();
+  const player = new ClipPlayer(model);
+  const rest = new AnimationClip("idle", 2, [
+    new NumberKeyframeTrack(".position[x]", [0, 2], [2, 50]),
+  ]);
+  player.play(rest, false, 0.3, true);
+  assert.equal(player.advance(10), false);
+  assert.equal(model.position.x, 2);
+  player.play(clip("task", 10), false, 0.3);
+  assert.equal(player.advance(1.8), true);
+  player.play(rest, false, 0.3, true);
+  player.advance(0.15);
+  assert.equal(model.position.x, 6);
+  assert.equal(player.blending, true);
+  player.advance(0.15);
+  assert.equal(player.blending, false);
+  assert.equal(player.advance(8), false);
+  assert.equal(model.position.x, 2);
+});

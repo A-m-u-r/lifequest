@@ -74,15 +74,13 @@
   position: absolute;
   right: 0;
   top: 0;
-  width: 43%;
+  width: min(46%, 200px);
+  height: min(100%, 49vw);
+  bottom: 0;
+  margin-block: auto;
   text-align: center;
 }
-.portrait > svg,
-.companionImage {
-  display: block;
-  margin: auto;
-  width: min(100%, 150px);
-}
+
 .circleMask {
   display: block;
   margin: auto;
@@ -94,11 +92,16 @@
   height: 100%;
 }
 .companionImage {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100%, 150px);
   aspect-ratio: 1;
   border-radius: 50%;
   object-fit: cover;
 }
-.portrait span {
+.reaction {
+  pointer-events: none;
   position: absolute;
   display: grid;
   place-items: center;

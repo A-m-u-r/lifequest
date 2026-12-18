@@ -97,7 +97,12 @@ export default function TodayDashboard() {
         <h1>Сегодня</h1>
         <p className={css.subtitle}>Твой следующий шаг</p>
         <QueryState query={hero} loading={<DailyHeroSkeleton />}>
-          {(current) => <DailyHero hero={current} />}
+          {(current) => (
+            <DailyHero
+              hero={current}
+              blocked={choosing || Boolean(completion.showModal)}
+            />
+          )}
         </QueryState>
       </section>
       <div className={css.plan}>

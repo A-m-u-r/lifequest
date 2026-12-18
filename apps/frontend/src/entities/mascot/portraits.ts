@@ -1,6 +1,6 @@
-import noir from "./noir.svg";
-import owl from "./owl.svg";
-import zefir from "./zefir.svg";
+import { noir } from "./noir";
+import owl from "./owl.svg?inline";
+import zefir from "./zefir.svg?inline";
 import type { THeroId } from "@/shared/api";
 
 export const noirPortrait = noir;

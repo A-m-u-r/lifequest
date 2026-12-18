@@ -6,5 +6,7 @@ export const heroQuery = queryOptions({
   queryKey: ["hero"],
   queryFn: heroService.me,
 });
+export { HeroModel } from "./ui/model/HeroModel";
 export { HeroProgress } from "./ui/HeroProgress";
 export { rememberReaction, takeReaction } from "./reaction";
+export { ActiveHeroPortrait } from "./ui/ActiveHeroPortrait";

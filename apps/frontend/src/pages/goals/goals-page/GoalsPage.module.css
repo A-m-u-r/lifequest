@@ -111,6 +111,7 @@
 .art img {
   position: absolute;
   height: 114%;
+  aspect-ratio: 1;
   left: -8%;
   top: -5%;
   transform: scaleX(-1);

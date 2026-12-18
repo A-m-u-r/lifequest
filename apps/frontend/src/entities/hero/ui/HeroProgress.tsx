@@ -38,15 +38,13 @@ export function HeroProgress({
         aria-label="Опыт до следующего уровня"
         aria-valuetext={`${hero.xp} из ${hero.xpToNext} XP`}
       >
-        <span className={styles.avatar}>
-          <img
-            className={styles.portrait}
-            src={portraits[hero.id].src}
-            alt={`Спутник ${hero.name}`}
-            width={Math.round(size * 0.5)}
-            height={Math.round(size * 0.5)}
-          />
-        </span>
+        <img
+          className={styles.portrait}
+          src={portraits[hero.id].src}
+          alt={`Спутник ${hero.name}`}
+          width={size}
+          height={size}
+        />
         {reactions[hero.state] && (
           <span className={styles.reaction}>
             <Icon name={reactions[hero.state]} size={16} />

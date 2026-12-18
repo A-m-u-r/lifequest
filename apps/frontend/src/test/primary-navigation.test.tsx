@@ -20,6 +20,7 @@ it("скрывает магазин из основной навигации и 
   saveStore({ session: account.user.id, accounts: [account] });
   renderWithProviders(<AppLayout />);
 
+  expect(screen.queryByText("Демо")).not.toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Основные разделы" });
   expect(within(nav).getAllByRole("link")).toHaveLength(3);
   expect(

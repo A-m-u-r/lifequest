@@ -6,7 +6,7 @@ import { Chip } from "@repo/ui/atoms/chip";
 import { Button } from "@repo/ui/atoms/button";
 import { Modal } from "@repo/ui/organisms/modal";
 import { useDisclosure } from "@repo/ui/hooks/use-disclosure";
-import { noir } from "@/entities/mascot";
+import { ActiveHeroPortrait } from "@/entities/hero";
 import { localDate } from "@/shared/lib/calendar";
 import { spheresQuery } from "@/entities/catalog";
 import { goalsQuery } from "@/entities/goal";
@@ -90,7 +90,7 @@ function GoalCard({
 function GoalArt() {
   return (
     <span className={css.art} aria-hidden="true">
-      <img src={noir} alt="" />
+      <ActiveHeroPortrait />
     </span>
   );
 }
