@@ -29,16 +29,6 @@
 .cardHead h2 svg {
   color: var(--color-primary);
 }
-.count {
-  display: inline-block;
-  border-radius: 100px;
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-  padding: 3px 10px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
 /* — Список привычек — */
 .list {
   display: grid;
@@ -50,7 +40,8 @@
 .row {
   display: grid;
   gap: 9px;
-  padding: 12px 14px;
+  padding: 10px 12px;
+  grid-template-columns: minmax(0, 1fr);
   background: var(--surface-subtle);
   border: 1px solid transparent;
   border-radius: 16px;
@@ -78,13 +69,6 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.row[data-done="true"] .title {
-  color: var(--text-secondary);
-  text-decoration: line-through;
-  text-decoration-color: #9adcc3;
-  text-decoration-thickness: 1.5px;
-}
-
 /* — Дни повтора — */
 .days {
   display: grid;
@@ -115,6 +99,7 @@
   white-space: nowrap;
 }
 .actions {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;

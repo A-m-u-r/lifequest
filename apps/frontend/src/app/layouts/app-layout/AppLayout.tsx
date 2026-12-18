@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { invitations, partyQuery } from "@/entities/party";
 import { Suspense } from "react";
 import { PageSkeleton } from "./PageSkeleton";
 import { FocusSkeleton } from "@/widgets/today-dashboard/FocusSkeleton";
@@ -13,6 +15,11 @@ export function AppLayout() {
   const today = Boolean(useMatch("/today"));
   const { pathname, search } = useLocation();
   const focus = today && search === "?focus=1";
+  const pending = useQuery({
+    ...partyQuery,
+    enabled: !focus,
+    select: invitations,
+  }).data;
   const tab = !focus && ["/today", "/goals", "/hero"].includes(pathname);
   return (
     <div className={css.shell} data-today={today} data-focus={focus}>
@@ -53,7 +60,12 @@ export function AppLayout() {
       </main>
       {!focus && (
         <footer className={css.footer}>
-          <BottomNav />
+          <BottomNav
+            invitations={pending?.count}
+            challengesOnly={Boolean(
+              pending?.challenges.length && !pending.friends.length,
+            )}
+          />
         </footer>
       )}
     </div>

@@ -116,38 +116,6 @@ function RhythmOption({
   );
 }
 
-function freezeInfo(streak: Streak) {
-  const day = streak.yesterday;
-  const left = day?.freezesLeft ?? streak.freezesLeft;
-  const suffix = left + " из " + FREEZES_TOTAL;
-  if (!day)
-    return {
-      label: "Заморозить день",
-      hint: "Проверяем вчерашний день",
-      disabled: true,
-    };
-  const date = displayDate(day.date);
-  if (day.state !== "empty")
-    return {
-      label:
-        day.state === "done"
-          ? "Вчерашний день засчитан"
-          : day.state === "rest"
-            ? "Вчера были каникулы"
-            : "Вчерашний день заморожен",
-      hint:
-        "Осталось заморозок — " + streak.freezesLeft + " из " + FREEZES_TOTAL,
-      disabled: true,
-    };
-  return {
-    label: "Заморозить вчерашний день",
-    hint: left
-      ? date + " · Доступно " + suffix
-      : date + " · Заморозки за неделю закончились",
-    disabled: !left,
-  };
-}
-
 /** Серия, заморозки и каникулы в карточке «Ритм недели». */
 export function StreakActions() {
   const query = useQuery(streakQuery);
@@ -210,7 +178,7 @@ export function StreakActions() {
               ))}
             </div>
             <div className={styles.actions}>
-              {[1, 2, 3].map((n) => (
+              {[1, 2].map((n) => (
                 <div key={n} className={styles.placeholder}>
                   <Skeleton width={36} height={36} border="50%" />
                   <div className={styles.copy}>
@@ -225,7 +193,7 @@ export function StreakActions() {
       >
         {(streak) => {
           const today = streak.days.find((d) => d.date === localDate());
-          const frozen = freezeInfo(streak);
+          const missed = streak.yesterday;
           const away = streak.vacationUntil;
           const busy =
             freeze.isPending ||
@@ -249,13 +217,16 @@ export function StreakActions() {
               </p>
               <RhythmCalendar days={streak.days} />
               <div className={styles.actions}>
-                <RhythmOption
-                  icon="snowflake"
-                  {...frozen}
-                  disabled={busy || frozen.disabled}
-                  testId="goals-freeze-button"
-                  onClick={freezeDialog.onOpen}
-                />
+                {streak.canFreeze && missed && (
+                  <RhythmOption
+                    icon="snowflake"
+                    label="Заморозить вчерашний день"
+                    hint={`${displayDate(missed.date)} · Доступно ${missed.freezesLeft} из ${FREEZES_TOTAL}`}
+                    disabled={busy}
+                    testId="goals-freeze-button"
+                    onClick={freezeDialog.onOpen}
+                  />
+                )}
                 <RhythmOption
                   icon="coffee"
                   label={away ? "Завершить каникулы" : "Режим каникул"}

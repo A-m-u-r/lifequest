@@ -36,7 +36,7 @@
 | app-topbar                            | AppLayout | верхняя панель (`<header>`)        |
 | app-coins-balance                     | topbar    | счётчик монет |
 | app-coins-retry                       | topbar    | повтор загрузки баланса при ошибке |
-| bottom-nav-{today,goals,hero}         | BottomNav | пункты навигации                   |
+| bottom-nav-{today,tasks,goals,party,hero}         | BottomNav | пункты навигации                   |
 | settings-link                         | topbar    | ссылка настроек                    |
 
 ## Сегодня / задачи
@@ -44,8 +44,6 @@
 | ID                                 | Где                       | Элемент                                     |
 | ---------------------------------- | ------------------------- | ------------------------------------------- |
 | today-next-step                    | TodayDashboard            | панель «Твой следующий шаг»                 |
-| today-create-task                  | TodayDashboard            | «Создать дело» → /tasks/new                 |
-| today-all-tasks                    | TodayDashboard            | вкладка «Все дела» в панели дня             |
 | today-start-quest                  | TodayDashboard            | «Начать квест»                              |
 | today-task-item-{taskId}           | список дел дня            | строка дела (`<li>`)                        |
 | today-task-toggle-{taskId}         | строка дела               | чекбокс выполнения                          |

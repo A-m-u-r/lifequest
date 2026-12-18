@@ -70,6 +70,12 @@ export class StreakService {
 
     const weekStart = startOfWeek(date);
     const yesterday = shiftDate(date, -1);
+    // Пропуск можно защитить, если до него была серия, включая дни отдыха.
+    let previous = shiftDate(yesterday, -1);
+    while (dayState(previous) === "rest" || dayState(previous) === "freeze") {
+      previous = shiftDate(previous, -1);
+    }
+
     const remaining = (on: string) => {
       const start = startOfWeek(on);
       const end = shiftDate(start, 7);
@@ -87,6 +93,10 @@ export class StreakService {
       }),
       length,
       freezesLeft: remaining(date),
+      canFreeze:
+        dayState(yesterday) === "empty" &&
+        remaining(yesterday) > 0 &&
+        dayState(previous) === "done",
       yesterday: {
         date: yesterday,
         state: dayState(yesterday),
@@ -108,6 +118,7 @@ export class StreakService {
       if (yesterday.state !== "empty") return current;
       if (!yesterday.freezesLeft)
         throw new ConflictError("Заморозки закончились.");
+      if (!current.canFreeze) return current;
       await tx
         .insert(streakStates)
         .values({ userId, kind: "frozen", date: yesterday.date });

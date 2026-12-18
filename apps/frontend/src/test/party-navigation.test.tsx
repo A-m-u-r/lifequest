@@ -47,7 +47,7 @@ it("открывает приглашение с главной, позволя�
   renderWithoutRouter(<AppRouter />);
   const link = await screen.findByRole(
     "link",
-    { name: /Друзья и челленджи, новых приглашений: 1/ },
+    { name: /Друзья, новых приглашений: 1/ },
     { timeout: 4000 },
   );
   await user.click(link);
@@ -55,12 +55,12 @@ it("открывает приглашение с главной, позволя�
   expect(await screen.findByText("Участвую")).toBeVisible();
   expect(readStore().party?.groups[0].seats[1].accepted).toBe(true);
   await user.click(
-    within(screen.getByRole("main")).getByRole("link", { name: "Сегодня" }),
+    within(
+      screen.getByRole("navigation", { name: "Основные разделы" }),
+    ).getByRole("link", { name: "Сегодня" }),
   );
   await waitFor(() => expect(window.location.pathname).toBe("/today"));
-  expect(
-    await screen.findByRole("link", { name: "Друзья и челленджи" }),
-  ).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Друзья" })).toBeVisible();
   await user.click(
     await screen.findByRole("button", { name: "Выполнить сегодня" }),
   );
@@ -84,9 +84,7 @@ it("открывает приглашение с главной, позволя�
   await user.click(
     within(screen.getByRole("main")).getByRole("link", { name: "Сегодня" }),
   );
-  await user.click(
-    await screen.findByRole("link", { name: "Друзья и челленджи" }),
-  );
+  await user.click(await screen.findByRole("link", { name: "Друзья" }));
   await user.click(await screen.findByRole("link", { name: "Все челленджи" }));
   expect(
     await screen.findByRole("heading", { name: "Активные · 1" }),

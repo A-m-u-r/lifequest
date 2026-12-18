@@ -390,11 +390,11 @@ async function dispatch(store: Store, config: InternalAxiosRequestConfig) {
     case "streak": {
       if (action === "freeze") {
         const yesterday = shiftDate(date, -1);
-        const previous = streak(account, date).yesterday;
+        const { yesterday: previous, canFreeze } = streak(account, date);
         if (previous?.state === "empty") {
           if (!previous.freezesLeft)
             throw new DemoError(409, "Заморозки закончились.");
-          account.frozen.push(yesterday);
+          if (canFreeze) account.frozen.push(yesterday);
         }
       }
       if (action === "vacation" && path[2] === "end") {

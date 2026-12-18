@@ -1,17 +1,18 @@
+import { TaskIntro } from "@/widgets/task-intro/TaskIntro";
 import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { Chip } from "@repo/ui/atoms/chip";
 import { EmptyState } from "@repo/ui/molecules/empty-state";
 import { tasksQuery, weekdays, type Task } from "@/entities/task";
-import { AddTaskButton, TaskActions } from "@/features/task-editor";
+import { TaskActions } from "@/features/task-editor";
 import {
   CompletionModal,
   useToggleTaskDone,
 } from "@/features/toggle-task-done";
 import { localDate, weekday } from "@/shared/lib/calendar";
 import { QueryState, SkeletonEntry } from "@/shared/ui/query-state";
-import { BackLink, Screen, ScreenHeading, screenCss } from "@/shared/ui/screen";
+import { Screen } from "@/shared/ui/screen";
 import css from "./HabitsPage.module.css";
 
 /** Повторяющиеся привычки с отметкой для текущего дня. */
@@ -21,31 +22,15 @@ export default function HabitsPage() {
   const completion = useToggleTaskDone(date);
   const today = weekday(date);
   const scheduled = (habit: Task) => habit.weekdays?.includes(today);
-  const due = habits.data?.filter(scheduled) ?? [];
-  const done = due.filter((habit) => habit.done).length;
   return (
     <Screen>
-      <div className={screenCss.listIntro}>
-        <BackLink to="/today" label="Сегодня" />
-        <ScreenHeading
-          title="Привычки"
-          description="Повторяются в выбранные дни — засчитываются каждый раз."
-        />
-        <AddTaskButton kind="habit" label="Добавить привычку" />
-      </div>
+      <TaskIntro habits={true} />
       <section className={css.card}>
         <header className={css.cardHead}>
           <h2>
             <Icon name="repeat" size={16} />
             Расписание
           </h2>
-          {habits.data && (
-            <span className={css.count}>
-              {due.length
-                ? `${done} из ${due.length} сегодня`
-                : `Всего ${habits.data.length}`}
-            </span>
-          )}
         </header>
         <QueryState
           query={habits}

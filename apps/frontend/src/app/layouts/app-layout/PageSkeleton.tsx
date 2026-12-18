@@ -1,3 +1,4 @@
+import { TaskIntro } from "@/widgets/task-intro/TaskIntro";
 import { ChallengesSkeleton, PartySkeleton } from "@/pages/party/PartySkeleton";
 import { matchPath } from "react-router";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
@@ -50,18 +51,7 @@ export function PageSkeleton({ path }: { path: string }) {
   if (path === paths.tasks || habits)
     return (
       <Screen>
-        <div className={screenCss.listIntro}>
-          <Skeleton width={44} height={44} border="50%" />
-          <ScreenHeading
-            title={habits ? "Привычки" : "Все дела"}
-            description={
-              habits
-                ? "Повторяются в выбранные дни — засчитываются каждый раз."
-                : "Разовые квесты: засчитываются один раз."
-            }
-          />
-          <Skeleton width={habits ? 180 : 140} height={34} />
-        </div>
+        <TaskIntro habits={habits} loading />
         <Panel>
           <Skeleton width={120} height={24} />
           <SkeletonEntry habits={habits} />

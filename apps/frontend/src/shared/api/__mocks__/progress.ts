@@ -84,6 +84,12 @@ export function streak(account: Account, date = localDate()): Streak {
     cursor = shiftDate(cursor, -1);
   }
   const yesterday = shiftDate(date, -1);
+  // Пропуск можно защитить, если до него была серия, включая дни отдыха.
+  let previous = shiftDate(yesterday, -1);
+  while (dayState(previous) === "rest" || dayState(previous) === "freeze") {
+    previous = shiftDate(previous, -1);
+  }
+
   const remaining = (on: string) => {
     const start = startOfWeek(on);
     const end = shiftDate(start, 7);
@@ -102,6 +108,10 @@ export function streak(account: Account, date = localDate()): Streak {
     }),
     length,
     freezesLeft: remaining(date),
+    canFreeze:
+      dayState(yesterday) === "empty" &&
+      remaining(yesterday) > 0 &&
+      dayState(previous) === "done",
     yesterday: {
       date: yesterday,
       state: dayState(yesterday),

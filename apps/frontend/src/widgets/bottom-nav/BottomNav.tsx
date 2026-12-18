@@ -6,16 +6,29 @@ import css from "./BottomNav.module.css";
 const sections = [
   {
     path: "/today",
-    related: ["/tasks", "/habits"],
+    related: [],
     icon: "calendar-days",
     title: "Сегодня",
   },
+  { path: "/tasks", related: ["/habits"], icon: "list-checks", title: "Дела" },
   { path: "/goals", related: [], icon: "target", title: "Цели" },
+  {
+    path: "/party",
+    related: ["/challenges"],
+    icon: "users-round",
+    title: "Друзья",
+  },
   { path: "/hero", related: ["/achievements"], icon: "cat", title: "Герой" },
 ];
 
 /** Нижняя навигация по основным разделам. */
-export default function BottomNav() {
+export default function BottomNav({
+  invitations = 0,
+  challengesOnly = false,
+}: {
+  invitations?: number;
+  challengesOnly?: boolean;
+}) {
   const { pathname } = useLocation();
   const current = sections.findIndex(({ path, related }) =>
     [path, ...related].some(
@@ -33,7 +46,14 @@ export default function BottomNav() {
       {sections.map(({ path, icon, title }, index) => (
         <Link
           key={path}
-          to={path}
+          to={
+            path === "/party" && challengesOnly ? "/party?tab=challenges" : path
+          }
+          aria-label={
+            path === "/party" && invitations
+              ? `Друзья, новых приглашений: ${invitations}`
+              : undefined
+          }
           className={css.item}
           data-testid={`bottom-nav-${path.slice(1)}`}
           data-current={selected === index}
@@ -52,6 +72,9 @@ export default function BottomNav() {
         >
           <Icon name={icon} size={20} />
           <span>{title}</span>
+          {path === "/party" && invitations > 0 && (
+            <b aria-hidden="true">{invitations > 99 ? "99+" : invitations}</b>
+          )}
         </Link>
       ))}
     </nav>

@@ -32,6 +32,32 @@ beforeEach(() => {
 });
 
 describe("TodayDashboard (S01 по roadmap)", () => {
+  it("показывает один скелетон плана до загрузки дел", async () => {
+    const result = tasksService.getToday(localDate());
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(tasksService, "getToday").mockImplementationOnce(async () => {
+      await ready;
+      return result;
+    });
+    renderWithProviders(<TodayDashboard />);
+    const tasks = await screen.findByRole("status", {
+      name: "Загружаем дела…",
+    });
+    expect(tasks.parentElement?.nextElementSibling).toHaveAttribute(
+      "data-skeleton",
+    );
+    expect(screen.queryByTestId("today-all-tasks")).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByTestId("today-start-quest")).toBeVisible();
+    expect(
+      screen.queryByRole("navigation", { name: "Быстрые ссылки" }),
+    ).not.toBeInTheDocument();
+    expect(tasks).not.toBeInTheDocument();
+  });
+
   it("показывает заголовок, действие создания и панель следующего шага", async () => {
     renderWithProviders(<TodayDashboard />);
 
@@ -47,20 +73,18 @@ describe("TodayDashboard (S01 по roadmap)", () => {
     );
   });
 
-  it("предлагает создать дело и перейти к привычкам, если день пуст", async () => {
+  it("предлагает создать дело на сегодня, если день пуст", async () => {
     const store = readStore();
     store.accounts[0].tasks = [];
     saveStore(store);
     renderWithProviders(<TodayDashboard />);
     expect(await screen.findByText("Пока нет дел на сегодня")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Добавить дело" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Дело на сегодня" }),
+    ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Добавить привычку" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Привычки" })).toHaveAttribute(
-      "href",
-      expect.stringContaining("/habits"),
-    );
     expect(
       screen.queryByText("Добавь первое дело на сегодня."),
     ).not.toBeInTheDocument();

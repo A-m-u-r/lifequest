@@ -106,10 +106,7 @@ export default function PartyPage() {
   return (
     <Screen>
       <div className={screenCss.row}>
-        <BackLink
-          to={params.has("create") ? "/challenges" : "/today"}
-          label={params.has("create") ? "К списку" : "Сегодня"}
-        />
+        {params.has("create") && <BackLink to="/challenges" label="К списку" />}
         <IconLink
           to={
             challenges

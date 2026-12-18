@@ -273,14 +273,15 @@ it("сохраняет сцену и поворот при переходах в
     );
     const angle = scene.dataset.angle;
     expect(Number(angle)).toBeGreaterThan(0);
-    for (const name of ["Все дела", "Привычки", "Настройки"]) {
-      fireEvent.click(screen.getByRole("link", { name }));
+    for (const name of ["Дела", "Привычки", "Настройки"]) {
+      fireEvent.click(
+        screen.getByRole("link", { name: name === "Привычки" ? "Дела" : name }),
+      );
       await waitFor(() => expect(scene).not.toBeInTheDocument());
       expect(scene).toBeDisabled();
       if (name === "Привычки") {
-        expect(window.location.pathname + window.location.search).toBe(
-          "/habits?returnTo=%2Ftoday",
-        );
+        fireEvent.click(await screen.findByRole("radio", { name }));
+        await waitFor(() => expect(window.location.pathname).toBe("/habits"));
         expect(await screen.findByTestId("habits-empty-state")).toBeVisible();
       }
       fireEvent.click(

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Icon } from "@repo/ui/atoms/icon";
 import { Button } from "@repo/ui/atoms/button";
 import { Modal } from "@repo/ui/organisms/modal";
@@ -12,18 +13,26 @@ import css from "./TaskDialogs.module.css";
 type DialogProps = Pick<ModalProps, "isOpen" | "onClose">;
 
 /** Модальное создание разового дела. */
-export function AddTaskModal({ isOpen, onClose }: DialogProps) {
+export function AddTaskModal({
+  isOpen,
+  onClose,
+  todayOnly,
+}: DialogProps & { todayOnly?: boolean }) {
   return (
     <Modal
-      title="Новое дело"
-      sub="Разовое дело на выбранную дату."
+      title={todayOnly ? "Дело на сегодня" : "Новое дело"}
+      sub={
+        todayOnly
+          ? "Появится в сегодняшнем плане."
+          : "Разовое дело на выбранную дату."
+      }
       isOpen={isOpen}
       onClose={onClose}
       className={css.dialog}
       data-testid="task-dialog-quest"
     >
       <Modal.Body className={css.body}>
-        {isOpen && <TaskForm compact onSaved={onClose} />}
+        {isOpen && <TaskForm compact todayOnly={todayOnly} onSaved={onClose} />}
       </Modal.Body>
     </Modal>
   );
@@ -124,12 +133,14 @@ export function AddTaskButton({
   goalId,
   sphereId,
   label,
+  todayOnly,
   variant = "primary",
 }: {
   kind?: TaskKind;
   goalId?: string;
   sphereId?: string;
-  label?: string;
+  label?: ReactNode;
+  todayOnly?: boolean;
   variant?: "primary" | "secondary";
 }) {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -138,6 +149,7 @@ export function AddTaskButton({
       <Button
         size="sm"
         variant={variant}
+        aria-label={todayOnly ? "Дело на сегодня" : undefined}
         onClick={onOpen}
         data-testid={`task-add-button-${kind}`}
       >
@@ -152,7 +164,7 @@ export function AddTaskButton({
           sphereId={sphereId}
         />
       ) : (
-        <AddTaskModal isOpen={isOpen} onClose={onClose} />
+        <AddTaskModal todayOnly={todayOnly} isOpen={isOpen} onClose={onClose} />
       )}
     </>
   );

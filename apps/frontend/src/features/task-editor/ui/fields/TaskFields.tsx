@@ -96,8 +96,10 @@ function ScheduleFields({ kind }: { kind: TaskKind }) {
 
 export function TaskFields({
   includeTemplates,
+  todayOnly,
 }: {
   includeTemplates: boolean;
+  todayOnly?: boolean;
 }) {
   const {
     register,
@@ -184,7 +186,7 @@ export function TaskFields({
           }
         </QueryState>
       )}
-      <ScheduleFields kind={kind} />
+      {!todayOnly && <ScheduleFields kind={kind} />}
       {kind === "habit" && goals.isPending && <FieldSkeleton />}
       {kind === "habit" && Boolean(goals.data?.length) && (
         <Select

@@ -175,3 +175,17 @@ describe("TaskForm (react-hook-form валидация)", () => {
     expect(task?.weekdays).toEqual([1, 2, 3, 4, 5, 6, 0]);
   });
 });
+
+it("с главной создаёт разовое дело на сегодня без выбора даты", async () => {
+  const saved = vi.fn();
+  renderWithProviders(<TaskForm todayOnly onSaved={saved} />);
+  expect(screen.queryByTestId("task-date-input")).not.toBeInTheDocument();
+  await userEvent.type(screen.getByTestId("task-form-title-input"), "Зарядка");
+  await userEvent.click(screen.getByTestId("task-submit"));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(readStore().accounts[0]?.tasks[0]).toMatchObject({
+    title: "Зарядка",
+    date: localDate(),
+    kind: "quest",
+  });
+});

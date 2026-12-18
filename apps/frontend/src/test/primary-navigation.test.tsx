@@ -25,7 +25,11 @@ it("скрывает магазин из основной навигации и 
 
   expect(screen.queryByText("Демо")).not.toBeInTheDocument();
   const nav = screen.getByRole("navigation", { name: "Основные разделы" });
-  expect(within(nav).getAllByRole("link")).toHaveLength(3);
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((link) => link.textContent),
+  ).toEqual(["Сегодня", "Дела", "Цели", "Друзья", "Герой"]);
   expect(
     within(nav).queryByRole("link", { name: "Награды" }),
   ).not.toBeInTheDocument();
@@ -52,13 +56,13 @@ it("двигает подсветку до загрузки раздела и у
       </Suspense>
     </MemoryRouter>,
   );
-  const today = screen.getByRole("link", { name: "Сегодня" });
+  const tasks = screen.getByRole("link", { name: "Дела" });
   const goals = screen.getByRole("link", { name: "Цели" });
   const hero = screen.getByRole("link", { name: "Герой" });
-  expect(today).toHaveAttribute("aria-current", "page");
+  expect(tasks).toHaveAttribute("aria-current", "page");
   fireEvent.click(goals);
   expect(goals).toHaveAttribute("data-current", "true");
-  expect(today).toHaveAttribute("aria-current", "page");
+  expect(tasks).toHaveAttribute("aria-current", "page");
   fireEvent.click(hero);
   expect(hero).toHaveAttribute("aria-current", "page");
   expect(hero).toHaveAttribute("data-current", "true");

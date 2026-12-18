@@ -9,7 +9,7 @@ import {
 } from "@/shared/api/__mocks__/store";
 import { localDate, shiftDate } from "@/shared/lib/calendar";
 import { renderWithProviders } from "./utils";
-function setup(done = false) {
+function setup(done = false, previous = false) {
   const account = createAccount(
     {
       id: "a",
@@ -22,6 +22,12 @@ function setup(done = false) {
     "",
     "",
   );
+  if (previous)
+    account.ledger.previous = {
+      date: shiftDate(localDate(), -2),
+      coins: 10,
+      xp: 20,
+    };
   if (done)
     account.ledger.test = {
       date: shiftDate(localDate(), -1),
@@ -39,6 +45,7 @@ it("выделяет сегодня независимо от выполнени
     "aria-current",
     "date",
   );
+  expect(screen.queryByTestId("goals-freeze-button")).not.toBeInTheDocument();
   await user.click(screen.getByTestId("goals-reduce-button"));
   const restore = await screen.findByRole("button", {
     name: "Вернуть обычную нагрузку",
@@ -49,19 +56,18 @@ it("выделяет сегодня независимо от выполнени
   await waitFor(() => expect(readStore().accounts[0].reducedLoad).toBe(false));
 });
 it("защищает только вчерашний пропуск и показывает результат", async () => {
-  const user = setup();
+  const user = setup(false, true);
   await user.click(await screen.findByTestId("goals-freeze-button"));
   await user.click(await screen.findByTestId("action-dialog-confirm"));
-  expect(
-    await screen.findByRole("button", { name: "Вчерашний день заморожен" }),
-  ).toBeDisabled();
+  await waitFor(() =>
+    expect(screen.queryByTestId("goals-freeze-button")).not.toBeInTheDocument(),
+  );
   expect(readStore().accounts[0].frozen).toEqual([shiftDate(localDate(), -1)]);
 });
 it("не предлагает тратить заморозку за выполненный день", async () => {
   setup(true);
-  expect(
-    await screen.findByRole("button", { name: "Вчерашний день засчитан" }),
-  ).toBeDisabled();
+  await screen.findByTestId("streak-length");
+  expect(screen.queryByTestId("goals-freeze-button")).not.toBeInTheDocument();
   expect(screen.getByTestId("streak-length")).toHaveTextContent(
     "1 день подряд",
   );

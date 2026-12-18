@@ -98,8 +98,13 @@
 .loadingTrack {
   flex: 1;
 }
+.loadingPlan {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
 .loadingTasks {
   display: grid;
+  grid-auto-rows: 1fr;
   gap: 8px;
 }
 .companionImage {
@@ -151,10 +156,9 @@
 .quests:has([data-skeleton]) {
   box-shadow: none;
 }
-.quests:has(.loadingTasks) .heading {
-  min-height: 36px;
-}
 .heading {
+  flex-wrap: wrap;
+  min-height: 36px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -183,16 +187,6 @@
   color: #1744b9;
   background: none;
 }
-.emptyActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-1);
-}
-.emptyActions button {
-  min-height: 40px;
-}
 .plan .start {
   width: calc(100% - 24px);
   margin: auto;
@@ -203,10 +197,6 @@
 }
 .plan .start:not([data-skeleton]) {
   box-shadow: 0 9px 18px #2963f835;
-}
-.message {
-  text-align: center;
-  font-weight: 600;
 }
 .earlierHint {
   color: #5a6782;
@@ -263,85 +253,16 @@
 .reward .progress [role="progressbar"] > div {
   background: linear-gradient(90deg, #2d68ff, #5382ff);
 }
-/* Быстрые ссылки под планом дня. */
-.dayBar {
-  container-type: inline-size;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  margin-top: var(--sp-4);
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--surface-border);
+
+@media (max-width: 385px) {
+  .todaySuffix {
+    display: none;
+  }
 }
-.dayNav {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--surface-border);
-}
-.navTab {
+.heading > span {
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
 }
-.navTab:hover {
-  color: var(--text-primary);
-  background: var(--surface-hover);
-}
-.navTab:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.navDivider {
-  width: 1px;
-  height: 14px;
-  background: var(--surface-border);
-}
-.dayNav b {
-  position: absolute;
-  top: -7px;
-  right: -4px;
-  padding: 1px 5px;
-  min-width: 18px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  text-align: center;
-  background: var(--color-primary);
-  color: white;
-}
-@container (max-width: 465px) {
-  .longLabel {
-    display: none;
-  }
-}
-@container (max-width: 365px) {
-  .navTab {
-    padding-inline: 7px;
-    gap: 4px;
-    font-size: 12px;
-  }
-}
-@container (max-width: 310px) {
-  .navTab svg {
-    display: none;
-  }
-}
-@media (max-width: 365px) {
+@media (max-width: 420px) {
   .heading {
     gap: 5px;
   }
@@ -353,8 +274,5 @@
   }
   .heading button {
     font-size: 12px;
-  }
-  .dayBar {
-    gap: 6px;
   }
 }

@@ -19,6 +19,7 @@ export function TaskForm({
   kind = "quest",
   onSaved,
   compact = false,
+  todayOnly = false,
   initialGoalId,
   initialSphereId,
 }: {
@@ -27,6 +28,7 @@ export function TaskForm({
   onSaved: (id: string) => void;
   /** Плотная раскладка для модальных окон. */
   compact?: boolean;
+  todayOnly?: boolean;
   initialGoalId?: string;
   initialSphereId?: string;
 }) {
@@ -88,7 +90,12 @@ export function TaskForm({
       xpReward: estimate?.xpReward ?? values.xpReward,
       sphereId: values.sphereId || estimate?.sphereId || undefined,
       goalId: values.kind === "habit" ? values.goalId || null : null,
-      date: values.kind === "quest" ? values.date : undefined,
+      date:
+        values.kind === "quest"
+          ? todayOnly
+            ? localDate()
+            : values.date
+          : undefined,
       weekdays: values.kind === "habit" ? values.weekdays : undefined,
     });
     onSaved(savedId);
@@ -105,7 +112,7 @@ export function TaskForm({
           submit(values, submitValue(event) !== "basic"),
         )}
       >
-        <TaskFields includeTemplates={!initial} />
+        <TaskFields todayOnly={todayOnly} includeTemplates={!initial} />
         {form.formState.isSubmitting && !aiFailed && needsEstimate && (
           <p role="status" className={css.hint}>
             ИИ оценивает дело. Это может занять немного времени.

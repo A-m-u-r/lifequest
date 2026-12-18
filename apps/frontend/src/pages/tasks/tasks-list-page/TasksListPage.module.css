@@ -29,12 +29,3 @@
 .cardHead h2 svg {
   color: var(--color-primary);
 }
-.count {
-  display: inline-block;
-  border-radius: 100px;
-  background: #f1f5fa;
-  color: #5b6981;
-  padding: 3px 10px;
-  font-size: 12px;
-  font-weight: 700;
-}

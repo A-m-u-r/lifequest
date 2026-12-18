@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db, ledgerEntries, streakStates } from "@repo/database";
 import { eq } from "drizzle-orm";
 import { StreakService } from "@modules/streak/streak.service";
@@ -36,6 +36,31 @@ describe("streak (integration)", () => {
     expect(streak.days.every((day) => day.state === "empty")).toBe(true);
   });
 
+  it("не тратит заморозку без прерванной серии", async () => {
+    expect((await service.freeze(userId)).canFreeze).toBe(false);
+    await seedDay(shiftDate(today, -3));
+    expect((await service.freeze(userId)).yesterday.state).toBe("empty");
+  });
+
+  it("в понедельник сохраняет серию за воскресенье из запаса прошлой недели", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 21, 12));
+      await seedDay("2026-12-19");
+      expect((await service.get(userId)).canFreeze).toBe(true);
+      const result = await service.freeze(userId);
+      expect(result.yesterday).toMatchObject({
+        date: "2026-12-20",
+        state: "freeze",
+        freezesLeft: 1,
+      });
+      expect(result.freezesLeft).toBe(2);
+      expect(result.canFreeze).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("length считает подряд идущие дни до первого пропуска", async () => {
     await seedDay(today);
     await seedDay(shiftDate(today, -1));
@@ -48,6 +73,8 @@ describe("streak (integration)", () => {
   });
 
   it("freeze замораживает вчера и тратит заморозку", async () => {
+    await seedDay(shiftDate(today, -2));
+    expect((await service.get(userId)).canFreeze).toBe(true);
     await service.freeze(userId);
     const streak = await service.get(userId);
     expect(streak.yesterday).toEqual({
