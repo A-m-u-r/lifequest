@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import type { ProgressBarColor } from "@repo/ui/atoms/progress-bar";
-import { heroQuery } from "@/entities/hero";
-import { HeroProgress } from "@/entities/hero";
+import { Tooltip } from "@repo/ui/molecules/tooltip";
+import { heroQuery, HeroProgress } from "@/entities/hero";
 import type { Hero } from "@/entities/hero";
 import { QueryState, SkeletonHero } from "@/shared/ui/query-state";
-import { IconLink, Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
+import { Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
 import { HeroModel } from "./HeroModel";
 import css from "./HeroPage.module.css";
 
@@ -91,10 +91,7 @@ export default function HeroPage() {
   const profile = useQuery(heroQuery);
   return (
     <Screen>
-      <ScreenHeading
-        title="Мой герой"
-        description="Твой спутник растёт вместе с делами."
-      />
+      <ScreenHeading title="Мой герой" />
       <QueryState
         query={profile}
         loading={
@@ -107,22 +104,24 @@ export default function HeroPage() {
           <>
             <Panel tone="blue" testId="hero-profile-card">
               <HeroProgress hero={hero} size={124} />
-              <IconLink
-                to="/hero/select"
-                icon="refresh-cw"
-                testId="hero-select-change"
-              >
-                Сменить спутника
-              </IconLink>
             </Panel>
             <HeroModel key={hero.id} id={hero.id} />
             <Panel>
-              <h2>Характеристики</h2>
-              <p className={css.muted}>
-                Выполняй дела и шаги с выбранной сферой: каждые{" "}
-                {hero.xpToNext || 100} XP повышают её уровень. Уровни показывают
-                прогресс и пока не меняют награды или сложность.
-              </p>
+              <div className={css.statsHeading}>
+                <h2>Характеристики</h2>
+                <Tooltip
+                  text={`Выполняй дела и шаги с выбранной сферой: каждые ${hero.xpToNext || 100} XP повышают её уровень. Уровни показывают прогресс и пока не меняют награды или сложность.`}
+                >
+                  <button
+                    type="button"
+                    className={css.help}
+                    aria-label="Как растут характеристики"
+                    onClick={(event) => event.currentTarget.focus()}
+                  >
+                    <span aria-hidden="true">?</span>
+                  </button>
+                </Tooltip>
+              </div>
               {hero.stats.length ? (
                 <div className={css.stats}>
                   {hero.stats.map((stat) => (

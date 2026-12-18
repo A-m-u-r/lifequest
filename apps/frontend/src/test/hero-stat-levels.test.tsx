@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it } from "vitest";
 import HeroPage from "@/pages/hero/hero-page/HeroPage";
 import { createAccount, saveStore } from "@/shared/api/__mocks__/store";
@@ -65,4 +66,21 @@ it("показывает уровень сферы и остаток опыта 
   expect(
     within(screen.getByTestId("hero-stat-Отдых")).getByText("1 уровень"),
   ).toBeVisible();
+});
+
+it("показывает пояснение характеристик только в подсказке", async () => {
+  const actor = userEvent.setup();
+  render(<div id="portals" />);
+  renderWithProviders(<HeroPage />);
+  const help = await screen.findByRole("button", {
+    name: "Как растут характеристики",
+  });
+  expect(screen.queryByText("Сменить спутника")).not.toBeInTheDocument();
+  expect(screen.queryByText(/Твой спутник растёт/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Выполняй дела и шаги/)).not.toBeInTheDocument();
+  await actor.click(help);
+  expect(screen.getByRole("tooltip")).toHaveTextContent(/каждые 100 XP/);
+  expect(help).toHaveAccessibleDescription(/награды или сложность/);
+  await actor.keyboard("{Escape}");
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });

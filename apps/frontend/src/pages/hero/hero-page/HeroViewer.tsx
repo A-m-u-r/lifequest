@@ -1,21 +1,63 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@repo/ui/atoms/button";
+import { useQueryClient } from "@tanstack/react-query";
 import { Spinner } from "@repo/ui/atoms/spinner";
 import { Scene } from "@repo/ui/organisms/scene";
+import { takeReaction } from "@/entities/hero";
 import { models, sceneFits } from "@/entities/mascot";
 import type { THeroId } from "@/shared/api";
+import { useHeroRotation } from "./useHeroRotation";
 import css from "./HeroModel.module.css";
 
-/** Постоянная спокойная анимация без переключения клипов. */
+const motionQuery = "(prefers-reduced-motion: reduce)";
+
+// В GLB после названия действия идут локализованная подпись и служебный текст.
+function clip(names: string[], action: string) {
+  return names.find((name) => name.includes(`. ${action} `));
+}
+
 export default function HeroViewer({ id }: { id: THeroId }) {
   const fit = sceneFits[id];
-  const [ready, setReady] = useState(false);
-  const [paused, setPaused] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  const rotation = useHeroRotation();
+  const client = useQueryClient();
+  const [idle, setIdle] = useState<string[]>([]);
+  const [index, setIndex] = useState(0);
+  const [touch, setTouch] = useState<string>();
+  const [reaction, setReaction] = useState<string>();
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia(motionQuery).matches,
   );
   const [visible, setVisible] = useState(true);
   const viewer = useRef<HTMLElement>(null);
-  const onModelReady = useCallback(() => setReady(true), []);
+  const canPet = touch && !reduced;
+
+  const onModelReady = useCallback(
+    (names: string[]) => {
+      const rest = clip(names, "Idle") ?? names[0];
+      const blink = clip(names, "IdleBlink");
+      const fidget = clip(names, "IdleFidget");
+      setIdle(blink && fidget ? [rest, blink, rest, fidget] : [rest]);
+      setTouch(clip(names, "TouchReaction"));
+      const event = takeReaction(client);
+      if (event) setReaction(clip(names, event));
+    },
+    [client],
+  );
+
+  const onClipFinished = useCallback(() => {
+    if (reaction) {
+      setReaction(undefined);
+      setIndex(0);
+    } else {
+      setIndex((previous) => (previous + 1) % idle.length);
+    }
+  }, [idle.length, reaction]);
+
+  useEffect(() => {
+    const media = window.matchMedia(motionQuery);
+    const update = () => setReduced(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const node = viewer.current;
@@ -27,9 +69,8 @@ export default function HeroViewer({ id }: { id: THeroId }) {
     return () => observer.disconnect();
   }, []);
 
-  const title = fit.title(id);
   return (
-    <section ref={viewer} className={css.viewer} aria-label={title}>
+    <section ref={viewer} className={css.viewer} aria-label={fit.title(id)}>
       <Scene
         className={css.scene}
         src={models[id]}
@@ -38,30 +79,36 @@ export default function HeroViewer({ id }: { id: THeroId }) {
         cameraFov={25}
         exposure={fit.exposure}
         modelScale={fit.scale}
+        modelRotation={[0, rotation.angle, 0]}
         modelPosition={[0, fit.offsetY, 0]}
         defaultAnimationPrefix="1. Idle "
+        animation={reduced ? idle[0] : (reaction ?? idle[index])}
+        loop={!reaction && idle.length <= 1}
+        onClipFinished={onClipFinished}
         hideAnimationSelect
-        paused={paused || !visible}
+        paused={reduced || !visible}
         onModelReady={onModelReady}
         data-testid="hero-model-scene"
-        aria-label={title}
       />
-      {!ready && (
+      {!idle.length && (
         <div className={css.loader}>
           <Spinner label="Загрузка 3D-модели" />
         </div>
       )}
-      <div className={css.controls}>
-        <strong>{title}</strong>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={!ready}
-          onClick={() => setPaused((current) => !current)}
-        >
-          {paused ? "Запуск" : "Пауза"}
-        </Button>
-      </div>
+      {idle.length > 0 && (
+        <button
+          type="button"
+          className={css.touch}
+          aria-label={canPet ? "Погладить спутника" : "Повернуть спутника"}
+          aria-description="Перетащите влево или вправо либо используйте стрелки. Home — вернуть лицом вперёд."
+          {...rotation.handlers}
+          onClick={(event) => {
+            if (event.detail && rotation.moved.current) return;
+            if (canPet) setReaction(touch);
+            else rotation.turnRight();
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { heroQuery } from "@/entities/hero";
+import { heroQuery, rememberReaction } from "@/entities/hero";
 import { tasksQuery, taskQuery, todayQuery } from "@/entities/task";
 import { walletQuery } from "@/entities/wallet";
 import { tasksService } from "@/shared/api";
@@ -59,6 +59,10 @@ export function useToggleTaskDone(date: string) {
       };
     },
     onSuccess: (result) => {
+      rememberReaction(
+        client,
+        result.levelUp ? "LevelUp" : result.task.done ? "TaskSuccess" : null,
+      );
       client.setQueryData(heroQuery.queryKey, result.hero);
       client.setQueryData(walletQuery.queryKey, result.wallet);
       const next: Feedback[] = [];

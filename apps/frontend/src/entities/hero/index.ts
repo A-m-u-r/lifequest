@@ -7,3 +7,4 @@ export const heroQuery = queryOptions({
   queryFn: heroService.me,
 });
 export { HeroProgress } from "./ui/HeroProgress";
+export { rememberReaction, takeReaction } from "./reaction";

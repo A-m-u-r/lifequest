@@ -190,6 +190,7 @@ function ActiveHero() {
           </div>
           <Link
             className={css.change}
+            data-testid="hero-select-change"
             to={returnLink("/hero/select", "/settings")}
           >
             Сменить спутника

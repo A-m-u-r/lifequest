@@ -12,10 +12,9 @@ import { returnDestination, taskReturn } from "@/shared/lib/navigation";
 import { renderWithoutRouter } from "./utils";
 
 describe("Возврат на исходный экран", () => {
-  it.each([
-    ["/settings", "Назад к настройкам"],
-    ["/hero", "Назад к профилю"],
-  ])("смена спутника из %s", async (start, label) => {
+  it("смена спутника из настроек", async () => {
+    const start = "/settings";
+    const label = "Назад к настройкам";
     const actor = userEvent.setup();
     const account = createAccount(
       {

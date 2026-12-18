@@ -1,3 +1,4 @@
+import { takeReaction } from "@/entities/hero";
 import { act, waitFor } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -63,6 +64,7 @@ describe("useClaimReward", () => {
     });
     const exchanges = readStore().accounts[0]?.exchanges;
     expect(exchanges?.[0]).toMatchObject({ id: "order-1", cost: 100 });
+    expect(takeReaction(client)).toBe("BuySuccess");
   });
 
   it("отказывается при нехватке монет и не трогает кошелёк", async () => {

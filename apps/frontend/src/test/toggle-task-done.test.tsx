@@ -1,7 +1,7 @@
 import { act, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "@tanstack/react-query";
-import { heroQuery } from "@/entities/hero";
+import { heroQuery, takeReaction } from "@/entities/hero";
 import { todayQuery } from "@/entities/task";
 import { useToggleTaskDone } from "@/features/toggle-task-done";
 import { tasksService } from "@/shared/api";
@@ -62,6 +62,7 @@ describe("useToggleTaskDone", () => {
     await waitFor(() => expect(result.current.hook.showModal).toBe("level"));
     const hero = client.getQueryData(heroQuery.queryKey);
     expect(hero?.level).toBe(2);
+    expect(takeReaction(client)).toBe("LevelUp");
     expect(hero?.xp).toBeLessThan(100);
   });
 

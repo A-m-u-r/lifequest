@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { rememberReaction } from "@/entities/hero";
 import { walletQuery } from "@/entities/wallet";
 import { rewardsService } from "@/shared/api";
 import type { Reward } from "@/shared/api";
@@ -32,6 +33,7 @@ export function useClaimReward() {
       getToast({ type: "error", message: errorMessage(error) });
     },
     onSuccess: (result) => {
+      rememberReaction(client, "BuySuccess");
       client.setQueryData(walletQuery.queryKey, result.wallet);
       getToast({ type: "success", message: "Награда активирована" });
     },

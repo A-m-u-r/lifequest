@@ -148,7 +148,8 @@ function LoadedModel({
     const action = mixer.clipAction(clip, model);
     const finished = () => onClipFinished?.();
     mixer.addEventListener("finished", finished);
-    action.clampWhenFinished = false;
+    // Удерживаем последнюю позу, пока React переключает клип после finished.
+    action.clampWhenFinished = !loop && Boolean(onClipFinished);
     action.setLoop(loop ? LoopRepeat : LoopOnce, loop ? Infinity : 1);
     mixer.time = 0;
     action.reset().play();

@@ -1,3 +1,4 @@
+import { rememberReaction } from "@/entities/hero";
 import { goalsService } from "@/shared/api";
 import type { AiGoalPlan, GoalInput, StepInput } from "@/shared/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -63,9 +64,13 @@ export function useAddStep(id: string) {
 }
 
 export function useToggleStep() {
+  const client = useQueryClient();
   return useApiMutation(
-    ({ id, done }: { id: string; done: boolean }) =>
-      goalsService.done(id, done),
+    async ({ id, done }: { id: string; done: boolean }) => {
+      const result = await goalsService.done(id, done);
+      rememberReaction(client, done ? "TaskSuccess" : null);
+      return result;
+    },
     [["goals"], ["hero"], ["wallet"], ["streak"], ["rewards"], ["tasks"]],
   );
 }

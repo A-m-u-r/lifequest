@@ -91,7 +91,7 @@
 | ------------------ | ----------------------- | ------------------ |
 | hero-progress-ring | HeroProgress / HeroPage | кольцо XP          |
 | hero-profile-card  | /hero                   | карточка спутника  |
-| hero-select-change | /hero                   | «Сменить спутника» |
+| hero-select-change | /settings               | «Сменить спутника» |
 
 ## Награды
 
