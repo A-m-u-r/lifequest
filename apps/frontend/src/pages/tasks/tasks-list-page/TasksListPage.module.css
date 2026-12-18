@@ -6,6 +6,9 @@
   border-radius: 24px;
   box-shadow: 0 5px 18px #15316608;
 }
+.card:has([data-skeleton]) {
+  box-shadow: none;
+}
 .cardHead {
   display: flex;
   align-items: center;

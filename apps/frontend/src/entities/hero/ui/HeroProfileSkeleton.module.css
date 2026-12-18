@@ -1,0 +1,8 @@
+.statRows {
+  display: grid;
+  gap: var(--sp-4);
+}
+.statRow {
+  display: grid;
+  gap: var(--sp-2);
+}

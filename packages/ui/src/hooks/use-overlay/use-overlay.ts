@@ -20,16 +20,12 @@ export function useOverlay<T extends HTMLElement = HTMLDivElement>(
 ): UseOverlayResult<T> {
   const ref = useRef<T | null>(null);
   const [isMounted, setIsMounted] = useState(isOpen);
-  const [isClosing, setIsClosing] = useState(false);
+  // Закрытие начинается в том же рендере, в котором родитель убирает данные.
+  const isClosing = isMounted && !isOpen;
 
   useEffect(() => {
-    if (isOpen) {
-      setIsMounted(true);
-      setIsClosing(false);
-    } else if (isMounted) {
-      setIsClosing(true);
-    }
-  }, [isOpen, isMounted]);
+    if (isOpen) setIsMounted(true);
+  }, [isOpen]);
 
   const close = useCallback(() => {
     if (isOpen) onClose();
@@ -51,7 +47,7 @@ export function useOverlay<T extends HTMLElement = HTMLDivElement>(
     if (!isClosing) return;
     const style = ref.current ? getComputedStyle(ref.current) : null;
     const toMs = (part: string) =>
-      parseFloat(part) * (part.trim().endsWith("ms") ? 1 : 1000);
+      (parseFloat(part) || 0) * (part.trim().endsWith("ms") ? 1 : 1000);
     const durations = style?.animationDuration.split(",").map(toMs) ?? [0];
     const delays = style?.animationDelay.split(",").map(toMs) ?? [0];
     const duration = Math.max(
@@ -61,17 +57,13 @@ export function useOverlay<T extends HTMLElement = HTMLDivElement>(
       ),
     );
     const timer = setTimeout(() => {
-      setIsClosing(false);
       setIsMounted(false);
     }, duration + 50);
     return () => clearTimeout(timer);
   }, [isClosing]);
 
   const onAnimationEnd = () => {
-    if (isClosing) {
-      setIsClosing(false);
-      setIsMounted(false);
-    }
+    if (isClosing) setIsMounted(false);
   };
 
   const onOutside = useCallback(() => {

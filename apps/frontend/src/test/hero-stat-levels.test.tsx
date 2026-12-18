@@ -84,3 +84,16 @@ it("показывает пояснение характеристик толь�
   await actor.keyboard("{Escape}");
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });
+
+it("сохраняет размер кольца опыта при загрузке и показывает баннер без полоски", async () => {
+  renderWithProviders(<HeroPage />);
+  const loading = screen.getByTestId("hero-profile-loading");
+  const loaded = await screen.findByTestId("hero-profile-card");
+  for (const banner of [loading, loaded]) {
+    expect(banner).not.toHaveAttribute("data-tone");
+    expect(banner.querySelector('svg[role="progressbar"]')).toHaveAttribute(
+      "viewBox",
+      "0 0 124 124",
+    );
+  }
+});

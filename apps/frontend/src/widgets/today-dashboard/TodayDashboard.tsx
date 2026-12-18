@@ -20,7 +20,8 @@ import {
 import { SoftReturn } from "@/features/streak-actions";
 import { localDate } from "@/shared/lib/calendar";
 import { QueryState, SkeletonEntry } from "@/shared/ui/query-state";
-import { DailyHero, DailyHeroSkeleton } from "./DailyHero";
+import { DailyHero } from "./DailyHero";
+import { DailyHeroSkeleton, DailyTasksSkeleton } from "./TodaySkeleton";
 import css from "./TodayDashboard.module.css";
 
 /** Герой, ближайшие дела и закреплённая награда. */
@@ -119,7 +120,7 @@ export default function TodayDashboard() {
           {today.data?.dailyTarget === 1 && (
             <p>Сегодня достаточно одного дела.</p>
           )}
-          <QueryState query={today} loading={<SkeletonEntry />}>
+          <QueryState query={today} loading={<DailyTasksSkeleton />}>
             {({ items }) => (
               <TaskList
                 daily
@@ -231,8 +232,9 @@ export default function TodayDashboard() {
           </div>
         </nav>
       </div>
-      {choosing && user && (
+      {user && (
         <FocusSetup
+          isOpen={choosing}
           tasks={available}
           onClose={() => setChoosing(false)}
           onStart={(taskId, minutes) => {

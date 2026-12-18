@@ -1,4 +1,7 @@
 .nav {
+  position: relative;
+  isolation: isolate;
+  --tab: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-1);
@@ -10,7 +13,41 @@
   box-shadow: 0 4px 24px #2037620d;
   border-radius: 28px;
 }
+/* Индикатор занимает первую ячейку и сдвигается на ширину таба с зазором. */
+.nav::before {
+  content: "";
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  z-index: -1;
+  border-radius: 20px;
+  background: var(--color-primary-light);
+  transform: translateX(calc(var(--tab) * (100% + var(--sp-1))));
+  transition: transform 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.nav[data-selected="-1"]:not(:has(.item:active))::before {
+  visibility: hidden;
+}
+.nav[data-selected="1"] {
+  --tab: 1;
+}
+.nav[data-selected="2"] {
+  --tab: 2;
+}
+/* Начинаем движение при нажатии, ещё до отпускания пальца. */
+.nav:has(.item:first-child:active) {
+  --tab: 0;
+}
+.nav:has(.item:nth-child(2):active) {
+  --tab: 1;
+}
+.nav:has(.item:last-child:active) {
+  --tab: 2;
+}
 .item {
+  touch-action: manipulation;
+  transition: color 140ms ease;
   display: grid;
   justify-items: center;
   align-content: center;
@@ -23,12 +60,32 @@
   border-radius: 20px;
 }
 .item[data-current="true"] {
-  background: var(--color-primary-light);
   color: var(--color-primary-hover);
+}
+.item svg {
+  transition:
+    transform 180ms ease-out,
+    color 140ms ease;
 }
 .item[data-current="true"] svg {
   color: var(--color-primary);
+  transform: translateY(-2px) scale(1.08);
 }
-.item:not([data-current="true"]):hover {
-  background: var(--surface-hover);
+.item:active svg {
+  transform: scale(0.92);
+}
+@media (hover: hover) {
+  .item[data-current="false"]:hover {
+    color: var(--color-primary-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav::before,
+  .item,
+  .item svg {
+    transition: none;
+  }
+  .item[data-current] svg {
+    transform: none;
+  }
 }

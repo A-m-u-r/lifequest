@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { memo, useEffect, useId, useRef } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 import { Icon } from "../../atoms/icon";
 import { Text } from "../../atoms/text";
@@ -24,6 +24,20 @@ let previousOverflow = "";
 const focusableSelector =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
+// До конца анимации оставляем последнее открытое содержимое вместе с DOM
+// полей, введёнными значениями и позицией прокрутки. Рамка обновляется отдельно.
+const ModalContent = memo(
+  function ModalContent({
+    children,
+  }: {
+    isOpen: boolean;
+    children: ReactNode;
+  }) {
+    return <>{children}</>;
+  },
+  (_, next) => !next.isOpen,
+);
+
 function BaseModal({
   title,
   sub,
@@ -45,6 +59,16 @@ function BaseModal({
     onCloseRef.current = onClose;
   }, [onClose]);
   useEffect(() => {
+    if (!isMounted) return;
+    if (scrollLocks++ === 0) {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    return () => {
+      if (--scrollLocks === 0) document.body.style.overflow = previousOverflow;
+    };
+  }, [isMounted]);
+  useEffect(() => {
     if (!isOpen || !isMounted) return;
     const dialog = ref.current;
     if (!dialog) return;
@@ -52,10 +76,6 @@ function BaseModal({
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    if (scrollLocks++ === 0) {
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
-    }
     const getFocusable = () =>
       Array.from(
         dialog.querySelectorAll<HTMLElement>(focusableSelector),
@@ -68,7 +88,7 @@ function BaseModal({
     const focusFirst = () => (getFocusable()[0] ?? dialog).focus();
     const isTopDialog = () => {
       const dialogs = document.querySelectorAll(
-        '[role="dialog"][aria-modal="true"]',
+        '[role="dialog"][aria-modal="true"]:not([inert])',
       );
       return dialogs[dialogs.length - 1] === dialog;
     };
@@ -118,7 +138,6 @@ function BaseModal({
       window.removeEventListener("keydown", escape);
       document.removeEventListener("keydown", trapFocus);
       document.removeEventListener("focusin", containFocus);
-      if (--scrollLocks === 0) document.body.style.overflow = previousOverflow;
       if (previousFocus?.isConnected && !dialog.contains(previousFocus))
         previousFocus.focus();
     };
@@ -137,6 +156,8 @@ function BaseModal({
         {...rest}
         ref={ref}
         role="dialog"
+        inert={isClosing}
+        aria-hidden={isClosing || undefined}
         aria-modal="true"
         aria-labelledby={title ? `${id}-title` : rest["aria-labelledby"]}
         aria-label={
@@ -158,23 +179,25 @@ function BaseModal({
           if (event.target === event.currentTarget) onAnimationEnd();
         }}
       >
-        <div className={css.ui_modal__head}>
-          {(title || sub) && (
-            <div className={css.ui_modal__title}>
-              {title && <Text.H2 id={`${id}-title`}>{title}</Text.H2>}
-              {sub && <Text.P2 id={`${id}-description`}>{sub}</Text.P2>}
-            </div>
-          )}
-          <button
-            type="button"
-            className={css.ui_modal__close}
-            onClick={onClose}
-            aria-label="Закрыть"
-          >
-            <Icon name="x" size={18} />
-          </button>
-        </div>
-        {children}
+        <ModalContent isOpen={isOpen}>
+          <div className={css.ui_modal__head}>
+            {(title || sub) && (
+              <div className={css.ui_modal__title}>
+                {title && <Text.H2 id={`${id}-title`}>{title}</Text.H2>}
+                {sub && <Text.P2 id={`${id}-description`}>{sub}</Text.P2>}
+              </div>
+            )}
+            <button
+              type="button"
+              className={css.ui_modal__close}
+              onClick={onClose}
+              aria-label="Закрыть"
+            >
+              <Icon name="x" size={18} />
+            </button>
+          </div>
+          {children}
+        </ModalContent>
       </div>
     </div>
   );

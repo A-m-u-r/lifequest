@@ -5,8 +5,11 @@ import type { THeroId } from "@/shared/api";
 import css from "./Focus.module.css";
 
 /** Имена клипов длинные — ищем клип чтения по названию действия. */
-function focusClip(names: string[], action: "FocusMode" | "FocusComplete") {
-  return names.find((name) => name.includes(action)) ?? null;
+function focusClip(
+  names: string[],
+  action: "Idle" | "FocusMode" | "FocusComplete",
+) {
+  return names.find((name) => name.includes(`. ${action} `)) ?? null;
 }
 
 export default function FocusScene({
@@ -27,7 +30,7 @@ export default function FocusScene({
     setReady(true);
   }, []);
   const onFinish = useCallback(() => setCelebrated(true), []);
-  // У Нуара нет клипа чтения — в фокусе он просто в покое.
+  const idle = focusClip(clips, "Idle");
   const reading = useMemo(() => focusClip(clips, "FocusMode"), [clips]);
   const completing = useMemo(() => focusClip(clips, "FocusComplete"), [clips]);
   return (
@@ -45,11 +48,13 @@ export default function FocusScene({
         modelPosition={[0, fit.offsetY, 0]}
         animation={
           !finished
-            ? (reading ?? undefined)
+            ? (reading ?? idle ?? undefined)
             : celebrated
-              ? (reading ?? undefined)
+              ? (idle ?? undefined)
               : (completing ?? undefined)
         }
+        defaultAnimationPrefix="1. Idle "
+        blendSeconds={0.22}
         loop={!finished || celebrated}
         onModelReady={loaded}
         onClipFinished={onFinish}

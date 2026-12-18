@@ -3,6 +3,5 @@ export {
   LoadingState,
   SkeletonEntry,
   SkeletonCard,
-  SkeletonHero,
   SkeletonRewardCard,
 } from "./QueryState";

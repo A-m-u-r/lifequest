@@ -292,8 +292,6 @@ export function AddGoalStepButton({
   const close = () => {
     if (!add.isPending && !form.formState.isSubmitting) {
       dialog.onClose();
-      form.reset();
-      setAiFailed(false);
     }
   };
   const submit = async (values: { title: string }, useAi: boolean) => {
@@ -321,8 +319,6 @@ export function AddGoalStepButton({
     try {
       await add.mutateAsync({ title, xpReward });
       dialog.onClose();
-      form.reset();
-      setAiFailed(false);
     } catch (error) {
       form.setError("root", { message: errorMessage(error) });
     }
@@ -332,7 +328,11 @@ export function AddGoalStepButton({
       <Button
         variant="secondary"
         size="sm"
-        onClick={dialog.onOpen}
+        onClick={() => {
+          form.reset();
+          setAiFailed(false);
+          dialog.onOpen();
+        }}
         data-testid="goal-step-add-button"
       >
         <Icon name="plus" />

@@ -67,33 +67,25 @@ export function SkeletonCard({
         <div key={index} className={css.skeletonGoal}>
           <div className={css.skeletonRow}>
             <Skeleton width="30%" height={12} />
-            <Skeleton width="72px" height={20} border="var(--radius-pill)" />
+            <Skeleton
+              width="88px"
+              height="calc(var(--text-xs) * var(--leading-badge) + 6px)"
+              border="var(--radius-pill)"
+            />
           </div>
-          <Skeleton width="75%" height={20} />
+          <Skeleton
+            width="75%"
+            height="calc(var(--text-lg) * var(--leading-snug))"
+          />
           <div className={css.skeletonRow}>
             <Skeleton width="100%" height={8} border="var(--radius-pill)" />
-            <Skeleton width="3ch" height={14} />
+            <Skeleton
+              width="3ch"
+              height="calc(var(--text-sm) * var(--leading-body))"
+            />
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Панель героя: аватар с кольцом опыта и подпись уровня — под карточку синего Panel. */
-export function SkeletonHero({ label = "Загружаем…" }: { label?: string }) {
-  return (
-    <div className={css.skeletonHero} role="status" aria-label={label}>
-      <Skeleton
-        width={64}
-        height={64}
-        border="var(--radius-circle)"
-        className={css.skeletonHeroRing}
-      />
-      <div className={css.skeletonHeroText}>
-        <Skeleton width="55%" height={18} />
-        <Skeleton width="40%" height={14} />
-      </div>
     </div>
   );
 }
@@ -116,7 +108,7 @@ export function SkeletonRewardCard({
       {Array.from({ length: cards }, (_, index) => (
         <div key={index} className={css.skeletonRewardRow}>
           <Skeleton width={56} height={56} border="var(--radius-md)" />
-          <div className={css.skeletonHeroText}>
+          <div className={css.skeletonRewardText}>
             <Skeleton width="60%" height={16} />
             <Skeleton width="30%" height={12} />
           </div>

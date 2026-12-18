@@ -19,10 +19,12 @@ export default function HeroViewer({
   id,
   poster,
   blocked = false,
+  tired = false,
 }: {
   id: THeroId;
   poster?: ReactNode;
   blocked?: boolean;
+  tired?: boolean;
 }) {
   const fit = sceneFits[id];
   const rotation = useHeroRotation();
@@ -73,7 +75,40 @@ export default function HeroViewer({
     return () => observer.disconnect();
   }, []);
 
-  const animation = reduced ? idle : (reaction ?? idle);
+  const blink = clip(clips, "IdleBlink");
+  const fidget = clip(clips, "IdleFidget");
+  const rest = tired ? (clip(clips, "SadTired") ?? idle) : idle;
+  const paused = blocked || reduced || !visible;
+  const resting = !paused && rest === idle && !reaction;
+
+  useEffect(() => {
+    if (!resting || !blink) return;
+    const timer = window.setTimeout(
+      () => setReaction(blink),
+      3000 + Math.random() * 2000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [resting, blink]);
+
+  // Моргание не считается активностью и не сбрасывает ожидание разминки.
+  const waiting = resting || (!paused && reaction === blink && rest === idle);
+  useEffect(() => {
+    if (!waiting || !fidget) return;
+    let timer: number;
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setReaction(fidget), 60_000);
+    };
+    reset();
+    const events = ["pointerdown", "pointermove", "keydown", "scroll"];
+    for (const name of events) window.addEventListener(name, reset, true);
+    return () => {
+      window.clearTimeout(timer);
+      for (const name of events) window.removeEventListener(name, reset, true);
+    };
+  }, [waiting, fidget]);
+
+  const animation = reduced ? idle : (reaction ?? rest);
   return (
     <section
       ref={viewer}
@@ -84,7 +119,7 @@ export default function HeroViewer({
       <Scene
         className={css.scene}
         src={models[id]}
-        height={poster ? "100%" : "clamp(240px,76vw,320px)"}
+        height="100%"
         cameraPosition={[0, 0.1, 3]}
         cameraFov={25}
         exposure={fit.exposure}
@@ -93,12 +128,14 @@ export default function HeroViewer({
         modelPosition={[0, fit.offsetY, 0]}
         defaultAnimationPrefix="1. Idle "
         animation={animation}
-        blendSeconds={reduced ? 0 : 0.3}
-        poseOnly={animation === idle}
-        loop={false}
+        blendSeconds={
+          reduced ? 0 : animation === blink ? 0.04 : reaction ? 0.12 : 0.3
+        }
+        poseOnly={reduced}
+        loop={!reaction || reduced}
         onClipFinished={() => setReaction(undefined)}
         hideAnimationSelect
-        paused={blocked || reduced || !visible}
+        paused={paused}
         onModelReady={setClips}
         data-testid="hero-model-scene"
         data-animation={animation?.split(" ")[1]}
@@ -118,8 +155,13 @@ export default function HeroViewer({
           {...rotation.handlers}
           onClick={(event) => {
             if (event.detail && rotation.moved.current) return;
-            if (canPet) setReaction(touch);
-            else rotation.turnRight();
+            if (!canPet) return rotation.turnRight();
+            const { left, width } = event.currentTarget.getBoundingClientRect();
+            const fromLeft =
+              event.detail > 0 && event.clientX < left + width / 2;
+            setReaction(
+              fromLeft ? (clip(clips, "TouchReactionLeft") ?? touch) : touch,
+            );
           }}
         >
           {!poster && (

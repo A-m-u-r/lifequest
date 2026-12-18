@@ -1,8 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { Suspense } from "react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { BottomNav } from "@/widgets/bottom-nav";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { AppLayout } from "@/app/layouts/app-layout/AppLayout";
 import { createAccount, saveStore } from "@/shared/api/__mocks__/store";
-import { renderWithProviders } from "./utils";
+import { renderWithProviders, Providers, createTestQueryClient } from "./utils";
 
 it("скрывает магазин из основной навигации и оставляет баланс монет", async () => {
   const account = createAccount(
@@ -29,4 +32,66 @@ it("скрывает магазин из основной навигации и 
   expect(await screen.findByTestId("app-coins-balance")).not.toHaveAttribute(
     "href",
   );
+});
+
+it("двигает подсветку до загрузки раздела и учитывает вложенные страницы", () => {
+  const loading = new Promise<never>(() => {});
+  function SlowPage(): never {
+    throw loading;
+  }
+  render(
+    <MemoryRouter initialEntries={["/tasks/123"]}>
+      <Suspense fallback="Загрузка">
+        <BottomNav />
+        <Routes>
+          <Route path="/tasks/:id" element={<p>Дело</p>} />
+          <Route path="/goals" element={<SlowPage />} />
+          <Route path="/hero" element={<p>Профиль</p>} />
+        </Routes>
+      </Suspense>
+    </MemoryRouter>,
+  );
+  const today = screen.getByRole("link", { name: "Сегодня" });
+  const goals = screen.getByRole("link", { name: "Цели" });
+  const hero = screen.getByRole("link", { name: "Герой" });
+  expect(today).toHaveAttribute("aria-current", "page");
+  fireEvent.click(goals);
+  expect(goals).toHaveAttribute("data-current", "true");
+  expect(today).toHaveAttribute("aria-current", "page");
+  fireEvent.click(hero);
+  expect(hero).toHaveAttribute("aria-current", "page");
+  expect(hero).toHaveAttribute("data-current", "true");
+  expect(goals).toHaveAttribute("data-current", "false");
+});
+
+it("сразу заменяет предыдущую страницу скелетоном и оставляет табы доступными", () => {
+  const pending = new Promise<never>(() => {});
+  function LoadingPage(): never {
+    throw pending;
+  }
+  render(
+    <Providers client={createTestQueryClient()} route="/today">
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/today" element={<p>Мой план</p>} />
+          <Route path="/goals" element={<LoadingPage />} />
+          <Route path="/hero" element={<LoadingPage />} />
+        </Route>
+      </Routes>
+    </Providers>,
+  );
+  const nav = screen.getByRole("navigation");
+  const select = (name: string) => {
+    const link = within(nav).getByRole("link", { name });
+    fireEvent.click(link);
+    expect(link).toHaveAttribute("aria-current", "page");
+  };
+  select("Цели");
+  expect(screen.queryByText("Мой план")).toBeNull();
+  expect(screen.getByRole("status", { name: "Загружаем цели…" })).toBeVisible();
+  select("Герой");
+  expect(screen.getByTestId("hero-profile-loading")).toBeVisible();
+  select("Сегодня");
+  expect(screen.getByText("Мой план")).toBeVisible();
+  expect(screen.queryByTestId("hero-profile-loading")).toBeNull();
 });

@@ -45,6 +45,7 @@
 }
 
 .ui_modal {
+  --modal-close-space: calc(var(--sp-5) + var(--sp-6) + var(--sp-3));
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -95,7 +96,8 @@
   gap: calc(var(--sp-1) / 2);
   flex: 1 1 auto;
   min-width: 0;
-  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  padding: var(--sp-5) var(--modal-close-space) var(--sp-4)
+    var(--modal-title-padding-left, var(--sp-5));
 }
 
 .ui_modal__close {
@@ -164,9 +166,6 @@
 }
 .ui_modal__head {
   min-height: calc(var(--sp-5) + var(--sp-6));
-}
-.ui_modal__title {
-  padding-right: calc(var(--sp-5) + var(--sp-6) + var(--sp-3));
 }
 .ui_modal__close {
   background: var(--surface-base);

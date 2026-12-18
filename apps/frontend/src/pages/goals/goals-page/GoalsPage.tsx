@@ -14,7 +14,8 @@ import type { Goal } from "@/entities/goal";
 import { GoalForm } from "@/features/goal-editor";
 import { StreakActions } from "@/features/streak-actions";
 import { QueryState, SkeletonCard } from "@/shared/ui/query-state";
-import { Panel, Screen, ScreenHeading, screenCss } from "@/shared/ui/screen";
+import { Panel, Screen, screenCss } from "@/shared/ui/screen";
+import { GoalsIntro } from "./GoalsIntro";
 import css from "./GoalsPage.module.css";
 
 /** Цвет прогресса зависит от того, насколько приближается цель. */
@@ -103,11 +104,7 @@ export default function GoalsPage() {
   const spheres = useQuery(spheresQuery);
   return (
     <Screen>
-      <div className={`${screenCss.listIntro} ${css.intro}`}>
-        <ScreenHeading
-          title="Цели"
-          description="То, к чему ты хочешь прийти. ИИ поможет составить план."
-        />
+      <GoalsIntro>
         <Button
           size="sm"
           onClick={dialog.onOpen}
@@ -116,7 +113,7 @@ export default function GoalsPage() {
           <Icon name="plus" />
           Новая цель
         </Button>
-      </div>
+      </GoalsIntro>
       <div className={css.list}>
         <QueryState
           query={goals}

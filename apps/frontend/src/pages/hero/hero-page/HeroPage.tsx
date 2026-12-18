@@ -3,9 +3,14 @@ import { Icon } from "@repo/ui/atoms/icon";
 import { ProgressBar } from "@repo/ui/atoms/progress-bar";
 import type { ProgressBarColor } from "@repo/ui/atoms/progress-bar";
 import { Tooltip } from "@repo/ui/molecules/tooltip";
-import { heroQuery, HeroModel, HeroProgress } from "@/entities/hero";
+import {
+  heroQuery,
+  HeroModel,
+  HeroProgress,
+  HeroProfileSkeleton,
+} from "@/entities/hero";
 import type { Hero } from "@/entities/hero";
-import { QueryState, SkeletonHero } from "@/shared/ui/query-state";
+import { QueryState } from "@/shared/ui/query-state";
 import { Panel, Screen, ScreenHeading } from "@/shared/ui/screen";
 import css from "./HeroPage.module.css";
 
@@ -91,20 +96,17 @@ export default function HeroPage() {
   return (
     <Screen>
       <ScreenHeading title="Мой герой" />
-      <QueryState
-        query={profile}
-        loading={
-          <Panel tone="blue" testId="hero-profile-loading">
-            <SkeletonHero />
-          </Panel>
-        }
-      >
+      <QueryState query={profile} loading={<HeroProfileSkeleton />}>
         {(hero: Hero) => (
           <>
-            <Panel tone="blue" testId="hero-profile-card">
-              <HeroProgress hero={hero} size={124} />
+            <Panel testId="hero-profile-card">
+              <HeroProgress hero={hero} />
             </Panel>
-            <HeroModel key={hero.id} id={hero.id} />
+            <HeroModel
+              tired={hero.state === "support" || hero.state === "sleep"}
+              key={hero.id}
+              id={hero.id}
+            />
             <Panel>
               <div className={css.statsHeading}>
                 <h2>Характеристики</h2>

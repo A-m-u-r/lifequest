@@ -1,3 +1,8 @@
+.modelFrame,
+.preview,
+.viewer[data-compact="false"] {
+  height: calc(clamp(240px, 76vw, 320px) + 2px);
+}
 .viewer,
 .preview {
   position: relative;
@@ -16,13 +21,23 @@
   border: 0;
   background: transparent;
 }
+/* Three.js обновляет пиксельные размеры после ResizeObserver. Пока он
+   догоняет новый контейнер, центрируем прежний кадр по высоте сцены. */
+.viewer .scene canvas {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  max-width: none;
+  width: auto !important;
+  height: 100% !important;
+}
 .preview,
 .loader {
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 12px;
-  min-height: 260px;
   color: var(--text-secondary);
 }
 .preview img {

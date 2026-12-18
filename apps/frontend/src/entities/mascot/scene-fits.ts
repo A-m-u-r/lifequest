@@ -17,19 +17,19 @@ export const sceneFits: Record<THeroId, SceneFit> = {
   NOIR: {
     exposure: 2.25,
     scale: 0.97,
-    offsetY: -0.42,
+    offsetY: -0.49,
     title: () => "Нуар в 3D",
   },
   ZEFIR: {
     exposure: 1,
     scale: 0.98,
-    offsetY: -0.37,
+    offsetY: -0.49,
     title: () => "Зефир в 3D",
   },
   OWL: {
     exposure: 2.25,
     scale: 0.96,
-    offsetY: -0.42,
+    offsetY: -0.49,
     title: () => "Сова в 3D",
   },
 };

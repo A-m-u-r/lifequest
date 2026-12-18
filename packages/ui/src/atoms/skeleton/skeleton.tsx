@@ -12,6 +12,7 @@ export function Skeleton({ width, height, border, className }: SkeletonProps) {
   const style: CSSProperties = { width, height, borderRadius: border };
   return (
     <div
+      data-skeleton=""
       aria-hidden="true"
       style={style}
       className={[css.wrapper, className].filter(Boolean).join(" ")}

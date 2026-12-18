@@ -1,2 +1,2 @@
 export { default as TodayDashboard } from "./TodayDashboard";
-export { DailyHeroSkeleton } from "./DailyHero";
+export { DailyHeroSkeleton } from "./TodaySkeleton";

@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { HeroStage } from "@/entities/hero";
+import { TabSkeleton } from "./TabSkeleton";
 import { Link, Outlet, useLocation, useMatch } from "react-router";
 import { Icon } from "@repo/ui/atoms/icon";
 import { BottomNav } from "@/widgets/bottom-nav";
@@ -7,8 +10,9 @@ import css from "./AppLayout.module.css";
 /** Верхняя панель, содержимое маршрута и постоянная нижняя навигация. */
 export function AppLayout() {
   const today = Boolean(useMatch("/today"));
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const focus = today && search === "?focus=1";
+  const tab = !focus && ["/today", "/goals", "/hero"].includes(pathname);
   return (
     <div className={css.shell} data-today={today}>
       <a href="#main-content" className={css.skip}>
@@ -31,7 +35,15 @@ export function AppLayout() {
         </div>
       </header>
       <main id="main-content" className={css.content} tabIndex={-1}>
-        <Outlet />
+        {tab ? (
+          <HeroStage>
+            <Suspense key={pathname} fallback={<TabSkeleton path={pathname} />}>
+              <Outlet />
+            </Suspense>
+          </HeroStage>
+        ) : (
+          <Outlet />
+        )}
       </main>
       {!focus && (
         <footer className={css.footer}>

@@ -54,6 +54,9 @@
   background: var(--surface-base);
   box-shadow: var(--shadow-md);
 }
+.panel:has([data-skeleton]) {
+  box-shadow: none;
+}
 .panel > button {
   justify-self: start;
 }

@@ -24,6 +24,11 @@
   display: grid;
   gap: var(--sp-4);
 }
+@media (max-width: 600px) {
+  .skeletonCards:has(.skeletonGoal) {
+    gap: var(--sp-3);
+  }
+}
 .skeletonGoal {
   display: grid;
   gap: var(--sp-3);
@@ -31,7 +36,6 @@
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
   background: var(--surface-base);
-  box-shadow: var(--shadow-md);
 }
 .skeletonGoal .skeletonRow {
   padding-block: 0;
@@ -39,16 +43,7 @@
 .skeletonGoal .skeletonRow:last-child > :first-child {
   flex: 1;
 }
-.skeletonHero {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-}
-.skeletonHeroRing {
-  outline: 6px solid var(--color-gray-200);
-  outline-offset: 3px;
-}
-.skeletonHeroText {
+.skeletonRewardText {
   display: grid;
   gap: var(--sp-2);
   flex: 1;
@@ -61,5 +56,4 @@
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
   background: var(--surface-base);
-  box-shadow: var(--shadow-md);
 }

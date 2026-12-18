@@ -123,6 +123,9 @@
   inset: 0;
   background: url("./target.svg") center / contain no-repeat;
 }
+.dialog {
+  --modal-title-padding-left: var(--modal-close-space);
+}
 .modalTitle .art {
   width: 108px;
 }

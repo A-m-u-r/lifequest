@@ -1,5 +1,11 @@
 import { useEffect } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { SceneProps } from "@repo/ui/organisms/scene";
 import { expect, it, vi } from "vitest";
 import { rememberReaction, takeReaction } from "@/entities/hero";
@@ -15,6 +21,7 @@ vi.mock("@repo/ui/organisms/scene", () => ({
     paused,
     modelRotation,
     poseOnly,
+    loop,
   }: SceneProps) => {
     useEffect(() => {
       onModelReady?.([
@@ -22,7 +29,9 @@ vi.mock("@repo/ui/organisms/scene", () => ({
         "7. LevelUp (Уровень)",
         "3. IdleFidget (Разминка)",
         "1. Idle (Покой)",
+        "12. SadTired (Усталость)",
         "4. TouchReaction (Касание)",
+        "4. TouchReactionLeft (Касание слева)",
         "2. IdleBlink (Моргание)",
         "5. TaskSuccess (Дело)",
         "11. BuySuccess (Обмен)",
@@ -34,6 +43,7 @@ vi.mock("@repo/ui/organisms/scene", () => ({
         data-angle={modelRotation?.[1]}
         data-blend={blendSeconds}
         data-still={poseOnly}
+        data-loop={loop}
         disabled={paused}
         onClick={onClipFinished}
       >
@@ -55,12 +65,12 @@ it("сохраняет спокойную позу и возвращается �
   expect(screen.queryByText("Пауза")).not.toBeInTheDocument();
   expect(screen.queryByText("Нуар в 3D")).not.toBeInTheDocument();
   expect(clip).toHaveTextContent("Idle (");
-  expect(clip).toHaveAttribute("data-still", "true");
+  expect(clip).toHaveAttribute("data-loop", "true");
   fireEvent.click(screen.getByRole("button", { name: "Погладить спутника" }));
   expect(clip).toHaveTextContent("TouchReaction");
-  expect(clip).toHaveAttribute("data-still", "false");
+  expect(clip).toHaveAttribute("data-loop", "false");
   fireEvent.click(clip);
-  expect(clip).toHaveAttribute("data-still", "true");
+  expect(clip).toHaveAttribute("data-loop", "true");
   expect(clip).toHaveTextContent("Idle (");
 });
 
@@ -140,6 +150,13 @@ it("вращает героя пальцем и мышью, отличает с�
   pointer("pointerup", 21, 20, "touch");
   fireEvent.click(zone, { detail: 1 });
   expect(clip).toHaveTextContent("TouchReaction");
+  vi.spyOn(zone, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(50, 0, 360, 300),
+  );
+  fireEvent.click(zone, { detail: 1, clientX: 100 });
+  expect(clip).toHaveTextContent("TouchReactionLeft");
+  fireEvent.click(zone, { detail: 1, clientX: 300 });
+  expect(clip).toHaveTextContent("TouchReaction (");
   fireEvent.keyDown(zone, { key: "ArrowLeft" });
   expect(Number(clip.dataset.angle)).toBeCloseTo(-Math.PI / 6);
 });
@@ -172,4 +189,41 @@ it("на Сегодня проигрывает новые события без 
     expect(clip).toHaveTextContent("Idle (");
   }
   expect(takeReaction(client)).toBeUndefined();
+});
+
+it("моргает в покое, разминается после минуты бездействия и уступает касанию", () => {
+  vi.useFakeTimers();
+  try {
+    render(
+      <Providers client={createTestQueryClient()}>
+        <HeroViewer id="OWL" />
+      </Providers>,
+    );
+    const clip = screen.getByTestId("clip");
+    act(() => vi.advanceTimersByTime(5000));
+    expect(clip).toHaveTextContent("IdleBlink");
+    expect(clip).toHaveAttribute("data-blend", "0.04");
+    fireEvent.click(clip);
+    act(() => vi.advanceTimersByTime(55000));
+    expect(clip).toHaveTextContent("IdleFidget");
+    fireEvent.click(screen.getByRole("button", { name: "Погладить спутника" }));
+    expect(clip).toHaveTextContent("TouchReaction");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("в состоянии усталости зацикливает вздохи, пока герой не восстановится", () => {
+  const client = createTestQueryClient();
+  const view = (tired: boolean) => (
+    <Providers client={client}>
+      <HeroViewer id="NOIR" tired={tired} />
+    </Providers>
+  );
+  const { rerender } = render(view(true));
+  const clip = screen.getByTestId("clip");
+  expect(clip).toHaveTextContent("SadTired");
+  expect(clip).toHaveAttribute("data-loop", "true");
+  rerender(view(false));
+  expect(clip).toHaveTextContent("Idle (");
 });
