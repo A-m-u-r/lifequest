@@ -1,58 +1,26 @@
-/* Страница «Привычки»: карточки в ритме /today, календарная сетка дней повтора. */
-.card {
-  padding: var(--sp-3);
-  background: var(--surface-base);
-  border: 1px solid var(--surface-border);
-  border-radius: 24px;
-  box-shadow: 0 5px 18px #15316608;
-}
-.card:has([data-skeleton]) {
-  box-shadow: none;
-}
-.cardHead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.cardHead h2 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-headline);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-  margin: 0;
-}
-.cardHead h2 svg {
-  color: var(--color-primary);
-}
-/* — Список привычек — */
 .list {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .row {
   display: grid;
-  gap: 9px;
+  gap: var(--sp-2);
   padding: 10px 12px;
   grid-template-columns: minmax(0, 1fr);
   background: var(--surface-subtle);
   border: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 .row[data-scheduled="true"] {
-  background: #eef6ff;
-  border-color: #dbe8fb;
+  background: var(--surface-subtle);
+  border-color: var(--surface-border);
 }
 .row[data-done="true"] {
-  background: #ecfaf4;
-  border-color: #d3f0e2;
+  background: var(--color-success-light);
+  border-color: var(--color-success-bg);
 }
 .line {
   display: flex;
@@ -62,8 +30,8 @@
 }
 .title {
   font-family: var(--font-body);
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
   line-height: 1.35;
   color: var(--text-primary);
   margin: 0;
@@ -86,12 +54,11 @@
   font-weight: var(--weight-semibold);
 }
 .day[data-active="true"] {
-  background: var(--color-primary);
-  color: var(--text-inverse);
-  box-shadow: var(--shadow-sm);
+  background: var(--color-primary-light);
+  color: var(--color-primary-hover);
 }
 .day[aria-current="date"][data-active="true"] {
-  outline: 2px solid var(--color-primary-medium);
+  outline: 1px solid var(--color-primary);
   outline-offset: 1px;
 }
 .line > span {

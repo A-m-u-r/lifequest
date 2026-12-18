@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router";
+import { Icon } from "@repo/ui/atoms/icon";
 import { Segment } from "@repo/ui/molecules/segment";
 import { Skeleton } from "@repo/ui/atoms/skeleton";
 import { AddTaskButton } from "@/features/task-editor";
-import { ScreenHeading } from "@/shared/ui/screen";
+import { ScreenHeading, screenCss } from "@/shared/ui/screen";
 import css from "./TaskIntro.module.css";
 
 export function TaskIntro({
@@ -22,13 +23,17 @@ export function TaskIntro({
       <Segment
         aria-label="Тип дела"
         size="lg"
-        variant="ghost"
-        className={css.tabs}
         selectedKey={habits ? "/habits" : "/tasks"}
         onSelectionChange={(key) => navigate(String(key), { replace: true })}
       >
-        <Segment.Item id="/tasks">Разовые</Segment.Item>
-        <Segment.Item id="/habits">Привычки</Segment.Item>
+        <Segment.Item id="/tasks" className={screenCss.segmentItem}>
+          <Icon name="list-checks" size={17} />
+          Разовые
+        </Segment.Item>
+        <Segment.Item id="/habits" className={screenCss.segmentItem}>
+          <Icon name="repeat" size={17} />
+          Привычки
+        </Segment.Item>
       </Segment>
       <div className={css.add}>
         {loading ? (

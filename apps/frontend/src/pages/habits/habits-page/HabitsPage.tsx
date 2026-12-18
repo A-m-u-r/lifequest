@@ -1,6 +1,5 @@
 import { TaskIntro } from "@/widgets/task-intro/TaskIntro";
 import { useQuery } from "@tanstack/react-query";
-import { Icon } from "@repo/ui/atoms/icon";
 import { Checkbox } from "@repo/ui/atoms/checkbox";
 import { Chip } from "@repo/ui/atoms/chip";
 import { EmptyState } from "@repo/ui/molecules/empty-state";
@@ -12,7 +11,7 @@ import {
 } from "@/features/toggle-task-done";
 import { localDate, weekday } from "@/shared/lib/calendar";
 import { QueryState, SkeletonEntry } from "@/shared/ui/query-state";
-import { Screen } from "@/shared/ui/screen";
+import { Panel, Screen } from "@/shared/ui/screen";
 import css from "./HabitsPage.module.css";
 
 /** Повторяющиеся привычки с отметкой для текущего дня. */
@@ -25,13 +24,8 @@ export default function HabitsPage() {
   return (
     <Screen>
       <TaskIntro habits={true} />
-      <section className={css.card}>
-        <header className={css.cardHead}>
-          <h2>
-            <Icon name="repeat" size={16} />
-            Расписание
-          </h2>
-        </header>
+      <Panel>
+        <h2>Расписание</h2>
         <QueryState
           query={habits}
           loading={<SkeletonEntry habits label="Загружаем привычки…" />}
@@ -99,7 +93,7 @@ export default function HabitsPage() {
             )
           }
         </QueryState>
-      </section>
+      </Panel>
       <CompletionModal {...completion} />
     </Screen>
   );

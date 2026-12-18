@@ -1,6 +1,5 @@
 import { TaskIntro } from "@/widgets/task-intro/TaskIntro";
 import { useQuery } from "@tanstack/react-query";
-import { Icon } from "@repo/ui/atoms/icon";
 import { tasksQuery } from "@/entities/task";
 import { TaskList } from "@/features/task-editor";
 import {
@@ -9,8 +8,7 @@ import {
 } from "@/features/toggle-task-done";
 import { localDate } from "@/shared/lib/calendar";
 import { QueryState, SkeletonEntry } from "@/shared/ui/query-state";
-import { Screen } from "@/shared/ui/screen";
-import css from "./TasksListPage.module.css";
+import { Panel, Screen } from "@/shared/ui/screen";
 
 /** Разовые дела. */
 export default function TasksListPage() {
@@ -20,13 +18,8 @@ export default function TasksListPage() {
   return (
     <Screen>
       <TaskIntro habits={false} />
-      <section className={css.card}>
-        <header className={css.cardHead}>
-          <h2>
-            <Icon name="list-checks" size={16} />
-            Разовые дела
-          </h2>
-        </header>
+      <Panel>
+        <h2>Разовые дела</h2>
         <QueryState query={tasks} loading={<SkeletonEntry />}>
           {(items) => (
             <TaskList
@@ -38,7 +31,7 @@ export default function TasksListPage() {
             />
           )}
         </QueryState>
-      </section>
+      </Panel>
       <CompletionModal {...completion} />
     </Screen>
   );

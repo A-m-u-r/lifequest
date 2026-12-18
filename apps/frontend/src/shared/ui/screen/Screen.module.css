@@ -217,3 +217,17 @@
 .panel:has([data-skeleton]) {
   box-shadow: none;
 }
+
+.segmentItem[data-size="lg"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  justify-content: center;
+  padding-inline: var(--sp-1);
+  font-weight: var(--weight-semibold);
+}
+@media (max-width: 380px) {
+  .segmentItem[data-size="lg"] svg {
+    display: none;
+  }
+}

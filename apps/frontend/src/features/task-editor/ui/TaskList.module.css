@@ -13,9 +13,9 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  background: #f7f9fc;
+  background: var(--surface-subtle);
   border: 1px solid transparent;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
@@ -24,8 +24,8 @@
   grid-template-columns: auto minmax(0, 1fr);
 }
 .list .row:hover {
-  background: #eef3fd;
-  border-color: #dae4f9;
+  background: var(--surface-hover);
+  border-color: var(--surface-border);
 }
 .list .row:hover .chevron {
   color: var(--color-primary);
@@ -52,7 +52,7 @@
   font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
-  color: #212c40;
+  color: var(--text-primary);
   overflow-wrap: anywhere;
   transition: color 0.15s ease;
 }
@@ -65,11 +65,11 @@
 .date {
   font-size: 12px;
   font-weight: 600;
-  color: #7c8aa5;
+  color: var(--text-secondary);
 }
 .kind {
   font-size: 12px;
-  color: #536884;
+  color: var(--text-secondary);
   font-weight: 600;
 }
 
@@ -87,10 +87,10 @@
 
 /* — Выполненное — */
 .row[data-done="true"] {
-  background: #ecfaf4;
+  background: var(--color-success-light);
 }
 .row[data-done="true"] .title {
-  color: #5b6981;
+  color: var(--text-secondary);
   text-decoration: line-through;
   text-decoration-color: #9adcc3;
   text-decoration-thickness: 1.5px;

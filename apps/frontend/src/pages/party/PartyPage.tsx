@@ -147,12 +147,12 @@ export default function PartyPage() {
         selectedKey={challenges ? "challenges" : "friends"}
         onSelectionChange={(key) => switchTab(key === "challenges")}
       >
-        <Segment.Item id="friends" className={css.tab}>
+        <Segment.Item id="friends" className={screenCss.segmentItem}>
           <Icon name="users-round" size={17} />
           Друзья
           <Count value={pending?.friends.length ?? 0} />
         </Segment.Item>
-        <Segment.Item id="challenges" className={css.tab}>
+        <Segment.Item id="challenges" className={screenCss.segmentItem}>
           <Icon name="trophy" size={17} />
           Челленджи
           <Count value={pending?.challenges.length ?? 0} />
