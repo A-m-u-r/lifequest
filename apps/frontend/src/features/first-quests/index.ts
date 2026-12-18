@@ -16,6 +16,6 @@ export function useFinishOnboarding() {
       clearOnboardingDraft();
       return user;
     },
-    [["hero"], ["tasks"], ["session"]],
+    [["hero"], ["tasks"]],
   );
 }

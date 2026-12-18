@@ -33,16 +33,21 @@ export default function SetupSpheresPage() {
   const catalog = useQuery(spheresQuery);
   const templates = useQuery(templatesQuery);
   const finish = useFinishOnboarding();
+  const [heroId] = useState(
+    () => readOnboardingDraft("hero")[0] as THeroId | undefined,
+  );
   const [selected, setSelected] = useState(() =>
     readOnboardingDraft("spheres"),
   );
   const [questIds, setQuestIds] = useState(() => readOnboardingDraft("quests"));
   useEffect(() => {
+    saveOnboardingDraft("submitted", []);
     saveOnboardingDraft("spheres", selected);
     saveOnboardingDraft("quests", questIds);
   }, [selected, questIds]);
-  if (!readOnboardingDraft("hero").length)
-    return <Navigate replace to={heroLink} />;
+  if (session.data?.onboardingCompleted)
+    return <Navigate replace to={safeDestination(redirect)} />;
+  if (!heroId) return <Navigate replace to={heroLink} />;
 
   return (
     <main className={css.page}>
@@ -159,28 +164,22 @@ export default function SetupSpheresPage() {
                       isPending={finish.isPending}
                       data-testid="onboarding-spheres-next"
                       onClick={() => {
-                        const sphereIds = available;
-                        saveOnboardingDraft("spheres", sphereIds);
+                        const templateIds = questIds.filter((id) =>
+                          suggestions?.some((t) => t.id === id),
+                        );
                         if (!user) {
+                          saveOnboardingDraft("spheres", available);
+                          saveOnboardingDraft("quests", templateIds);
+                          saveOnboardingDraft("submitted", [heroId]);
                           navigate(destinationLink("/register", redirect));
                           return;
                         }
-                        finish.mutate(
-                          {
-                            heroId: readOnboardingDraft("hero")[0] as THeroId,
-                            spheres: sphereIds,
-                            templateIds: questIds.filter((id) =>
-                              suggestions?.some((t) => t.id === id),
-                            ),
-                          },
-                          {
-                            onSuccess: () => {
-                              navigate(safeDestination(redirect), {
-                                replace: true,
-                              });
-                            },
-                          },
-                        );
+                        // После записи сессии переход выполняет только Navigate выше.
+                        finish.mutate({
+                          heroId,
+                          spheres: available,
+                          templateIds,
+                        });
                       }}
                     >
                       {user ? "Готово" : "Создать аккаунт"}

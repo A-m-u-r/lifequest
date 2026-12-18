@@ -32,6 +32,6 @@ export function useApiMutation<Result, Variables>(
       if (success) getToast({ type: "success", message: success });
     },
     onError: (error) =>
-      getToast({ type: "error", message: errorMessage(error) }),
+      void getToast({ type: "error", message: errorMessage(error) }),
   });
 }

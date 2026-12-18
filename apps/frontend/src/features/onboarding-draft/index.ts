@@ -1,4 +1,6 @@
-type DraftField = "hero" | "spheres" | "quests" | "owner";
+import type { Onboarding, THeroId } from "@/shared/api";
+
+type DraftField = "hero" | "spheres" | "quests" | "owner" | "submitted";
 const memory = new Map<DraftField, string[]>();
 
 /** Читает черновик текущего онбординга. */
@@ -36,7 +38,13 @@ export function onboardingStep() {
 
 /** Очищает черновик после сохранения в аккаунт. */
 export function clearOnboardingDraft() {
-  for (const field of ["hero", "spheres", "quests", "owner"] as const)
+  for (const field of [
+    "hero",
+    "spheres",
+    "quests",
+    "owner",
+    "submitted",
+  ] as const)
     saveOnboardingDraft(field, []);
 }
 /** Гостевой выбор получает только та учётная запись, для которой начата регистрация. */
@@ -45,4 +53,23 @@ export function bindDraft(email: string) {
   const [owner] = readOnboardingDraft("owner");
   if (owner && owner !== normalized) clearOnboardingDraft();
   saveOnboardingDraft("owner", [normalized]);
+}
+
+/** Только явно подтверждённый гостевой выбор переносится после проверки почты. */
+export function submittedOnboarding(email: string): Onboarding | undefined {
+  const [owner] = readOnboardingDraft("owner");
+  const [heroId] = readOnboardingDraft("hero");
+  const spheres = readOnboardingDraft("spheres");
+  if (
+    owner !== email.trim().toLowerCase() ||
+    !heroId ||
+    !spheres.length ||
+    readOnboardingDraft("submitted")[0] !== heroId
+  )
+    return;
+  return {
+    heroId: heroId as THeroId,
+    spheres,
+    templateIds: readOnboardingDraft("quests"),
+  };
 }

@@ -1,4 +1,9 @@
-import { bindDraft } from "@/features/onboarding-draft";
+import { useFinishOnboarding } from "@/features/first-quests";
+import {
+  bindDraft,
+  onboardingStep,
+  submittedOnboarding,
+} from "@/features/onboarding-draft";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@repo/ui/atoms/button";
@@ -62,6 +67,7 @@ export default function AccountAccessPage() {
     },
   });
   const refresh = useRefreshSession();
+  const finish = useFinishOnboarding();
   const save = useApiMutation(async (values: Fields) => {
     if (forgot) {
       const response = await authService.forgotPassword(values.email);
@@ -74,8 +80,27 @@ export default function AccountAccessPage() {
       );
     } else if (verify) {
       await authService.verify({ email: values.email, code: values.code });
-      if (!(await refresh())) throw new Error("Сессия недоступна.");
-      bindDraft(values.email);
+      const user = await refresh();
+      if (!user) throw new Error("Сессия недоступна.");
+      const guest = submittedOnboarding(user.email);
+      bindDraft(user.email);
+      if (!guest && !user.onboardingCompleted) {
+        navigate(destinationLink(onboardingStep(), redirect), {
+          replace: true,
+        });
+        return;
+      }
+      if (guest && !user.onboardingCompleted) {
+        try {
+          await finish.mutateAsync(guest);
+        } catch {
+          // Код уже использован. Предлагаем повторить только сохранение выбора.
+          navigate(destinationLink("/onboarding/setup-spheres", redirect), {
+            replace: true,
+          });
+          return;
+        }
+      }
       navigate(safeDestination(redirect), { replace: true });
     } else {
       await authService.resetPassword(values);

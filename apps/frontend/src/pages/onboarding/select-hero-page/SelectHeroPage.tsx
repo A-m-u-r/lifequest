@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useMatch, useNavigate, useSearchParams } from "react-router";
+import {
+  Link,
+  Navigate,
+  useMatch,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 import { Button } from "@repo/ui/atoms/button";
 import { Icon } from "@repo/ui/atoms/icon";
 import { RadioCards } from "@repo/ui/atoms/radio-card";
@@ -12,7 +18,11 @@ import {
   saveOnboardingDraft,
 } from "@/features/onboarding-draft";
 import { useSelectHero } from "@/features/select-hero";
-import { destinationLink, returnDestination } from "@/shared/lib/navigation";
+import {
+  destinationLink,
+  returnDestination,
+  safeDestination,
+} from "@/shared/lib/navigation";
 import { HeroCatalogSkeleton } from "./HeroCatalogSkeleton";
 import { QueryState } from "@/shared/ui/query-state";
 import { OnboardingBack } from "../OnboardingBack";
@@ -32,6 +42,8 @@ export default function SelectHeroPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const backTo = returnDestination(params, "/hero", "/settings");
+  if (!changing && session.data?.onboardingCompleted)
+    return <Navigate replace to={safeDestination(params.get("redirect"))} />;
   return (
     <div className={changing ? css.profile : css.page}>
       {!changing && (
