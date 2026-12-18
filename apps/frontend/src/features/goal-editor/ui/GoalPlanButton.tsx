@@ -21,10 +21,10 @@ const knownSpheres = new Set([
 
 export function GoalPlanButton({
   goal,
-  existingHabits = [],
+  visible,
 }: {
   goal: Goal;
-  existingHabits?: string[];
+  visible: boolean;
 }) {
   const dialog = useDisclosure();
   const add = useAddGoalPlan(goal.id);
@@ -48,8 +48,6 @@ export function GoalPlanButton({
           sphereId: knownSpheres.has(goal.sphereId)
             ? (goal.sphereId as AiSphere)
             : undefined,
-          existingSteps: goal.steps.slice(0, 30).map((step) => step.title),
-          existingHabits: existingHabits.slice(0, 30),
         },
         controller.signal,
       );
@@ -73,9 +71,11 @@ export function GoalPlanButton({
   };
   return (
     <>
-      <Button size="sm" onClick={open}>
-        <Icon name="sparkles" /> Составить план с ИИ
-      </Button>
+      {visible && (
+        <Button size="sm" onClick={open}>
+          <Icon name="sparkles" /> Составить план с ИИ
+        </Button>
+      )}
       <Modal
         title="План достижения цели"
         sub={goal.title}
@@ -100,12 +100,6 @@ export function GoalPlanButton({
           )}
           {plan && !loading && (
             <>
-              {goal.progress === 100 && plan.steps.length > 0 && (
-                <p className={css.muted}>
-                  Новые этапы снова откроют цель, а бонус за её завершение будет
-                  пересчитан.
-                </p>
-              )}
               <GoalPlanPreview
                 plan={plan}
                 pending={add.isPending}

@@ -38,6 +38,10 @@ export default function GoalDetailsPage() {
   const date = localDate();
   const goal = useQuery(goalQuery(id));
   const habits = useQuery(tasksQuery("habit", date));
+  const canSuggestPlan =
+    goal.data?.steps.length === 0 &&
+    habits.isSuccess &&
+    !habits.data.some((habit) => habit.goalId === id);
   const toggle = useToggleStep();
   const completion = useToggleTaskDone(date);
   return (
@@ -83,24 +87,22 @@ export default function GoalDetailsPage() {
                 <h2>План достижения</h2>
                 <GoalPlanButton
                   goal={current}
-                  existingHabits={habits.data
-                    ?.filter((item) => item.goalId === current.id)
-                    .map((item) => item.title)}
+                  visible={canSuggestPlan}
                 />
               </div>
               <p className={css.muted}>
                 Этапы — разовые результаты на пути к цели, например пройти курс.
                 По выполненным этапам считается прогресс.
               </p>
-              {!current.steps.length && (
+              {canSuggestPlan && (
                 <p className={css.muted}>
-                  ИИ предложит план; ты сможешь выбрать подходящие пункты.
+                  ИИ предложит план, а ты выберешь подходящие пункты.
                 </p>
               )}
               <ul>
                 {current.steps.map((step) => (
                   <li key={step.id} className={css.entry}>
-                    <div className={css.row}>
+                    <div className={styles.stepRow}>
                       <Checkbox
                         data-testid={`goal-step-done-${step.id}`}
                         checked={step.done}
@@ -111,7 +113,9 @@ export default function GoalDetailsPage() {
                       >
                         {step.title}
                       </Checkbox>
-                      <span className={css.positive}>+{step.xpReward} XP</span>
+                      <span className={`${css.positive} ${styles.stepReward}`}>
+                        +{step.xpReward} XP
+                      </span>
                     </div>
                   </li>
                 ))}
@@ -174,8 +178,8 @@ export default function GoalDetailsPage() {
                               <TaskActions task={habit} />
                             </div>
                             <p className={css.muted}>
-                              {schedule || "Дни не выбраны"} · +{habit.xpReward}{" "}
-                              XP
+                              {schedule || "Дни не выбраны"} ·{" "}
+                              +{habit.xpReward}&nbsp;XP
                               {due
                                 ? " · сегодня"
                                 : " · сегодня не запланировано"}

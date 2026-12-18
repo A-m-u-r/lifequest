@@ -1,5 +1,4 @@
-.header,
-.habitLine {
+.header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -27,4 +26,19 @@
 
 .habit + .habit {
   border-top: 1px solid var(--surface-border);
+}
+
+.habitLine,
+.stepRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stepReward {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

@@ -117,6 +117,10 @@ it("даёт проверить предложенный план до доба�
     expect(readStore().accounts[0]?.goals[0]?.steps).toHaveLength(1),
   );
   expect(readStore().accounts[0]?.tasks).toHaveLength(0);
+  await waitFor(() =>
+    expect(screen.queryByText(/Составить план с ИИ/)).not.toBeInTheDocument(),
+  );
+  expect(screen.queryByText(/ИИ предложит план/)).not.toBeInTheDocument();
 });
 
 it("добавляет, изменяет и убирает личную награду у существующей цели", async () => {
@@ -189,7 +193,9 @@ it("позволяет изменить и удалить цель, сохран
       </Routes>
     </Providers>,
   );
-  expect(await screen.findByText(/ИИ предложит план/)).toBeVisible();
+  expect(await screen.findByText("Бег")).toBeVisible();
+  expect(screen.queryByText(/ИИ предложит план/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Составить план с ИИ/)).not.toBeInTheDocument();
   await userEvent.click(
     screen.getByRole("button", { name: "Действия с целью" }),
   );
